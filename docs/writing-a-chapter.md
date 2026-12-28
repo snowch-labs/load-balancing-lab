@@ -129,7 +129,7 @@ for most of the later chapters in `spike/proxy/guest/bench/` (`balance*.sh`, `pr
 
 ```sh
 tests/setup.sh                          # once: the shared repository
-python3 -B build.py --check
+python3 -B build.py --check && node .work/shared/platform/shell/scripts/course-style.mjs --own course.css .work/web/load-balancing-lab
 node tests/lesson.mjs 6                 # every page of chapter 6, phone and wide, light and dark
 node tests/lesson.mjs 6-1 phone slow    # one page at half speed, about as a phone
 node tests/try.mjs FILE.sh              # run shell lines in the guest, to try things out (`on lb '…'`)

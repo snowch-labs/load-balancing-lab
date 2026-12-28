@@ -88,6 +88,7 @@
 /* The row of visitors: one column for each visitor, one row for each server. */
 .strip{margin:.8rem 0;padding:.6rem .7rem;border:1px solid var(--soft);border-radius:var(--round-s);background:var(--page)}
 .strip-title{margin:0 0 .4rem;font-size:var(--small);color:var(--muted)}
+.strip-rows{display:block}
 .strip-row{display:flex;align-items:center;min-height:1.75rem;border-top:1px solid var(--soft)}
 .strip-name{flex:0 0 3.4rem;font:600 .9rem var(--mono)}
 .strip-track{flex:1;display:flex;justify-content:flex-end;overflow:hidden;min-width:0;height:1.6rem;align-items:center}
@@ -112,11 +113,10 @@
 .edit-screen .edit-key[hidden]{display:none}
 .edit-screen .edit-area{background:var(--paper)}
 .edit-screen .edit-lines{color:var(--muted)}
-pre.file-output,pre.file-output.has-output{white-space:pre-wrap;overflow-wrap:anywhere}
+.file-output{white-space:pre-wrap;overflow-wrap:anywhere}
 /* On a phone a whole line of the file has to fit, because the word to add stands at its end. */
 @media(max-width:30rem){
   .file .code-editor{margin:0 -.5rem}
   .file .edit-area textarea{padding:.5rem .2rem}
   .file .edit-lines{padding:.5rem .15rem;max-width:2.4ch;box-sizing:content-box}
-  .lesson-explain .code-block{font-size:.9rem}
 }

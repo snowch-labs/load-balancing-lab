@@ -152,7 +152,7 @@ FIX = '''{text}
 <h3 class="file-name" data-file-name></h3>
 <textarea id="config" rows="20" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
 <div class="controls"><button type="button" class="primary" data-reload>Reload</button> <button type="button" data-test>Test the file</button> <button type="button" data-original>Undo all changes</button></div>
-<pre class="output has-output file-output" data-file-output role="status" hidden></pre>
+<pre class="output file-output" data-file-output role="status" hidden></pre>
 </div>
 {strip}
 <details class="lesson-try" data-fix-terminals><summary>Terminals</summary><div class="term" id="term-fix" data-terminal="fix"><p>The terminal needs JavaScript.</p></div></details>
