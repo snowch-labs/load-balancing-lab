@@ -1,0 +1,111 @@
+// Goes through lessons in headless Chromium as a learner does, with each lesson's N.test.mjs (docs/writing-a-chapter.md).
+//   node tests/lesson.mjs 6               every page of chapter 6, at 390 px, light, and at 1200 px, dark
+//   node tests/lesson.mjs 6-1 phone       one page, one size. More words: wide, light, dark, slow (half speed, about a phone)
+// Pictures of each step go to shots/. Needs `python3 build.py` first.
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = new URL('..', import.meta.url).pathname, site = root + '.work/web/', args = process.argv.slice(2), [what] = args, has = word => args.includes(word);
+const slower = has('slow') ? 2 : 1, sizes = has('phone') ? ['phone'] : has('wide') ? ['wide'] : ['phone', 'wide'];
+const types = {html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml'};
+const server = http.createServer((request, response) => {
+  let file = site + decodeURIComponent(new URL(request.url, 'http://x').pathname);
+  if (file.endsWith('/')) file += 'index.html';
+  if (file.includes('..') || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404); return response.end(); }
+  response.writeHead(200, {'Content-Type': types[file.split('.').pop()] ?? 'application/octet-stream'});
+  fs.createReadStream(file).pipe(response);
+}).listen(0);
+const base = `http://localhost:${server.address().port}/load-balancing-lab/`;
+const [chapter, one] = what.split('-'), folder = fs.readdirSync(root + 'chapters').find(name => +name.slice(0, 2) === +chapter);
+const pages = one ? [one] : fs.readdirSync(`${root}chapters/${folder}`).filter(name => /^(\d+|task)\.html$/.test(name)).map(name => name.replace('.html', '')).sort();
+fs.mkdirSync(root + 'shots', {recursive: true});
+const browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM, args: ['--no-sandbox']} : {});
+let failed = 0;
+
+async function go(name, size) {
+  const theme = has('dark') ? 'dark' : has('light') ? 'light' : size === 'phone' ? 'light' : 'dark', label = `${chapter}-${name} ${size} ${theme}`;
+  const plan = (await import(`${root}chapters/${folder}/${name}.test.mjs`)).default;
+  const context = await browser.newContext({viewport: size === 'phone' ? {width: 390, height: 780} : {width: 1200, height: 900}, colorScheme: theme, isMobile: size === 'phone', hasTouch: size === 'phone'});
+  const page = await context.newPage(), $ = selector => page.locator(selector).first(), ms = n => n * slower;
+  const ok = (good, text) => { console.log(good ? 'ok   ' : 'FAIL ', label, text); if (!good) failed++; };
+  page.on('pageerror', error => ok(false, 'page error: ' + error.message));
+  page.on('console', message => { if (['error', 'warning'].includes(message.type()) && !/AudioContext|favicon/.test(message.text())) ok(false, 'console: ' + message.text().slice(0, 1500)); });
+  page.on('dialog', dialog => dialog.accept());
+  if (slower > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: slower});
+  const shot = step => page.screenshot({path: `${root}shots/${chapter}-${name}-${size}-${theme}-${step}.png`});
+  const text = selector => $(selector).innerText();
+  const until = (selector, pattern, limit = 90000) => page.waitForFunction(([s, p, f]) => new RegExp(p, f).test(document.querySelector(s)?.innerText), [selector, pattern.source, pattern.flags], {timeout: ms(limit), polling: 200});
+  const settled = () => page.waitForFunction(() => !/Setting up|Starting|Downloading/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: ms(90000)});
+  const check = async () => { await settled(); await $('[data-check]').click(); await page.waitForFunction(() => /\S/.test(document.querySelector('[data-fix-feedback]').innerText) && !/^Checking/.test(document.querySelector('[data-fix-feedback]').innerText), null, {timeout: ms(90000)}); return text('[data-fix-feedback]'); };
+  async function type(host, command) {
+    if (!await $('#term-fix form').isVisible()) await $('[data-fix-terminals] summary').click();
+    await page.locator('#term-fix .term-tabs button').filter({hasText: new RegExp(`^${host}`)}).click();
+    await page.waitForFunction(() => !document.querySelector('#term-fix [data-term-run]').disabled, null, {timeout: ms(60000)});
+    await $('#term-fix .term-input').fill(command);
+    await $('#term-fix [data-term-run]').click();
+    await page.waitForFunction(() => !document.querySelector('#term-fix [data-term-run]').disabled, null, {timeout: ms(90000)});
+  }
+  // An answer: a changed file, which is loaded, or commands in the terminals. Reset first, so that each stands alone.
+  async function answer({file, commands = [], says, line}) {
+    if (file) {
+      const now = await $('#config').inputValue(), next = typeof file === 'function' ? file(now) : file;
+      if (next === now) ok(false, 'the test did not change the file');
+      await $('#config').fill(next);
+      await $('[data-reload]').click();
+      await until('[data-file-output]', says ?? /Reloaded\./);
+      if (line) ok((await text('[data-file-output]')).includes(`Go to line ${line}`), `a mistake leads to line ${line}`);
+    }
+    for (const [host, command] of commands) await type(host, command);
+  }
+  const reset = async () => { await $('[data-reset-network]').click(); await page.waitForTimeout(500); await page.waitForFunction(() => !document.querySelector('[data-reset-network]').disabled, null, {timeout: ms(90000)}); };
+  try {
+    await page.goto(`${base}lessons/${chapter}-${name}/`);
+    if (name !== 'task') {
+      await page.waitForSelector('.step button', {timeout: ms(20000)});
+      await shot('1-read');
+      if (plan.guess) await $(`[data-choices] input[value=${plan.guess}]`).check({force: true});
+      await $('[data-go-run]').click();
+      await page.waitForSelector('[data-after-run]:not([hidden])', {timeout: ms(150000)});
+      await shot('2-run');
+      ok(await page.locator('[data-odd]').count() === 0, 'the run is a usual one: ' + (await text('[data-verdict]')).slice(0, 100).replace(/\n/g, ' '));
+      if (plan.output) ok(plan.output.test(await text('[data-output]')), 'the output is as expected');
+      await $('[data-go-why]').click();
+      await shot('3-why');
+      ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen');
+      await $('[data-go-fix]').click();
+    }
+    await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: ms(90000)});
+    await settled();
+    await shot('4-fix');
+    const first = await check();
+    ok(/Not |not |No |Wrong/.test(first) && !(await page.locator('[data-donebar]').isVisible()), 'before the fix, Check gives a hint: ' + first.slice(0, 160).replace(/\n+/g, ' '));
+    for (const one of plan.wrong ?? []) {
+      await reset();
+      await answer(one);
+      if (one.hint) { const said = await check(); ok(one.hint.test(said), 'a wrong answer gets its hint: ' + said.slice(0, 160).replace(/\n+/g, ' ')); }
+    }
+    for (const [i, solve] of [plan.solve, ...(plan.also ?? [])].entries()) {
+      await reset();
+      await answer(solve);
+      const said = await check();
+      ok(!/Not fixed|did not run/.test(said) && !await page.locator('[data-fix-feedback].is-wrong').count(), `${i ? 'another way passes' : 'the fix passes'}: ` + said.slice(0, 120).replace(/\n+/g, ' '));
+    }
+    if (plan.answer) {
+      await $('#answer').fill(plan.answer);
+      await $('[data-question] button[type=submit]').click();
+      ok(!await page.locator('[data-question-feedback].is-wrong').count(), 'the answer from the manual is right');
+    }
+    ok(await page.locator('[data-donebar]').isVisible(), 'the page is marked done');
+    await shot('5-done');
+    ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen at the end');
+  } catch (error) { ok(false, error.message.split('\n')[0]); await shot('failed').catch(() => {}); }
+  await context.close();
+}
+// Two at a time: more would slow each other down, and lessons watch real time.
+const jobs = pages.flatMap(name => sizes.map(size => () => go(name, size)));
+await Promise.all([0, 1].map(async () => { while (jobs.length) await jobs.shift()(); }));
+await browser.close();
+server.close();
+console.log(failed ? `${failed} failed` : 'every lesson passed');
+process.exit(failed ? 1 : 0);

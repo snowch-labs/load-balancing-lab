@@ -1,0 +1,6 @@
+#!/bin/sh
+# on HOST COMMAND...: run a command on one host of the shop, as the learner's terminal does.
+h=$1; shift
+[ -e /run/netns/$h ] || { echo "no host called $h" >&2; exit 2; }
+exec nsenter --net=/run/netns/$h --uts=/run/lab/shop/$h.uts --ipc=/run/lab/shop/$h.ipc \
+  --pid=/run/lab/shop/$h.pid --mount=/run/lab/shop/$h.mnt -- sh -c "$*"

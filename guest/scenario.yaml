@@ -1,0 +1,21 @@
+# The one network of the course. The saved machine has it up, and every lesson starts from it: guest/bin/lab-reset puts
+# it back, and the lesson's scene (site/scene.mjs) then changes what the lesson needs.
+#
+#   visitor .10, dns .53 ---- front 10.0.1.0/24 ---- lb .1, lb2 .2 ---- back 10.0.2.0/24 ---- web1 .11, web2 .12, web3 .13
+#                                                                                         ---- inside .50
+version: 1
+name: shop
+title: The shop
+requires: {arch: any, cpus: 1, memory_mb: 128}
+networks:
+  front: {subnet: 10.0.1.0/24}
+  back: {subnet: 10.0.2.0/24}
+hosts:
+  visitor: {networks: {front: 10.0.1.10}, resolver: 10.0.1.53, etc_hosts: {10.0.1.1: shop.example}, private_dirs: [/etc/lab, /srv]}
+  dns: {networks: {front: 10.0.1.53}, private_dirs: [/etc/lab, /srv]}
+  lb: {networks: {front: 10.0.1.1, back: 10.0.2.1}, forwarding: true, private_dirs: [/etc/haproxy, /etc/nginx, /etc/keepalived, /etc/lab, /srv]}
+  lb2: {networks: {front: 10.0.1.2, back: 10.0.2.2}, private_dirs: [/etc/haproxy, /etc/nginx, /etc/keepalived, /etc/lab, /srv]}
+  web1: {networks: {back: 10.0.2.11}, gateway: 10.0.2.1, private_dirs: [/etc/nginx, /etc/lab, /srv, /var/lib/nfs]}
+  web2: {networks: {back: 10.0.2.12}, gateway: 10.0.2.1, private_dirs: [/etc/nginx, /etc/lab, /srv, /var/lib/nfs]}
+  web3: {networks: {back: 10.0.2.13}, gateway: 10.0.2.1, private_dirs: [/etc/nginx, /etc/lab, /srv, /var/lib/nfs]}
+  inside: {networks: {back: 10.0.2.50}, private_dirs: [/etc/lab, /srv]}

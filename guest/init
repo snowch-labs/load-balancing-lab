@@ -1,0 +1,15 @@
+#!/bin/sh
+# Minimal PID 1 for the lab guest: no systemd, just mount, load modules, shell on serial.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /run /tmp; mount -t devpts devpts /dev/pts; mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
+# root is the initramfs
+hostname lab
+for m in veth bridge sch_netem nf_tables ip_vs; do modprobe -q $m; done
+ip link set lo up
+# As on a Debian machine with systemd: removing an address keeps the others in its subnet. New hosts inherit this.
+sysctl -qw net.ipv4.conf.all.promote_secondaries=1 net.ipv4.conf.default.promote_secondaries=1
+echo "LAB-READY"
+while true; do cd /root; HOME=/root setsid -c bash -l </dev/ttyS0 >/dev/ttyS0 2>&1; done

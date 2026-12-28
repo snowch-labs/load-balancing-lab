@@ -1,0 +1,20 @@
+#!/bin/bash
+# visitors [PORT [GAP [PATH [ADDRESS]]]]: one visitor after another asks for a page, with bash alone, so that no program
+# has to start. Each result goes to the page over the serial line, between \035 and \037: V, the HTTP status, the last
+# word of the page (the server's name), and milliseconds. site/lab.mjs takes these out before the terminal sees them. A
+# lesson that needs other visitors (HTTPS, a cookie) can write its own script that sends the same line.
+port=${1:-80} gap=${2:-0.4} path=${3:-/} to=${4:-10.0.1.1}
+mkfifo /tmp/.pause.$$; exec 9<>/tmp/.pause.$$
+while :; do
+  code=000 who=- a=${EPOCHREALTIME/./}
+  if exec 3<>/dev/tcp/$to/$port; then
+    printf 'GET %s HTTP/1.1\r\nHost: shop.example\r\nConnection: close\r\n\r\n' "$path" >&3
+    read -r -t 20 line <&3; line=${line#* }; code=${line%% *}
+    while read -r -t 20 line <&3; do [ "$line" = $'\r' ] && break; done
+    read -r -t 20 line <&3; [ "$code" = 200 ] && who=${line##* }
+    exec 3<&- 3>&-
+  fi 2>/dev/null
+  b=${EPOCHREALTIME/./}
+  printf '\035V %s %s %s\037' "${code:-000}" "${who:--}" $(((b - a) / 1000)) > /dev/ttyS0
+  read -r -t $gap -u 9
+done
