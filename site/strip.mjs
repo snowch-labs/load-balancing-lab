@@ -1,6 +1,7 @@
 // The row of visitors: one mark for each visitor, in the row of the server that answered. A visitor who got an error
 // has a mark of its own row, with a cross and the seconds that it waited. Colour is never the only sign.
-const KEEP = 60;
+// A visitor who waited long for a page has the seconds beside the tick.
+const KEEP = 60, SLOW = 2000;
 
 export function mountStrip(element, servers) {
   const rows = element.querySelector('[data-strip-rows]'), now = element.querySelector('[data-strip-now]');
@@ -21,7 +22,7 @@ export function mountStrip(element, servers) {
   return {
     add({code, server, ms}) {
       const good = code === '200' && tracks[server];
-      if (good) column(server, '✓', '');
+      if (good) column(server, '✓', ms >= SLOW ? seconds(ms) : '');
       else column('error', '✕', seconds(ms));
       count++;
       now.textContent = good ? `Newest visitor: a page from ${server}, after ${seconds(ms)}`

@@ -179,7 +179,7 @@ export function mountLesson({right, example, fix}) {
     reveal(place, place);
     if (!(await lab.ready())) { machineText.textContent = lab.notReady(); running = false; return show(); }
     lab.interrupt();
-    if (ranHere && run.until) lab.forget();
+    if ((ranHere || run.fresh) && run.until) lab.forget();
     if (!(await lab.useNetwork(scene))) { running = false; return show(); }
     if (run.until) await visitors(run.before ?? 6, 30000);
     if (run.note) strip?.note(run.note);

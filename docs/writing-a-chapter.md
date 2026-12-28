@@ -82,7 +82,7 @@ mountLesson({
 - `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one.
 - `until(list, seconds)`: the page watches the visitors, and the run ends when this is true. `list` has `{code, server, ms}` for each
   visitor since the command. `before(list)` says when the command may start, `note` is written in the row of visitors, `limit` is the
-  longest time in ms.
+  longest time in ms. `fresh: true` sets the scene up again before the first run too, when the run depends on how long ago it began.
 
 `after({text, list, on, stat})` may return `{text}`, a sentence about this run ("In your run, …"), and `{odd}` when the run was unusual.
 
@@ -114,7 +114,7 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 - Memory: about 40 MB is free. RSA keys take 30 s and more to make: use `ec -pkeyopt ec_paramgen_curve:P-256`.
 - The guest's clock starts at the time of the saved state, not today.
 - The visitors come from `guest/bin/visitors`. For HTTPS, HTTP/2 or cookies, put a script of your own in the scene (`mode: '755'`, in `/etc/lab`),
-  start it in `after`, set `visitors: {port: …}` only if the usual one runs as well, and print the same line for each visitor:
+  start it in `after`, set `visitors: {port: …}` only if the usual one runs as well (`visitors: null` stops it and keeps the row), and print the same line for each visitor:
 
 ```sh
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
