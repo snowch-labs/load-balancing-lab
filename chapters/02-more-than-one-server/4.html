@@ -1,0 +1,61 @@
+=== intro
+<p>The balancer counts what each server does. HAProxy shows these numbers on a page of its own, its <strong>statistics</strong>.</p>
+
+=== picture
+{"alt": "Visitors connect to lb, the balancer, which connects to web1, web2 and web3."}
+
+=== read
+<p>Nine visitors have just been to the shop, and each of them got a page.</p>
+
+=== question
+What does that tell you about the three servers?
+
+=== choice A
+All three work, or somebody would have got an error.
+=== choice B
+At least one works. There may be no more than one.
+=== choice C
+Nothing: visitors get their pages from the balancer.
+
+=== feedback A
+A balancer can leave out a server that does not answer, and visitors do not notice. The statistics show that one of the three is off.
+=== feedback B
+Somebody made the pages, but a balancer can leave out servers that do not answer. The statistics show how many work: two of the three.
+=== feedback C
+Visitors connect to the balancer, but the pages come from a server. So at least one server works. The statistics show that one of the three does not.
+
+=== run
+<p>The page is made for a web browser, and these machines have none. With <code>;csv</code> at the end of its address you get the same numbers as text, with commas between them. The command <code>cut</code> picks four of the many columns.</p>
+=== command
+lb: curl -s 'http://10.0.2.1:8404/stats;csv' | cut -d, -f1,2,8,18
+
+=== why
+<p>The first line names the columns:</p>
+<ul>
+<li><code>pxname</code> and <code>svname</code> are the name of a part of the file, and the server in it.</li>
+<li><code>stot</code> is how many visits it has had since the balancer started.</li>
+<li><code>status</code> is its state now. The balancer uses a server that is <code>UP</code>, and leaves out one that is <code>DOWN</code>. A frontend that takes visitors is <code>OPEN</code>.</li>
+</ul>
+<p>So web1 and web2 shared the nine visits. The web server on web3 is off, and the balancer sent nobody there. The line <code>BACKEND</code> is for all three together.</p>
+<p>These lines in HAProxy's file turn the page on:</p>
+<pre class="code-block">frontend stats
+  bind 10.0.2.1:8404
+  stats uri /stats</pre>
+<ul>
+<li>The address in the <code>bind</code> line is lb's address on the servers' side, which the visitors here cannot reach.</li>
+<li><code>uri</code> says at which path the page is, and <code>stats</code> that it is the page of statistics.</li>
+</ul>
+<p>The balancer knows the state of its servers because each <code>server</code> line in its file now ends with the word <code>check</code>: it asks every two seconds whether the server still answers. Chapter 6 is about these checks.</p>
+<p class="takeaway"><strong>Remember:</strong> a server can be off while every visitor gets a page. The statistics show the state and the visits of each server.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. To start the web server on web3, run <code>nginx</code> there, wait five seconds, and look at the statistics again.</p>
+
+=== fix
+<p><strong>Another day, another server.</strong> One of the three gets no visits, and nobody has noticed.</p>
+<p><strong>Should work:</strong> all three servers are up and share the visits.</p>
+<p class="step-how">Read the statistics on lb to find the server. Then go to that host and start its web server with the command <code>nginx</code>. Choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: stats uri", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-stats%20uri"},
+ {"tool": "HAProxy: the columns of the statistics", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.1"}]
