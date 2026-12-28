@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs on one host, for lab-reset.
+umount -a -l -t nfs4,nfsd 2>/dev/null
+me=$$
+for p in /proc/[0-9]*; do n=${p#/proc/}; [ $n = 1 ] || [ $n = $me ] && continue
+  read -r a < $p/comm 2>/dev/null || continue; [ "$a" = tail ] || kill -9 $n 2>/dev/null; done
+rm -rf /tmp/* /srv/* /var/log/* /etc/lab/*; find /run -mindepth 1 -maxdepth 1 ! -name '.lab-ready' ! -name netns ! -name lab -exec rm -rf {} + 2>/dev/null
+for d in nginx haproxy keepalived; do [ -d /etc/$d ] && { rm -rf /etc/$d/*; cp -r /root/skel/$d/. /etc/$d/ 2>/dev/null; }; done
+for i in eth0 eth1; do tc qdisc del dev $i root 2>/dev/null; done
+case $1 in lb*) nft flush ruleset 2>/dev/null; ipvsadm -C 2>/dev/null;; esac
+f=0; [ $1 = lb ] && f=1
+sysctl -qw net.ipv4.ip_forward=$f net.ipv4.conf.all.arp_ignore=0 net.ipv4.conf.all.arp_announce=0
+mkdir -p /var/log/nginx
+case $1 in web*) nginx;; esac
+true

@@ -1,0 +1,19 @@
+#!/bin/sh
+# lab-reset: put every host back as it was in the saved machine, whatever the learner did. No service runs after it,
+# except nginx on web1, web2 and web3. `lab-reset save` keeps the state to go back to (once, by guest/snapshot.mjs).
+H="visitor dns lb lb2 web1 web2 web3 inside"
+if [ "$1" = save ]; then
+  mkdir -p /root/base
+  for h in $H; do ip -n $h addr save > /root/base/$h.addr; ip -n $h route save > /root/base/$h.route
+    ip -n $h -o addr | grep -v "inet6" > /root/base/$h.txt; ip -n $h route >> /root/base/$h.txt; done
+  exit
+fi
+for h in $H; do on $h host-reset $h & done; wait
+for h in $H; do
+  ip -n $h link set lo up; for i in eth0 eth1; do ip -n $h link set $i up 2>/dev/null; done
+  { ip -n $h -o addr | grep -v "inet6"; ip -n $h route; } | cmp -s - /root/base/$h.txt && continue
+  for i in lo eth0 eth1; do ip -n $h -4 addr flush dev $i 2>/dev/null; done
+  ip -n $h addr restore < /root/base/$h.addr 2>/dev/null; ip -n $h route restore < /root/base/$h.route 2>/dev/null
+  ip -n $h route restore < /root/base/$h.route 2>/dev/null
+done
+true

@@ -1,0 +1,18 @@
+# Load Balancing Lab
+
+A course on load balancing with real HAProxy, nginx and Linux, in the browser, on a phone too:
+<https://snowch-labs.github.io/load-balancing-lab/>. It is being written; the home page shows which chapters are online.
+
+- [`docs/course-plan.md`](docs/course-plan.md): every chapter and lesson
+- [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is made and tested
+- `chapters/`: one folder for each chapter. `site/`: the parts that all lessons share. `guest/`: the Linux machine, and how it is built
+- `build.py` makes the pages. Nothing generated is committed
+
+It follows the rules of [course-and-lab-shared](https://github.com/snowch-labs/course-and-lab-shared), and began with the lessons and the machine of
+[Network Lab](https://github.com/snowch-labs/network-lab).
+
+```sh
+tests/setup.sh && python3 -B build.py --check && node tests/lesson.mjs 6
+```
+
+MIT licence. The software in the machine keeps its own licences: see [`site/machine/NOTICE.txt`](site/machine/NOTICE.txt).

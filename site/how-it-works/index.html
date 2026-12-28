@@ -1,0 +1,49 @@
+<p class="place"><a href="../">Contents</a></p>
+<h1>How can a browser tab run a balancer and its servers?</h1>
+<p class="lead">Your browser runs a program that behaves like a computer. Real Linux runs on that computer, and divides it into several hosts: visitors, balancers and web servers, joined by a network.</p>
+<figure class="how-map">
+<p class="how-you">You type a command</p>
+<div class="how-browser">
+<p class="how-label">All of this happens in your browser</p>
+<ol>
+<li><strong>The page gives your command to one host</strong><span>It is the host whose tab you chose, or the one that the lesson names.</span></li>
+</ol>
+<p class="how-pick">All the servers run in one simulated computer</p>
+<div class="how-machines">
+<div class="how-machine">
+<p class="how-name"><strong>The shop of a lesson</strong></p>
+<div class="how-row"><div class="how-part is-yours">Visitors</div><div class="how-part">Balancer</div><div class="how-part is-yours">Servers</div></div>
+<div class="how-part">Linux</div>
+<div class="how-part">Processor</div>
+<div class="how-part">Memory</div>
+<p class="how-text">Each host has its own programs, files and addresses. When a visitor asks for a page, Linux sends real packets to the balancer, and the balancer opens a real connection to a server.</p>
+</div>
+</div>
+</div>
+<p class="how-you">You see what the command printed</p>
+</figure>
+<div class="how-two">
+<section><h2>What is real</h2><ul>
+<li><strong>Linux.</strong> It is Debian 12, one of the well-known kinds of Linux. It handles connections here as it does on a server.</li>
+<li><strong>The programs.</strong> HAProxy, nginx and curl are the programs that Debian ships. No output is prepared in advance.</li>
+<li><strong>The faults.</strong> A lesson really stops a server or breaks a file, and you mend it.</li>
+</ul></section>
+<section><h2>What is different</h2><ul>
+<li><strong>One Linux for all hosts.</strong> Real hosts are separate computers. These share one Linux, as containers on a server do.</li>
+<li><strong>Few visitors.</strong> Real sites have thousands at once. Here there are a few, so the limits in the lessons are small too.</li>
+<li><strong>The internet.</strong> The hosts reach only each other. Nothing goes out of this browser tab.</li>
+<li><strong>Speed.</strong> The simulated computer is much slower than a real one, so times are longer and vary more, and it cannot show how fast HAProxy or nginx is on a real server.</li>
+<li><strong>Long runs.</strong> The page stops a command that still runs after 60 seconds.</li>
+</ul></section>
+</div>
+<h2>How can one Linux be several hosts?</h2>
+<p>Linux can give a group of programs a network of their own. This is called a network namespace. Containers use it too.</p>
+<h2>What makes this possible in a browser?</h2>
+<p>WebAssembly does. It is a form of program that every modern browser can run, so you have nothing to install. WebAssembly itself is fast. The simulation takes the time, because every instruction needs extra work.</p>
+<p class="how-link"><a href="https://webassembly.org/">The web page of WebAssembly</a></p>
+<h2>What is v86?</h2>
+<p>v86, the simulated computer, is an open source program that behaves like a PC. A lesson downloads the saved computer, about 40 MB, and starts it where it was saved, so you do not wait for Linux to start. The makers of v86, Linux, Debian, HAProxy and nginx have no part in this course.</p>
+<p class="how-link"><a href="https://github.com/copy/v86">v86 on GitHub</a></p>
+<h2>Where your work is kept</h2>
+<p>Your commands run on your own device, and the course does not send them anywhere. This browser keeps your guesses, your place in each lesson and what you have done. It does not keep the servers: when you open a lesson again, they start from the beginning. The lessons need a connection.</p>
+<p><a class="button primary" href="../">Go to the lessons</a></p>

@@ -1,0 +1,259 @@
+{
+ "parts": [
+  {
+   "title": "Start here",
+   "summary": "Meet a balancer, and learn to read what the network and the servers tell you.",
+   "project": {
+    "title": "Put a shop online"
+   },
+   "chapters": [
+    {
+     "folder": "before-you-start",
+     "title": "Before you start",
+     "summary": "Ask a server for a page, and read what comes back.",
+     "lessons": [
+      "An address and a port",
+      "Ask for a page",
+      "Read an error",
+      "Find an answer in the manual"
+     ]
+    },
+    {
+     "folder": "more-than-one-server",
+     "title": "More than one server",
+     "summary": "Put a balancer in front of three servers, and read what it tells you.",
+     "lessons": [
+      "What a balancer does",
+      "Your first balancer",
+      "Read its log",
+      "Read its statistics"
+     ]
+    },
+    {
+     "folder": "sharing-by-name",
+     "title": "Sharing by name",
+     "summary": "Give one name several addresses, and see where that stops working.",
+     "lessons": [
+      "One name, several addresses",
+      "One address is dead",
+      "A change takes time"
+     ]
+    },
+    {
+     "folder": "connections-or-requests",
+     "title": "Connections or requests",
+     "summary": "See what a balancer can do when it reads the request, and when it does not.",
+     "lessons": [
+      "Pass on bytes",
+      "Read the request",
+      "Send a path to its own servers"
+     ]
+    },
+    {
+     "folder": "choose-a-server",
+     "title": "Choose a server",
+     "summary": "Compare the ways in which a balancer picks the next server.",
+     "lessons": [
+      "In turn, and by weight",
+      "Fewest connections",
+      "The better of two",
+      "The same page from the same server",
+      "One page that everybody wants"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Keep it running",
+   "summary": "Notice failures, cope with too much work, and change things while visitors keep coming.",
+   "project": {
+    "title": "A release under load"
+   },
+   "chapters": [
+    {
+     "folder": "who-is-healthy",
+     "title": "Who is healthy?",
+     "summary": "Let the balancer find out which servers work.",
+     "lessons": [
+      "A server stops",
+      "A check that asks the right question",
+      "False alarms",
+      "Try another server"
+     ]
+    },
+    {
+     "folder": "too-much-work",
+     "title": "Too much work",
+     "summary": "Decide who waits, who is turned away, and who is protected.",
+     "lessons": [
+      "A queue",
+      "A limit for each visitor",
+      "Visitors who are slow on purpose"
+     ]
+    },
+    {
+     "folder": "change-the-servers",
+     "title": "Change the servers",
+     "summary": "Replace servers and settings while visitors keep coming.",
+     "lessons": [
+      "Take a server out",
+      "A new version for a few visitors",
+      "Change the settings without a break"
+     ]
+    },
+    {
+     "folder": "the-balancer-fails",
+     "title": "When the balancer fails",
+     "summary": "Let a second balancer take over the address.",
+     "lessons": [
+      "A second one takes over",
+      "The program dies, the machine lives",
+      "Both think they are in charge"
+     ]
+    },
+    {
+     "folder": "measure-it",
+     "title": "Measure it",
+     "summary": "Find out how long visitors wait, and how much the servers can take.",
+     "lessons": [
+      "The average hides the slow ones",
+      "How much can it take?",
+      "How many spare servers?"
+     ]
+    },
+    {
+     "folder": "failures-that-spread",
+     "title": "Failures that spread",
+     "summary": "See how one failure brings down the rest, and stop it.",
+     "lessons": [
+      "One failure overloads the others",
+      "Retries make it worse",
+      "Stop asking a server that fails"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Not every service is a web page",
+   "summary": "Balance services that keep connections open, remember their visitors or hold files.",
+   "project": {
+    "title": "One balancer for three kinds of service"
+   },
+   "chapters": [
+    {
+     "folder": "https",
+     "title": "HTTPS and the visitor's address",
+     "summary": "Decide where the encryption ends, and tell the servers who is asking.",
+     "lessons": [
+      "End HTTPS at the balancer",
+      "Pass it through unopened",
+      "Who is the visitor?",
+      "A new certificate"
+     ]
+    },
+    {
+     "folder": "http2-and-grpc",
+     "title": "HTTP/2 and gRPC",
+     "summary": "Share out requests that travel together on one connection.",
+     "lessons": [
+      "Many requests, one connection",
+      "Share the requests, not the connections",
+      "Calls that last"
+     ]
+    },
+    {
+     "folder": "services-that-remember",
+     "title": "Services that remember",
+     "summary": "Keep a visitor with the server that knows them, or do without.",
+     "lessons": [
+      "Keep a visitor on one server",
+      "Many visitors behind one address",
+      "Keep the memory elsewhere"
+     ]
+    },
+    {
+     "folder": "connections-that-stay-open",
+     "title": "Connections that stay open",
+     "summary": "Balance databases and other services whose connections last.",
+     "lessons": [
+      "One connection, many commands",
+      "A new server gets no work",
+      "A quiet connection is cut off",
+      "Writes to one, reads from several"
+     ]
+    },
+    {
+     "folder": "storage",
+     "title": "Storage: S3 and NFS",
+     "summary": "See why files need more than a balancer.",
+     "lessons": [
+      "A signed request",
+      "Large files",
+      "The file that is gone",
+      "What storage needs"
+     ]
+    },
+    {
+     "folder": "dns-and-udp",
+     "title": "DNS and UDP",
+     "summary": "Balance a service that has no connections.",
+     "lessons": [
+      "Nothing to follow",
+      "Balance the name servers",
+      "Check a service without connections"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Large, and always changing",
+   "summary": "Balance servers that come and go, and sites that are too large for one balancer.",
+   "project": {
+    "title": "A Service by hand"
+   },
+   "chapters": [
+    {
+     "folder": "servers-that-come-and-go",
+     "title": "Servers that come and go",
+     "summary": "Let the balancer find its servers by itself.",
+     "lessons": [
+      "Find the servers by name",
+      "Servers come and go",
+      "What Kubernetes does"
+     ]
+    },
+    {
+     "folder": "inside-linux",
+     "title": "Balancing inside Linux",
+     "summary": "Let the kernel share out connections, as Kubernetes does.",
+     "lessons": [
+      "The kernel as a balancer",
+      "A Service by hand",
+      "Nobody checks the servers"
+     ]
+    },
+    {
+     "folder": "very-large-sites",
+     "title": "Very large sites",
+     "summary": "Take the balancer out of the way back, and replace it without cutting connections.",
+     "lessons": [
+      "Answers that skip the balancer",
+      "The same choice on every balancer",
+      "Two layers",
+      "Two sites"
+     ]
+    },
+    {
+     "folder": "which-balancer",
+     "title": "Which balancer?",
+     "summary": "Do one job with two programs, and choose.",
+     "lessons": [
+      "The same job in nginx",
+      "What each one does well",
+      "Choose for a job"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+name: Course site
+# Every pull request: the build, the shared style, and each changed chapter in a real browser. On main: build and deploy to
+# https://snowch-labs.github.io/load-balancing-lab/. Merging is the approval, and reverting is the way back.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  course:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      chapters: ${{ steps.changed.outputs.chapters }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false, fetch-depth: 0}
+      - run: tests/setup.sh
+      - name: Check that every script parses
+        run: for f in site/*.mjs site/*.js chapters/*/*.mjs tests/*.mjs; do node --check "$f"; done
+      - name: Build the site and check its links
+        run: python3 -B build.py --check
+      - name: Check that the pages keep the shared course style
+        run: node .work/shared/platform/shell/scripts/course-style.mjs --own course.css .work/web/load-balancing-lab
+      # The chapters that this pull request touches. When it touches the shared parts, every chapter.
+      - id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          all=$(ls chapters | sed 's/-.*//; s/^0//')
+          if [ -n "$BASE" ]; then
+            files=$(git diff --name-only "$BASE...HEAD")
+            echo "$files" | grep -qE '^(site/[^/]*\.(mjs|css|js)|site/machine/|build\.py|tests/|SHARED_REVISION)' || all=$(echo "$files" | sed -nE 's#^chapters/0*([0-9]+)-.*#\1#p' | sort -u)
+          fi
+          echo "chapters=$(echo "$all" | jq -Rnc '[inputs | select(. != "")]')" >> "$GITHUB_OUTPUT"
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: {path: .work/web/load-balancing-lab, retention-days: 1}
+  browser:
+    needs: course
+    if: github.event_name == 'pull_request' && needs.course.outputs.chapters != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter: ${{ fromJson(needs.course.outputs.chapters) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - run: tests/setup.sh
+      - run: python3 -B build.py
+      - run: npm ci --prefix .work/shared/templates/minimal-lab/tests --ignore-scripts --no-audit --no-fund
+      - name: Go through the chapter as a learner does
+        run: |
+          export CHROMIUM="$(command -v google-chrome)"
+          export NODE_PATH="$PWD/.work/shared/templates/minimal-lab/tests/node_modules"
+          node tests/lesson.mjs ${{ matrix.chapter }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: "shots-${{ matrix.chapter }}", path: shots, retention-days: 3}
+  deploy:
+    needs: course
+    if: github.repository == 'snowch-labs/load-balancing-lab' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: {group: pages, cancel-in-progress: false}
+    permissions: {contents: read, pages: write, id-token: write}
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # Only the newest commit of main is deployed, so that an old run never comes back.
+      - id: newest
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: '[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA" ] && echo yes=1 >> "$GITHUB_OUTPUT" || echo "a newer commit is on main"'
+      - id: deploy
+        if: steps.newest.outputs.yes
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

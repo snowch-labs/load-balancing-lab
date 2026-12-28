@@ -1,0 +1,63 @@
+=== intro
+<p>A shop has three web servers with the same pages. In front of them stands a <strong>load balancer</strong>: each visitor connects to the balancer, and it passes the visitor to one of the servers. The balancer here is <strong>HAProxy</strong>.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3."}
+
+=== read
+<p>The balancer sends visitors to web1, web2 and web3 in turn. It also asks each server every two seconds whether it still works. This is called a <strong>health check</strong>.</p>
+<p>Now the web server on web2 stops, while visitors keep coming, one after another.</p>
+
+=== question
+What do the visitors get in the next half minute?
+
+=== choice A
+All of them get a page, as if nothing had happened.
+=== choice B
+Every third visitor gets an error.
+=== choice C
+One or two visitors wait a few seconds and get an error. After that, all get a page.
+
+=== feedback A
+The balancer does not know at once that web2 has stopped, so it still sent visitors there.
+=== feedback B
+That is what happens without health checks. Here the balancer noticed that web2 did not answer, and stopped sending visitors there.
+=== feedback C
+At first the balancer did not know, and still sent visitors to web2. Then the health check found out, and web2 got no more visitors.
+
+=== run
+<p>This command stops the web server on web2:</p>
+=== command
+web2: nginx -s stop
+
+=== why
+<ol>
+<li><strong>A visitor was sent to web2.</strong> Nothing listened there any more. The balancer tried web2 again, once a second, and after the third retry it gave up. So the visitor waited three seconds and got the error <code>503</code>, which means "Service Unavailable".</li>
+<li><strong>The health check failed three times.</strong> The balancer then marked web2 as <code>DOWN</code>. A second visitor can be sent to web2 before that.</li>
+<li><strong>web1 and web3 shared the visitors.</strong> When web2 answers its checks again, it gets visitors again.</li>
+</ol>
+<p>These are the lines in the balancer's file that do it:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  server web1 10.0.2.11:80 check
+  server web2 10.0.2.12:80 check
+  server web3 10.0.2.13:80 check</pre>
+<ul>
+<li><code>roundrobin</code> sends visitors to the servers in turn.</li>
+<li><code>check</code> at the end of a server's line turns on the health check for that server. It asks every two seconds, and a server is down after three failed checks. Both numbers can be changed.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> the balancer stops using a server only when a health check has told it to.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. To start web2 again, run <code>nginx</code> on web2.</p>
+
+=== fix picture
+{"alt": "The same network. web3 is off.", "caption": "Now web3 is off", "off": ["web3"]}
+
+=== fix
+<p><strong>Now web3 is off, for a repair.</strong> The balancer still sends visitors there: every third one waits and gets an error.</p>
+<p><strong>Should work:</strong> every visitor gets a page while web3 is off, and web3 gets visitors again when it is back.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: check", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-check"}]

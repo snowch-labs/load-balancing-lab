@@ -1,0 +1,6 @@
+{
+ "needs": "You need to know what a balancer does, and how it shares visitors between servers.",
+ "lessons": [
+  {"title": "A server stops", "objective": "See what visitors get when a server stops, and turn on the check that finds it."}
+ ]
+}
