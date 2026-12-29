@@ -22,7 +22,7 @@ jobs:
         with: {persist-credentials: false, fetch-depth: 0}
       - run: tests/setup.sh
       - name: Check that every script parses
-        run: for f in site/*.mjs site/*.js chapters/*/*.mjs tests/*.mjs; do node --check "$f"; done
+        run: for f in site/*.mjs site/*.js chapters/*/*.mjs projects/*/*.mjs tests/*.mjs; do [ -e "$f" ] && node --check "$f"; done
       - name: Check the manual set against its sources and licences
         run: python3 -B tools/manuals/tool.py check
       - name: Build the site and check its links
@@ -33,10 +33,13 @@ jobs:
       # merge with main, and its first parent is that main. (The event's base.sha can be the main of days before.)
       - id: changed
         run: |
-          all=$(ls chapters | sed 's/-.*//; s/^0//')
+          # A part's project is pN, when projects/FOLDER/project.json is there.
+          project() { jq -r --arg f "$1" '.parts | to_entries[] | select(.value.project.folder == $f) | "p\(.key + 1)"' plan.json; }
+          all=$(ls chapters | sed 's/-.*//; s/^0//'; for d in projects/*/project.json; do [ -e "$d" ] && project "$(basename "$(dirname "$d")")"; done)
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             files=$(git diff --name-only HEAD^1 HEAD)
-            echo "$files" | grep -qE '^(site/[^/]*\.(mjs|css|js)|site/machine/|build\.py|tests/|SHARED_REVISION)' || all=$(echo "$files" | sed -nE 's#^chapters/0*([0-9]+)-.*#\1#p' | sort -u)
+            echo "$files" | grep -qE '^(site/[^/]*\.(mjs|css|js)|site/machine/|build\.py|tests/|SHARED_REVISION)' || all=$(echo "$files" | sed -nE 's#^chapters/0*([0-9]+)-.*#\1#p' | sort -u
+              for f in $(echo "$files" | sed -nE 's#^projects/([^/]+)/.*#\1#p' | sort -u); do [ -e "projects/$f/project.json" ] && project "$f"; done)
           fi
           echo "chapters=$(echo "$all" | jq -Rnc '[inputs | select(. != "")]')" >> "$GITHUB_OUTPUT"
       - if: github.event_name != 'pull_request'

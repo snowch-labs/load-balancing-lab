@@ -46,6 +46,8 @@ function visitors(enough, limit = 45000) {
   });
 }
 const tools = {on, stat, visitors, pause, guest: line => lab.shell(line)};
+// What a part's project (project.mjs) shares with the lessons: the machine, the tools of a check, and the line of the machine.
+export const machine = {lab, tools, status(show) { onStatus = show; }};
 
 function sceneOf(id, label, scene) {
   return {id, label, script: sceneScript(scene), leave: leaveLine(scene), visitors: scene?.visitors !== false};

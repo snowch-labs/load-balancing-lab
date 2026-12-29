@@ -1,5 +1,6 @@
 // The editor for a configuration file: the shared editor (shell/editor.mjs), without its keys for C, and with the
 // program's own test and reload. file: {host, path, test, reload, name}. The test's output shows as the program prints it.
+// original: the text that Undo all changes brings back, or a function that gives it (a project's step changes it).
 import { attachEditor } from './shell/editor.mjs';
 
 const HAPROXY = {host: 'lb', path: '/etc/haproxy/haproxy.cfg', name: 'balancer',
@@ -14,8 +15,9 @@ export function mountConfig(element, file, {original, guest, on, reloaded}) {
   const field = element.querySelector('textarea'), output = element.querySelector('[data-file-output]');
   const buttons = Object.fromEntries(['reload', 'test', 'original'].map(name => [name, element.querySelector(`[data-${name}]`)]));
   element.querySelector('[data-file-name]').innerHTML = `<code>${file.path}</code> on ${file.host}`;
-  field.rows = original.split('\n').length;
-  field.value = original;
+  const first = () => typeof original === 'function' ? original() : original;
+  field.rows = first().split('\n').length;
+  field.value = first();
   field.setAttribute('aria-label', `${file.path} on ${file.host}`);
   const {setText} = attachEditor(field);
   if (!file.keys) for (const key of element.querySelectorAll('.edit-key'))
@@ -72,9 +74,11 @@ export function mountConfig(element, file, {original, guest, on, reloaded}) {
   }
   buttons.reload.addEventListener('click', () => act('reload'));
   buttons.test.addEventListener('click', () => act('test'));
-  buttons.original.addEventListener('click', () => setText(original));
+  buttons.original.addEventListener('click', () => setText(first()));
   return {
     get text() { return field.value; },
-    reset() { setText(original); output.hidden = true; },
+    reset() { setText(first()); output.hidden = true; },
+    // The text as it is in the guest now, after a project's step went on.
+    load(text) { field.rows = Math.max(field.rows, text.split('\n').length); setText(text); output.hidden = true; },
   };
 }
