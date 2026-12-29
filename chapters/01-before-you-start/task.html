@@ -1,0 +1,22 @@
+=== intro
+<p>A shop keeps three pages on three servers. The visitor has a note with their addresses, but none of the three pages comes. Each has another reason.</p>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="The visitor's computer is connected to web1, web2 and web3."><line class="net-wire" x1="124" y1="112" x2="244" y2="36"/><line class="net-wire" x1="124" y1="112" x2="244" y2="112"/><line class="net-wire" x1="124" y1="112" x2="244" y2="188"/><rect class="net-box" x="40" y="92" width="84" height="40" rx="8"/><text class="net-name" x="82" y="118" text-anchor="middle">visitor</text><text class="net-addr" x="82" y="150" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="244" y="16" width="84" height="40" rx="8"/><text class="net-name" x="286" y="42" text-anchor="middle">web1</text><text class="net-addr" x="286" y="74" text-anchor="middle">10.0.2.11</text><rect class="net-box" x="244" y="92" width="84" height="40" rx="8"/><text class="net-name" x="286" y="118" text-anchor="middle">web2</text><text class="net-addr" x="286" y="150" text-anchor="middle">10.0.2.12</text><rect class="net-box" x="244" y="168" width="84" height="40" rx="8"/><text class="net-name" x="286" y="194" text-anchor="middle">web3</text><text class="net-addr" x="286" y="226" text-anchor="middle">10.0.2.13</text></svg>
+
+=== fix
+<p>The note has the addresses of the stock, the orders and the prices:</p>
+<pre class="code-block">http://10.0.2.11/stock
+http://10.0.2.12/orders
+http://10.0.2.13/prices</pre>
+<p><strong>Should work:</strong> the visitor gets all three pages with status 200. The addresses of the computers are right. A port, a path or a web server may not be.</p>
+<p class="step-how">Ask for each page on visitor, and read the error. Repair what you find, or correct the address, and ask again. Then choose <strong>Check</strong>. It says which pages are still missing.</p>
+
+=== question
+<p>When <code>curl</code> gets no page, it prints a number in front of its message, such as this 7:</p>
+<pre class="code-block">curl: (7) Failed to connect</pre>
+<p>Sometimes the connection works, but the server closes it without sending anything. Which number does <code>curl</code> print then?</p>
+<p>The answer is in the <a href="https://curl.se/docs/manpage.html">manual of curl</a>, in the part "EXIT CODES". These are the numbers that <code>curl</code> ends with. Search the page for that title.</p>
+
+=== manuals
+[{"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "command": "curl --help"}, {"tool": "ss", "version": "iproute2 6.1", "docs": "https://man7.org/linux/man-pages/man8/ss.8.html", "command": "ss --help"}]

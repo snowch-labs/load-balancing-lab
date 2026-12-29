@@ -1,0 +1,10 @@
+{
+ "needs": "You should be able to type a command in a terminal. You do not need to have run a server before.",
+ "lessons": [
+  {"title": "An address and a port", "objective": "Find the program that you want on a server."},
+  {"title": "Ask for a page", "objective": "Read what a visitor sends to a web server, and the status that comes back."},
+  {"title": "Read an error", "objective": "Tell from an error where to look for the fault."},
+  {"title": "Find an answer in the manual", "objective": "Search HAProxy's manual for what a setting does when it is left out."}
+ ],
+ "task": {"title": "Three pages that do not come", "objective": "Get three pages from three servers, each with another fault, and find an answer in a manual."}
+}
