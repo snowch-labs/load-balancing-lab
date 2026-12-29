@@ -158,7 +158,7 @@ const visitorFiles = {'visitor:/etc/lab/visits': script(VISITS), 'visitor:/etc/l
 const pairFiles = {'lb:/etc/keepalived/keepalived.conf': keepalived('MASTER', 110), 'lb2:/etc/keepalived/keepalived.conf': keepalived('BACKUP', 100),
   'lb:/etc/lab/wake': script(WAKE), 'lb2:/etc/lab/wake': script(WAKE)};
 const pairUp = [['lb', 'setsid /etc/lab/wake </dev/null >/dev/null 2>&1 &'], ['lb2', 'setsid /etc/lab/wake </dev/null >/dev/null 2>&1 &'], ['lb', 'keepalived'], ['lb2', 'keepalived']];
-const atAddress = ['visitor', `curl -s -f -m 1 http://${ADDRESS}/`];
+const atAddress = ['lb', `${HOLDS} | grep -q ' ${ADDRESS}/'`];
 const stopVisits = ['visitor', 'pkill -f /etc/lab/visits; rm -f /tmp/.visits.*'];
 const priceService = [['inside', 'nginx'], ['inside', 'tc qdisc add dev eth0 root netem delay 2s']];
 
@@ -186,12 +186,16 @@ async function holders(on) {
   for (const host of ['lb', 'lb2']) if ((await on(host, HOLDS)).text.includes(` ${ADDRESS}/`)) found.push(host);
   return found.join(' ');
 }
-async function held({on, pause}, who, seconds) {
-  for (let end = Date.now() + seconds * 1000, seen = 0; ; await pause(300)) {
-    const now = await holders(on);
-    seen = now === who ? seen + 1 : 0;
-    if (seen === 3) return now;
+// Waits until the holders are `who` and stay so for `stable` seconds, or until `seconds` are up: what they are then. keepalived on a
+// busy guest can need some seconds to settle, after a start and after a move.
+async function held({on, pause}, who, seconds, stable = 2) {
+  let now = await holders(on), since = Date.now();
+  for (const end = Date.now() + seconds * 1000; ; ) {
+    if (now === who && Date.now() - since >= stable * 1000) return now;
     if (Date.now() > end) return now;
+    await pause(500);
+    const next = await holders(on);
+    if (next !== now) { now = next; since = Date.now(); }
   }
 }
 
@@ -319,14 +323,15 @@ mountProject({
       chips: [HOLDS, STAT, 'nft list ruleset', `/etc/lab/crowd ${BUYERS} ${ADDRESS}`],
       async check({on, pause, wrong}) {
         const tools = {on, pause};
-        const now = await held(tools, 'lb', 8);
+        // Right after a start lb2 may not have taken the address yet, although it does not hear lb: wait until it stays the same.
+        const now = await held(tools, 'lb', 25, 8);
         if (now === 'lb lb2') return wrong ? '<p>Both balancers hold the shop\'s address. lb2 takes it when it does not hear lb. What could keep the messages of lb away from lb2? Lesson 9.3 shows two causes.</p>'
           : '<p>Both lb and lb2 hold the shop\'s address now. Only one of them should.</p>';
         if (now !== 'lb') return `<p>${now ? 'Only lb2 holds' : 'Nobody holds'} the shop's address now. While lb works, lb should have it. Choose <strong>Reset</strong> if a program on lb was stopped.</p>`;
         let hint = null;
         try {
           await on('lb', 'ip link set eth0 down');
-          if (await held(tools, 'lb2', 12) !== 'lb2') hint = '<p>Only lb holds the address, and that is right. But when the check cut lb off, lb2 did not take the address over. Is keepalived running on lb2?</p>';
+          if (await held(tools, 'lb2', 20) !== 'lb2') hint = '<p>Only lb holds the address, and that is right. But when the check cut lb off, lb2 did not take the address over. Is keepalived running on lb2?</p>';
           else {
             const said = crowdSaid((await on('visitor', `/etc/lab/crowd ${BUYERS} ${ADDRESS}`)).text);
             if (!said) hint = '<p>The buyers did not come. Choose <strong>Check</strong> once more.</p>';
@@ -338,8 +343,10 @@ mountProject({
           await on('lb', 'ip link set eth0 up');
         }
         if (hint) return hint;
-        if (await held(tools, 'lb', 15) !== 'lb') return '<p>lb2 took over, and every buyer got the sale page. But lb did not take the address back when it came back. Its priority is higher: what keeps it from taking over?</p>';
-        return null;
+        const last = await held(tools, 'lb', 30, 4);
+        if (last === 'lb') return null;
+        if (last === 'lb lb2') return '<p>lb2 took over, and every buyer got the sale page. But when lb came back, both held the address. Do lb and lb2 hear each other?</p>';
+        return '<p>lb2 took over, and every buyer got the sale page. But lb did not take the address back when it came back. Its priority is higher: what keeps it from taking over?</p>';
       },
       answer: `<p>Two things are wrong on lb2. A rule of its firewall drops the messages of VRRP, so lb2 does not hear lb and takes the address too. On lb2:</p>
 <pre class="code-block">nft flush ruleset</pre>
