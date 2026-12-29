@@ -29,6 +29,7 @@ const keepalived = priority => `vrrp_instance shop {
 const KEEP = `#!/bin/bash
 # keep ADDRESS FROM GAP: a visitor with the address FROM keeps one connection open, and asks for a page on it again and
 # again. When the connection breaks, or gives no answer for 20 s (on a slow machine TCP may try again late), it reports an error and connects again.
+trap '' PIPE      # a connection that is cut must not end this script
 say() { printf '\\035V %s %s %s\\037' "$1" "$2" $(((\${EPOCHREALTIME/./} - began) / 1000)) > /dev/ttyS0; }
 page() {
   local line

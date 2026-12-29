@@ -153,6 +153,9 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
 ```
 
+A script of bash that opens `/dev/tcp` itself begins with `trap '' PIPE`. Without it, a visitor who writes to a connection that was just cut ends the
+whole script, and nobody comes any more.
+
 `$code` is an HTTP status. Any other word counts as no answer (`000`). To say why a visitor got nothing, put one word in the place of the server's
 name, and let `said` turn it into a sentence (`chapters/12-https/shared.mjs` does this).
 

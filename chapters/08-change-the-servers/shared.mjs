@@ -12,6 +12,7 @@ export const SERVERS_NOW = 'echo "show stat" | socat stdio /run/haproxy.sock | g
 // for a whole file, and 000 with the server's name for one that was cut off (a visitor who got no answer at all has no name).
 // /tmp/film.log on visitor says the same, with the word `cut`.
 const FILM = `#!/bin/bash
+trap '' PIPE      # a connection that is cut must not end this script
 while :; do
   for try in 1 2 3 4 5 6 7 8; do
     from=\${EPOCHREALTIME/./} who=- size=0 code=000
