@@ -1,0 +1,103 @@
+=== intro
+<p>Kubernetes gives a group of servers one address, and keeps it right while servers start and stop. It calls this a <strong>Service</strong>. There is no Kubernetes in this lab, so in this project you build a Service by hand, with a rule in the kernel of lb, a small program, and at the end HAProxy.</p>
+<p>You need what chapters 18 to 21 taught, HAProxy's checks from chapter 6, and one word from a manual. This time you choose the commands yourself. There are four steps, all on the same shop, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The shop itself lives in this tab only. When you come back later, the page builds the shop again as it is at the start of your step.</p>
+
+=== visitors
+Visits to 10.0.9.1, one after another. The newest is on the right.
+
+=== picture 1
+{"alt": "Visitors ask 10.0.9.1. Their connections come to lb, where the Service sends each one to web1, web2 or web3. web2 listens at port 8080, and web3 is new.", "middle": [["lb", "the Service"]], "right": ["web1", ["web2", "port 8080"], ["web3", "new"]]}
+
+=== step 1
+<p>The shop's address is 10.0.9.1. No machine has it: on lb, a rule in the kernel sends each connection to a web server. The file below, the <strong>Service</strong>, is a small shell program. <strong>Reload</strong> runs it, and the command <code>nft</code> in it reads the rule, down to the line <code>END</code>.</p>
+<p>Two things changed last night, and nobody changed the rule. The web server on web2 moved to port 8080, and it has to stay there. web3 is new, and was set up by hand.</p>
+<p><strong>Done when:</strong> every visitor gets a page, and web1, web2 and web3 all answer.</p>
+
+=== hint 1.1
+<p>Look at how each visitor fails. One who is turned away at once was refused, or lb did not know where to send them. One who waits three seconds and gets nothing sent a request that got no answer.</p>
+
+=== hint 1.2
+<p><a href="../../lessons/19-2/">Lesson 19.2</a> has a rule with three servers, and a server at another port. <a href="../../lessons/19-1/">Lesson 19.1</a> shows which way a server's answers have to take.</p>
+
+=== outline 1
+<ol>
+<li>On each web server, find the port where it listens.</li>
+<li>Give the map all three servers, each with its port, and let the counter give one number for each.</li>
+<li>Reload, and watch who still fails.</li>
+<li>Compare the way back of web3 with that of web1, and correct it.</li>
+</ol>
+
+=== step 2
+<p>Servers are started and stopped all day, and nobody wants to change the rule each time. So a colleague has made the Service a program that keeps the rule up to date. Every second it asks each server for a page, and writes the rule with the servers that answer. In Kubernetes, a readiness probe, a list and kube-proxy share this work.</p>
+<p>Each web server now has two pages for it. The page <code>/alive</code> answers as soon as the web server runs. The page <code>/ready</code> gives the error 503 until the server has loaded its prices, and so does every other page.</p>
+<p>The program has two faults. You do not see them while all three servers run. The chips stop web3, start it without its prices, and let it finish loading.</p>
+<p><strong>Done when:</strong> a server that stops gets no visitors from three seconds later on, and nobody else gets an error. A server that starts gets visitors only when it has loaded its prices. <strong>Check</strong> stops web3, starts it again, and lets it load. This takes about half a minute.</p>
+
+=== hint 2.1
+<p>Stop web3 yourself, and look at the rule on lb:</p><pre class="code-block">nft list ruleset</pre><p>How many servers does the map have then, and how many numbers does the counter give?</p>
+
+=== hint 2.2
+<p>Start web3 with its prices still loading, and ask it for both pages with <code>curl</code>. Which page does the program ask for? <a href="../../lessons/18-3/">Lesson 18.3</a> had the same question.</p>
+
+=== outline 2
+<ol>
+<li>Stop web3, and read the rule that the program writes.</li>
+<li>Let the counter give as many numbers as there are servers in the map. The program counts them.</li>
+<li>Start web3 without its prices, and compare its two pages.</li>
+<li>Let the program ask the page that says whether a server is ready. Reload, and Check.</li>
+</ol>
+
+=== picture 3
+{"alt": "Twelve people on the host visitor, each with an address of their own, ask 10.0.9.1. The Service on lb sends them to web1, web2 or web3.", "left": [["visitor", "12 people"]], "middle": [["lb", "the Service"]]}
+
+=== step 3
+<p>The shop now keeps each person's basket on the server where it began. Twelve people use the shop, each from an address of their own, 10.0.1.21 to 10.0.1.32. But the rule sends each new connection to the next server, so a basket is often out of reach.</p>
+<p>A rule can also calculate its number from a part of each packet. The <a href="?manual=nft.8&manual-at=hash-expressions" data-manual-page="nft.8" data-manual-anchor="hash-expressions">manual of nft</a> explains how, in its part on hash expressions.</p>
+<p><strong>Done when:</strong> each person always comes to the same server, and the people are shared between at least two servers. This must still hold after a server has left the rule and come back, and the Service must still leave out a server that is not ready. <strong>Check</strong> makes web3 not ready for a moment.</p>
+
+=== hint 3.1
+<p>The question at the end of <a href="../../lessons/19-task/">task 19</a> was about this. On visitor, the chip with <code>ask</code> lets each of the twelve people visit once, and shows their server.</p>
+
+=== hint 3.2
+<p>When each person keeps their server, take web3 out yourself, put it back, and ask again. These two commands on web3 do it:</p><pre class="code-block">rm /srv/ready
+touch /srv/ready</pre><p>Did anything in the rule change, other than the map?</p>
+
+=== outline 3
+<ol>
+<li>In the program, let the number come from the sender's address, in place of the counter.</li>
+<li>Reload, and see whether each person keeps their server.</li>
+<li>Take web3 out and put it back, and see again.</li>
+<li>Read in the manual what else a hash takes, so that a new rule gives the same sums.</li>
+</ol>
+
+=== picture 4
+{"alt": "Six people in one office, all with the address 10.0.1.10, ask 10.0.9.1. On lb are the Service and HAProxy's file. Both lead to web1, web2 and web3.", "left": [["visitor", "office, 10.0.1.10"]], "middle": [["lb", "Service, HAProxy"]]}
+
+=== step 4
+<p>A firm now buys at the shop all day. Six people in its office visit it, and the office's router gives all of them one address, 10.0.1.10. Each of them has a browser that keeps cookies. The twelve people of step 3 are gone.</p>
+<p>A file for HAProxy is ready on lb, at <code>/etc/haproxy/haproxy.cfg</code>, but HAProxy does not run. The Service is as you left it. Decide which balancer can do this job, and let it have the visitors of 10.0.9.1.</p>
+<p><strong>Done when:</strong> each person in the office always comes back to the same server, the office is shared between at least two servers, and nobody gets an error when the web server on web2 stops. <strong>Check</strong> stops it for a moment.</p>
+
+=== hint 4.1
+<p>What can each balancer see of a person? The rule in the kernel sees packets: addresses and ports. <a href="../../lessons/21-3/">Lesson 21.3</a> had such an office.</p>
+
+=== hint 4.2
+<p>HAProxy listens at port 80 of lb. The address 10.0.9.1 is only a rule, and a rule can send the visitors to an address of lb itself, as <a href="../../lessons/19-2/">lesson 19.2</a> sent them to the web servers.</p>
+
+=== outline 4
+<ol>
+<li>Read HAProxy's file. Which line keeps a person on a server, and which ones find a server that has stopped?</li>
+<li>Start HAProxy on lb.</li>
+<li>Change the Service, so that it sends the visitors of 10.0.9.1 to HAProxy, and no longer to the web servers.</li>
+<li>Reload, and Check.</li>
+</ol>
+
+=== done
+You built a Service by hand: an address in the kernel, a program that keeps it up to date, and a balancer program behind it for the work that needs HTTP.
+
+=== manuals
+[{"tool": "nft", "version": "1.0.6", "docs": "https://manpages.debian.org/bookworm/nftables/nft.8.en.html", "page": "nft.8", "anchor": "hash-expressions"},
+ {"tool": "HAProxy: cookie", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-cookie", "page": "haproxy-4.2-cookie", "anchor": "cookie"},
+ {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "page": "curl.1"},
+ {"tool": "Kubernetes: how a Service gets its address", "version": "current", "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/"}]
