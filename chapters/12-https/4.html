@@ -1,0 +1,57 @@
+=== intro
+<p>A certificate is valid only until a certain date. After that date, browsers and <code>curl</code> refuse the site, even when the servers work well. So each certificate has to be replaced in time.</p>
+
+=== picture
+{"alt": "Visitors connect to the balancer, lb, by HTTPS. Its certificate has expired. Behind it stand web1, web2 and web3.", "middle": [["lb", "expired"]]}
+
+=== read
+<p>This certificate has expired, so every visitor gets an error. The balancer's file names it:</p>
+<pre class="code-block">bind :443 ssl crt /etc/lab/shop.pem</pre>
+<p>A valid certificate is ready beside it, in <code>new.pem</code>. The next command copies it over the expired one, while HAProxy goes on running.</p>
+
+=== question
+What do the visitors get after the copy?
+
+=== choice A
+A page at once. HAProxy reads the file for each visitor.
+=== choice B
+Still the error. HAProxy does not look at the file again.
+=== choice C
+An error at first, and a page as soon as HAProxy notices the new file.
+
+=== feedback A
+HAProxy read the file only once, when it started. It goes on with the certificate that it read then.
+=== feedback B
+HAProxy read the file when it started. It goes on with the certificate that it read then.
+=== feedback C
+HAProxy checks its servers again and again, but not its files. It read this one when it started, and goes on with what it read then.
+
+=== run
+<p>This command replaces the expired certificate:</p>
+=== command
+lb: cp /etc/lab/new.pem /etc/lab/shop.pem
+
+=== why
+<p>HAProxy reads its certificates when it starts, and keeps them in memory. So the file on the disk is new, but visitors still get the expired certificate. <strong>A reload</strong> starts a new HAProxy, which reads all files again. The old one finishes the visitors that it has:</p>
+<pre class="code-block">haproxy -D -f /etc/haproxy/haproxy.cfg \
+  -p /run/haproxy.pid -sf $(cat /run/haproxy.pid)</pre>
+<p>This command shows until when the certificate in a file is valid. It shows the file, and not what visitors get:</p>
+<pre class="code-block">openssl x509 -noout -enddate -in /etc/lab/shop.pem</pre>
+<p>The file <code>new.pem</code> has two parts, because HAProxy needs the private key too. It was made from a certificate and the key that belongs to it:</p>
+<pre class="code-block">cat new.crt new.key &gt; new.pem</pre>
+<p class="takeaway"><strong>Remember:</strong> a new certificate is used only after a reload. Let the program that renews certificates do the reload too.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Reload HAProxy on lb, and watch the visitors.</p>
+
+=== fix
+<p><strong>Another shop, and its certificate has expired too.</strong> The new certificate has come, without a key: it belongs to the key that the shop has already. Both are on lb:</p>
+<pre class="code-block">/etc/lab/renewed.crt
+/etc/lab/shop.key</pre>
+<p><strong>Should work:</strong> every visitor gets a page by HTTPS.</p>
+<p class="step-how">Open <strong>Terminals</strong> below, and work on lb. The balancer's file may stay as it is. Choose <strong>Reload</strong> when the certificate is ready, and then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: crt", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1-crt"},
+ {"tool": "HAProxy: stopping and restarting", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#4"},
+ {"tool": "openssl x509", "version": "3.0", "docs": "https://docs.openssl.org/3.0/man1/openssl-x509/"}]
