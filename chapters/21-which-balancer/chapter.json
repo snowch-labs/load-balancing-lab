@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know HAProxy's file, what a health check does, and why some visitors have to come back to the same server.",
+ "lessons": [
+  {"title": "The same job in nginx", "objective": "Write the shop's balancer for nginx, and find out why it gives an error 502."},
+  {"title": "What each one does well", "objective": "See how HAProxy and nginx each find out that a server has stopped."},
+  {"title": "Choose for a job", "objective": "Choose the balancer that fits what a job needs."}
+ ],
+ "task": {"title": "The shop moves to nginx", "objective": "Get a balancer ready for the shop, with one setting that you find in the manual."}
+}
