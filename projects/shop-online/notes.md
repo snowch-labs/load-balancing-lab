@@ -96,7 +96,7 @@ Step 4 has its own line above the visitors (`visitors 4`): six at the same time.
   leastconn 2 to 10, random(2) 7 to 17 (eleven runs), and 27 for roundrobin at half speed: a limit on 60 leaves too little room. With
   1500 ms the numbers hardly change (random(2) 7 to 15). Of 120: roundrobin 59 to 66, leastconn 10 to 15, random(2) 15 to 25 (six runs).
   But in a test run on a busy computer (load about 19), random(2) once gave web1 41 of 120, so a limit on curl's own count was not safe.
-  Counted with `lbtot` over all pages while the 120 are asked (load about 12): roundrobin exactly a half (95 and 95, 91 and 91, 93 and 93);
+  Counted with `lbtot` over all pages while the 120 are asked (load about 12): roundrobin exactly a half (95 and 95, 91 and 91, 95 and 96);
   leastconn 9 to 12 %; random(2) 17 to 21 % with 800 ms, 15 to 20 % with 2000 ms. Hence `lbtot` and a limit of two in five: roundrobin
   alternates, so it cannot fall below a half at any speed, and random(2) has about twice its highest share as room.
 - `node tests/lesson.mjs p1` (phone and wide) passed four times, twice after the engine's last change, and `node tests/lesson.mjs p1 phone slow`
