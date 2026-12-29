@@ -1,0 +1,63 @@
+=== intro
+<p>How many visitors can a shop serve at once? To find out, send it more and more visitors, and watch two numbers: the pages in each second, and the wait.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes them to web1, web2 and web3, one page at a time each.", "right": [["web1", "1 at a time"], ["web2", "1 at a time"], ["web3", "1 at a time"]]}
+
+=== read
+<p>Each server here makes one page at a time, and needs half a second for it: two pages a second. So the balancer sends a server only one request at a time. Other visitors wait in the balancer until a server is free.</p>
+<p>With three visitors at once, every server is busy. Each visitor waits a little over half a second, and the shop gives about as many pages as it can.</p>
+
+=== question
+Now 12 visitors at a time ask for pages, not three. What changes?
+
+=== choice A
+The shop gives about four times as many pages a second.
+=== choice B
+The shop gives as many pages a second as before, and each visitor waits about four times as long.
+=== choice C
+The shop gives far fewer pages a second, because it has too much to do.
+
+=== feedback A
+The three servers were busy already, so they could not make more pages.
+=== feedback B
+The three servers were busy already. More visitors could only wait longer for their turn.
+=== feedback C
+That can happen when a server takes on more than it can do. Here the balancer never sends a server more than one request at a time, so the servers worked as fast as before.
+
+=== run
+<p>This line runs <code>ab</code> twice. It plays 3 visitors at a time, and then 12, and asks for 36 pages each time. <code>grep</code> keeps three lines of each result.</p>
+=== command
+visitor: for c in 3 12; do ab -n 36 -c $c http://shop.example/ | grep -E 'Level|\(mean\)'; done
+
+=== why
+<ul>
+<li><strong>Concurrency Level</strong> is the number of visitors at a time.</li>
+<li><strong>Requests per second</strong> is how many pages the shop gave in each second. It stayed about the same. Three servers with two pages a second each can make six. You see somewhat fewer, because <code>ab</code> sends its first visitor alone, and a little time passes between two pages.</li>
+<li><strong>Time per request</strong> is the average wait, in milliseconds. It became about four times as long, because four times as many visitors shared the same number of pages.</li>
+</ul>
+<p>This is the part of the balancer's file that holds visitors back:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  server web1 10.0.2.11:80 maxconn 1 check
+  server web2 10.0.2.12:80 maxconn 1 check
+  server web3 10.0.2.13:80 maxconn 1 check</pre>
+<p>The number after <code>maxconn</code> is how many requests the balancer sends to that server at once.</p>
+<p>In this lab a page takes half a second on purpose. The numbers say nothing about how fast HAProxy is. The machine in your browser tab cannot show that: on real hardware HAProxy is very much faster.</p>
+<p class="takeaway"><strong>Remember:</strong> when more visitors bring no more pages a second, the servers are full. From there on, visitors only wait longer.</p>
+
+=== try
+<p>Try other numbers after <code>-c</code>. With two visitors at a time, one server has nothing to do.</p>
+
+=== fix picture
+{"alt": "The balancer lb with three larger servers, web1, web2 and web3.", "caption": "Three larger servers, all alike"}
+
+=== fix
+<p><strong>The servers were replaced by larger ones.</strong> Each can now make several pages at once. The balancer's file still has the old limit, so visitors wait while the servers could do more. But a server that gets too many requests at once answers some of them with an error.</p>
+<p><strong>Should work:</strong> the balancer sends each server as many requests at once as it can take, and no visitor gets an error.</p>
+<p class="step-how">Open <strong>Terminals</strong>. The servers are all alike, so measure one of them on lb:</p>
+<pre class="code-block">ab -n 24 -c 2 http://10.0.2.11/ | grep -E 'Non-2xx|\(mean\)'</pre>
+<p>Raise the number after <code>-c</code> step by step. When a line <strong>Non-2xx responses</strong> appears, some answers were errors, and the number was too high. Then correct the file, choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "ab", "version": "2.3 (Apache 2.4)", "command": "ab -h", "docs": "https://httpd.apache.org/docs/2.4/programs/ab.html"}, {"tool": "HAProxy: maxconn", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn"}]
