@@ -87,11 +87,16 @@ a little under a half.
 
 | How | Lost |
 |---|---|
-| `/etc/lab/upgrade` on web1, nothing else | 503 after 3.1 to 3.3 s for 2 to 4 visitors (retries to a stopped server), and in one run a buyer's page cut in the middle |
-| With `option redispatch`, no drain | No 503. A buyer who is on the server when it stops is still cut off: `nginx -s stop` cut a sale page after 351 of 883 bytes |
+| `/etc/lab/upgrade` on web1, nothing else | 503 after 3.1 to 3.3 s for 2 to 4 visitors (retries to a stopped server), and buyers' pages cut in the middle |
+| With `option redispatch`, no drain | No 503, but a buyer who is on the server when it stops is cut off: 2 on web1 and 1 on web2, in one try |
 | `state drain`, wait for `scur` 0, upgrade, `state ready` | Nothing, in every run |
 
-With an upgrade that took 3 s, no visitor lost anything even without a drain (the retries waited long enough), so it waits 8 s.
+`nginx -s stop` cut a sale page after 351 of 883 bytes. With an upgrade that took 3 s, no visitor lost anything even without a
+drain (the retries waited long enough), so it waits 8 s.
+
+So that a way without a drain fails every time, and not only when a buyer happens to be on the server, `/etc/lab/upgrade` first
+waits up to 4 s until nginx is writing a sale page (`stub_status`: Writing is 2 or more, its own request being one). With three
+sale visitors one comes within a second or two; after a drain none comes, and it stops after 4 s. Its comment says so.
 
 ## Step 4: A spare balancer
 
@@ -139,8 +144,6 @@ quick again.
 
 ## Not sure
 
-- Step 3: a learner who adds `option redispatch` and does not drain passes when no buyer happens to be on the server that stops.
-  With three sale visitors that is about one try in seven. The outcome then meets the goal, so the page accepts it.
 - keepalived in this guest is slow to settle when the computer is very busy (four tests at once on four processors). The checks of
   step 4 wait for a state that lasts; a learner may still see a slow move.
 - Step 4 can be solved only in the terminal: the project's editor holds lb's file. The commands are those of lessons 9.3 and 8.3.

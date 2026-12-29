@@ -30,6 +30,7 @@ http {
     server_name shop;
 ${broken ? '    return 500 "the new version failed\\n";\n' : ''}    location = /sale { limit_conn sale ${CAN[name]}; try_files /none @sale; }
     location @sale { limit_rate 500; return 200 "${('.'.repeat(70) + '\\n').repeat(12)}the sale, version ${version}, from $hostname\\n"; }
+    location = /status { stub_status; allow 127.0.0.1; deny all; }
 ${version > 1 ? '    location = /cart { proxy_pass http://10.0.2.50/; proxy_set_header X-Shop $hostname; }\n' : ''}    location / { return 200 "the shop, version ${version}, from $hostname\\n"; }
   }
 }
@@ -49,7 +50,12 @@ http {
 `;
 // The upgrade of one server: nginx stops at once, as a new version often needs, and starts again with version 2.
 const UPGRADE = `#!/bin/sh
-# Puts version 2 of the shop on this server. nginx stops at once, and starts again with version 2 after 8 seconds.
+# Puts version 2 of the shop on this server. nginx stops at once, also when visitors are on it, and starts again
+# with version 2 after 8 seconds.
+# In this lab it first waits up to 4 seconds for a buyer who is loading the sale page, so that what happens to
+# such a buyer always shows. (nginx counts the answers that it is writing; this request is one of them.)
+i=0
+while [ $i -lt 20 ] && [ "$(curl -s http://127.0.0.1/status | awk '/Writing/ {print $4}')" -lt 2 ]; do sleep 0.2; i=$((i + 1)); done
 nginx -s stop 2>/dev/null
 cp /etc/lab/version-2.conf /etc/nginx/nginx.conf
 sleep 8

@@ -66,7 +66,7 @@ Visitors of the home page, and three buyers who load the sale page one after ano
 === step 3
 <p>The new version works. Now it goes on web1 and web2 too. On each web server this command puts it there:</p>
 <pre class="code-block">/etc/lab/upgrade</pre>
-<p>It stops nginx at once, and starts it again with version 2 after eight seconds. Meanwhile the sale goes on: three buyers load the sale page, one after another, all the time.</p>
+<p>It stops nginx at once, even when buyers are loading the sale page there, and starts it again with version 2 after eight seconds. Meanwhile the sale goes on: three buyers load the sale page, one after another, all the time.</p>
 <p><strong>Done when:</strong> web1, web2 and web3 run version 2, each gets a third of the visitors, and no visitor has lost a page since this step began. The check reloads the balancer first, so what has to last must stand in its file.</p>
 
 === hint 3.1
