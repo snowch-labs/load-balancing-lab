@@ -2,7 +2,7 @@
 // page, and web2 1 s for one page in five: so web1 has the higher average (0.3 against 0.2 s), and web2 the slow visitors.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { slow, read, used, noBalancer } from './shared.mjs';
+import { slow, read, asked, used, noBalancer } from './shared.mjs';
 
 const RUN = "ab -S -n 60 -c 3 http://shop.example/ | grep -E 'min|Total:|%'";
 const measure = address => `ab -S -n 40 -c 2 http://${address}/ | grep -E 'min|Total:|%'`;
@@ -28,8 +28,8 @@ mountLesson({
     hosts: ['lb', 'visitor', 'web1', 'web2', 'web3'],
     chips: [measure('10.0.2.11'), measure('10.0.2.12'), measure('10.0.2.13')],
     file: {},
-    async check({stat, on, wrong}) {
-      const now = await used(stat);
+    async check({on, wrong}) {
+      const now = used(await asked(on));
       if (!Object.keys(now).length) return noBalancer;
       if (now[12] && now[11] && now[13]) return wrong ? '<p>Some visitors still wait for a whole second. Compare the 95% lines of the three servers. Which one goes up to a second?</p>'
         : '<p>All three servers still get visitors, so some visitors still wait for a whole second. Measure each server on lb, and look at more than the average.</p>';

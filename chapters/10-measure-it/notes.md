@@ -35,8 +35,8 @@ server is busy. With the wait inside nginx, `limit_conn` refuses the request tha
 
 ## Not sure
 
-- On a very slow phone the visitors of 10.3 may come faster than three servers can answer. At a quarter of a desktop's speed the run and the
-  right answers worked, but two wrong answers got the hint of another mistake. Half speed was fine. Not tested on a real phone.
+- On a very slow phone the visitors of 10.3 may come faster than three servers can answer. Tested at half and at a quarter of a desktop's speed only.
+  Not tested on a real phone.
 - The manual of `ab` could not be opened from the development machine. The answer to the task's question was checked in the manual page of Debian's
   apache2-utils 2.4.68, and in the output of `ab -h`.
 

@@ -3,7 +3,7 @@
 // Fix: one every 1.875 s, 16 in 30 s. Two servers are enough, but only while both work.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { slow, used, noBalancer } from './shared.mjs';
+import { slow, asked, used, noBalancer } from './shared.mjs';
 import { crowd } from './shared-crowd.mjs';
 
 const servers = ['web1', 'web2', 'web3'], state = (name, word) => `echo "set server servers/${name} state ${word}" | socat stdio /run/haproxy.sock`;
@@ -41,11 +41,13 @@ mountLesson({
     hosts: ['lb', 'visitor', 'web1', 'web2', 'web3'],
     chips: [state('web1', 'maint'), state('web1', 'ready'), stat],
     file: {},
-    async check({stat, on, visitors, pause}) {
-      const status = await stat('servers');
-      if (!Object.keys(status).length) return noBalancer;
-      for (const [name, word] of Object.entries(status)) if (word.startsWith('MAINT')) await on('lb', state(name, 'ready'));
-      const now = await used(stat);
+    async check({on, visitors, pause}) {
+      let all = await asked(on);
+      if (!Object.keys(all).length) return noBalancer;
+      const out = Object.keys(all).filter(name => all[name].status.startsWith('MAINT'));
+      for (const name of out) await on('lb', state(name, 'ready'));
+      if (out.length) all = await asked(on);
+      const now = used(all);
       for (const [n, name] of [[11, 'web1'], [12, 'web2']]) if (!now[n]) return `<p>The balancer does not use ${name} now. Two servers have to be left when one is out, so ${name} belongs in the list too.</p>`;
       if (Object.values(now).some(server => server.limit !== 1)) return '<p>One of the servers does not have the limit 1. Every server here makes one page at a time, and answers a second request with an error. Compare the ends of the lines.</p>';
       if (now[13]?.status === 'no check') return '<p>The balancer has web3 now, but would not notice when web3 fails. Compare its line with the other two.</p>';
@@ -53,11 +55,11 @@ mountLesson({
       const {name} = now[11], began = await visitors(1, 10000);
       if (!began.length) return '<p>No visitors come. Choose <strong>Reset</strong>, and try again.</p>';
       await on('lb', state(name, 'maint'));
-      const list = await visitors(list => list.length >= 7 || list.some(failed), 40000), backup = (await stat('servers', {field: 'bck'}));
+      const list = await visitors(list => list.length >= 7 || list.some(failed), 40000);
       await on('lb', state(name, 'ready'));
       await pause(200);
       if (list.length >= 7 && !list.some(failed)) return null;
-      if (Object.values(backup).includes('1')) return '<p>The check took web1 out, and a visitor got an error. A server marked <code>backup</code> gets visitors only when <strong>all</strong> the others are out. Here one was still there, and too slow by itself.</p>';
+      if (Object.values(all).some(server => server.spare)) return '<p>The check took web1 out, and a visitor got an error. A server marked <code>backup</code> gets visitors only when <strong>all</strong> the others are out. Here one was still there, and too slow by itself.</p>';
       return now[13] ? '<p>The check took web1 out, and a visitor got an error. Your device may have been busy: choose <strong>Check</strong> once more.</p>'
         : '<p>The check took web1 out, and a visitor got an error. One server was left, and it makes 10 pages in 30 seconds. How many servers have to be left for 16 visitors?</p>';
     },

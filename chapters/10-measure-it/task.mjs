@@ -2,7 +2,7 @@
 // lower than that of web2 and web3 (0.5 s each). The new server, on the host inside, makes three pages at once.
 import { mountTask } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { slow, read, used, noBalancer } from './shared.mjs';
+import { slow, read, asked, used, noBalancer } from './shared.mjs';
 
 const CAN = 3, good = slow({seconds: 0.5, limit: 2});
 const measure = (address, c) => `ab -n 40 -c ${c} http://${address}/`;
@@ -18,8 +18,8 @@ mountTask({
     hosts: ['lb', 'visitor', 'web1', 'web2', 'web3', 'inside'],
     chips: [measure('10.0.2.11', 2), measure('10.0.2.12', 2), measure('10.0.2.13', 2), measure('10.0.2.50', 2)],
     file: {},
-    async check({stat, on, wrong}) {
-      const now = await used(stat), count = Object.keys(now).length;
+    async check({on, wrong}) {
+      const now = used(await asked(on)), count = Object.keys(now).length;
       if (!count) return noBalancer;
       if (now[11] && now[12] && now[13]) return wrong ? '<p>One of web1, web2 and web3 still makes some visitors wait for more than a second. Compare their 95% lines.</p>'
         : `<p>The balancer still uses web1, web2 and web3, and one of them is at fault. Measure each one, and look at the slowest visitors.</p>`;
