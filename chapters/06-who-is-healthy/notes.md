@@ -30,8 +30,8 @@ Debian's package haproxy-doc 2.6.12.
   keeps a visitor on one server was not tried here.
 - `retries 0` turns redispatch off. In the fix web3 is off for 2.5 s in every 8.5 s, which never makes three failed checks, so the errors go on until
   the file is corrected.
-- `nginx -s stop` can cut off a visitor in the middle of an answer (502, seen once under load). The fix uses `nginx -s quit`, which lets an
-  answer finish.
+- `nginx -s stop` can cut off a visitor in the middle of an answer (502, seen in one of 8 runs of the example, on a busy computer).
+  The example and the fix use `nginx -s quit`, which lets an answer finish.
 
 ## The task
 

@@ -27,9 +27,9 @@ The balancer did not wait for web2. It chose another server as soon as web2 had 
 web2 refused the connection, and the balancer chose another server at once.
 
 === run
-<p>This command stops the web server on web2:</p>
+<p>This command stops the web server on web2. With <code>quit</code> it first finishes the answers that it is sending:</p>
 === command
-web2: nginx -s stop
+web2: nginx -s quit
 
 === why
 <ol>

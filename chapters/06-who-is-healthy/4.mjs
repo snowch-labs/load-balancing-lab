@@ -14,9 +14,9 @@ mountLesson({
   example: {
     scene: {files: {'lb:/etc/haproxy/haproxy.cfg': shop({}, {backend: ['option redispatch']})}},
     hosts: ['lb', 'web2', 'visitor'],
-    chips: [moved, 'nginx', 'nginx -s stop', 'curl -s http://shop.example/'],
+    chips: [moved, 'nginx', 'nginx -s quit', 'curl -s http://shop.example/'],
     run: {
-      on: 'web2', command: 'nginx -s stop', note: 'web2 stops now.',
+      on: 'web2', command: 'nginx -s quit', note: 'web2 stops now.',
       before: list => list.length >= 6 && servers.every(name => list.slice(-6).some(v => v.server === name)) && list.at(-1).server === 'web2',
       until: (list, seconds) => seconds > 8 && list.length >= 9 && list.slice(-6).every(v => v.server !== 'web2'),
       async after({list, stat}) {
