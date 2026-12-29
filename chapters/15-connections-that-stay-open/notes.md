@@ -37,3 +37,6 @@ Tried in the guest on 2026-12-28 and 2026-12-29, with `tests/try.mjs` and then w
 - Making another server the primary is only told, not shown. Redis Sentinel is named in one sentence.
 - `timeout tunnel` is not taught. It passes the check of 15.3.
 - The links to redis.io could not be opened from the build machine.
+- Setting up three Redis servers takes about 8 s on a computer. With one processor core for the whole browser it took 32 to 42 s, so a slow phone may need
+  that long before a page is ready. Ten pages at once on four cores passed the test's limit of 90 s.
+- The checks wait until the balancer's state is steady, for up to 25 s: on a slow machine a first health check can fail or come late.
