@@ -85,8 +85,8 @@ office on one server (only then the kernel-versus-cookie hint).
 ## Engine
 
 - One editor for the whole project, so the Service is a shell program in every step; step 1 holds the rule in a heredoc.
-- `course-style.mjs --own course.css` reports `project-steps`, `project-bench`, `project-bench-title` and `home-project` as classes that no
-  style sheet knows. They come from build.py, not from this project.
+- Two findings were fixed in the engine while this was written: the styles of the bench and the contents row, and the test's reading of a
+  contents row inside a closed part.
 
 ## Not sure of
 
