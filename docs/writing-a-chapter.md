@@ -122,7 +122,8 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
 ```
 
-`example.scene.visitors: false` hides the row of visitors.
+`example.scene.visitors: false` hides the row of visitors. When the rows are kinds of visitors and not servers (`rows: ['buyer', 'robot']`),
+`ownErrors: true` beside `rows` puts each error in the row of the visitor that got it. The script then names the visitor in every line, also with an error.
 
 The first measurements are in Network Lab: `spike/proxy/` (branch `claude/proxy-lab-plan` of snowch-labs/network-lab), with working configurations
 for most of the later chapters in `spike/proxy/guest/bench/` (`balance*.sh`, `protocols.sh`, `advanced*.sh`) and results in `spike/proxy/results/`.
