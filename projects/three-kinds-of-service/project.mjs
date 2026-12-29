@@ -252,7 +252,7 @@ mountProject({
           : '<p>Visitors get the shop by HTTPS. Now look at what the first page says: whose address do the web servers see?</p>';
         const forged = await ask(on, 'visitor', '/', "-H 'X-Real-IP: 10.0.1.53'");
         if (/shop, 10\.0\.1\.53\./.test(forged.page)) return /add-header/.test(text) && wrong
-          ? '<p>A visitor who sends <code>X-Real-IP: 10.0.1.53</code> of their own is still believed. The balancer adds a header of the same name after the visitor's own, and the shop reads the first. Which action replaces a header?</p>'
+          ? '<p>A visitor who sends <code>X-Real-IP: 10.0.1.53</code> of their own is still believed. The balancer adds a header of the same name after the visitor\'s own, and the shop reads the first. Which action replaces a header?</p>'
           : '<p>A visitor who sends the header <code>X-Real-IP: 10.0.1.53</code> of their own is believed, and would get the page of the staff. Try it on visitor, with <code>curl -H</code>.</p>';
         if (!/shop, 10\.0\.1\.10\./.test(forged.page)) return '<p>The first page does not name the visitor\'s address, 10.0.1.10. The balancer must put the address that connected to it into <code>X-Real-IP</code>.</p>';
         const staff = await ask(on, 'dns', '/staff');
