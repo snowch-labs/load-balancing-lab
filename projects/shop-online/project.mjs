@@ -225,10 +225,10 @@ mountProject({
         // row of visitors and five more come too). Round robin gives exactly a half at any speed; fewest connections and random(2) gave
         // web1 at most 21 % on a busy computer (notes.md).
         const chosen = async () => Object.fromEntries((await servers(on)).filter(row => row.backend === pages[0].backend).map(row => [row.name, row.chosen]));
-        const from = await chosen(), {text} = await on('visitor', "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-120]' | sort | uniq -c"), to = await chosen();
+        const start = await chosen(), {text} = await on('visitor', "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-120]' | sort | uniq -c"), to = await chosen();
         const count = name => +(new RegExp(`(\\d+) hello from ${name}`).exec(text)?.[1] ?? 0), all = count('web1') + count('web2') + count('web3');
         if (all < 120) return `<p>Only ${all} of 120 pages came. Ask for a page yourself on visitor, and read what comes back.</p>`;
-        const slowName = pages.find(row => row.host === 'web1').name, grew = name => (to[name] ?? 0) - (from[name] ?? 0);
+        const slowName = pages.find(row => row.host === 'web1').name, grew = name => (to[name] ?? 0) - (start[name] ?? 0);
         const web1 = grew(slowName), sum = Object.keys(to).reduce((total, name) => total + grew(name), 0);
         if (web1 > 0.4 * sum) return `<p>While the check asked for 120 pages, six at a time, the balancer sent ${web1} of ${sum} pages to the slow web1. ` + (wrong ? 'Look at the line that begins with <code>balance</code> in the backend of the pages. Which way of choosing looks at how busy each server is?</p>' : 'It does not look at how busy a server is.</p>');
         return null;
