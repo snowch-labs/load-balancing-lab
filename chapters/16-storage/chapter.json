@@ -1,0 +1,10 @@
+{
+ "needs": "You need to know what a balancer does, and how a request looks: its first line and its headers.",
+ "lessons": [
+  {"title": "A signed request", "objective": "See why a store like S3 refuses a request that the balancer has changed."},
+  {"title": "Large files", "objective": "Find the limit in the balancer that stops a large upload."},
+  {"title": "The file that is gone", "objective": "See what happens to a file when a client is moved to another file server."},
+  {"title": "What storage needs", "objective": "Let several servers give out the same files."}
+ ],
+ "task": {"title": "A store for photos", "objective": "Get a signed photo through the balancer, into the store and back."}
+}
