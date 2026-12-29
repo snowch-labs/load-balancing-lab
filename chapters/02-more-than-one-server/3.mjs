@@ -1,5 +1,6 @@
 // 2.3 Read its log. The visits come before the learner does, so that the log holds just them. web2 is slow because its nginx first
-// tries a host that does not exist, for one second (HAProxy measured 931 to 1039 ms). In the fix there is no row of visitors: it would show who is broken.
+// tries a host that does not exist, for one second. On a busy computer the
+// guest's timer can end early (482 ms was seen), so a run is judged by how much slower web2 is than the others. In the fix there is no row of visitors: it would show who is broken.
 import { mountLesson } from '../../lesson.mjs';
 import { web } from '../../configs.mjs';
 import { FILE, LOG, startLog, bare, ask } from './shared.mjs';
@@ -22,10 +23,13 @@ mountLesson({
     hosts: ['lb', 'visitor'],
     chips: [tail(3), 'curl -s http://shop.example/', 'cat /etc/haproxy/haproxy.cfg'],
     run: {
-      on: 'lb', command: tail(3), shows: /servers\/web2 \d+\/\d+\/\d+\/([5-9]\d\d|\d{4,})\/\d+ 200/,
+      on: 'lb', command: tail(3), shows: /servers\/web1 [^]*servers\/web2 [^]*servers\/web3 /,
       after({text}) {
-        const ms = name => text.match(new RegExp(`servers/${name} \\d+/\\d+/\\d+/(\\d+)/`))?.[1];
-        return ms('web1') && ms('web2') ? {text: `In your run, web1 began to answer after ${ms('web1')} thousandths of a second, and web2 after ${ms('web2')}.`} : {};
+        const ms = name => +(text.match(new RegExp(`servers/${name} \\d+/\\d+/\\d+/(\\d+)/`))?.[1] ?? NaN);
+        const [web1, web2, web3] = ['web1', 'web2', 'web3'].map(ms);
+        if ([web1, web2, web3].some(Number.isNaN)) return {};
+        return {text: `In your run, web1 began to answer after ${web1} thousandths of a second, web2 after ${web2}, and web3 after ${web3}.`,
+          odd: web2 > 3 * Math.max(web1, web3) ? '' : 'This run was unusual: your computer was so busy that the servers look alike. Choose Run to see it again.'};
       },
     },
   },

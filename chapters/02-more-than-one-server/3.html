@@ -35,7 +35,7 @@ lb: tail -n 3 /var/log/haproxy.log
 <dt><code>10.0.1.10:50474</code></dt><dd>Who came: the visitor's address and port.</dd>
 <dt><code>[28/Dec/2026:23:20:04.380]</code></dt><dd>When the request came.</dd>
 <dt><code>shop</code> <code>servers/web2</code></dt><dd>The frontend, then the backend and the server that was chosen.</dd>
-<dt><code>0/0/4/1004/1008</code></dt><dd>Five times, in thousandths of a second: until the whole request had come, in a queue, to connect to the server, <strong>until the server began to answer</strong>, and the whole visit. This server took about one second.</dd>
+<dt><code>0/0/4/1004/1008</code></dt><dd>Five times, in thousandths of a second: until the whole request had come, in a queue, to connect to the server, <strong>until the server began to answer</strong>, and the whole visit. In this line, the server took about one second.</dd>
 <dt><code>200</code></dt><dd>The status that the visitor got.</dd>
 <dt>The end, in quotes</dt><dd>The request: here the page <code>/</code>, the first page of the shop.</dd>
 </dl>

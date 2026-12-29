@@ -11,7 +11,8 @@ Tried in the guest with `tests/try.mjs` before the text was written. HAProxy 2.6
   HAProxy that does not run.
 - **2.3** BusyBox's `syslogd` on lb listens on `/dev/log` and writes `/var/log/haproxy.log`. Its option `-S` leaves out the label and the host's
   name, for shorter lines. web2 is slow because its nginx first tries a host that does not exist, for one second. The log then has
-  931 to 1039 ms as the fourth time of web2, and 3 to 38 ms for the others (more when the computer is busy).
+  1004 to 1039 ms as the fourth time of web2, and 3 to 8 ms for the others. On a busy computer the guest's timer sometimes ends early: 931 and once
+  482 ms, and curl saw it too (1.03 s each time when quiet, once 0.68 s when busy). So the page compares the servers, and expects no fixed time.
 - **2.3, the task** A port where nothing listens gives `0/0/-1/-1/3016 503` and `SC--`: three retries, one second apart.
 - **2.4** Without a server's program, the state goes from `UP 1/3` to `DOWN` in about 2 s after HAProxy starts, not 6 s: a server that has never passed
   a check gets one try. The visits are made after that, so nobody gets an error. The statistics are on 10.0.2.1, which the host visitor cannot reach.
