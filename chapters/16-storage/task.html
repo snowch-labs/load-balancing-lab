@@ -1,0 +1,21 @@
+=== intro
+<p>The shop keeps the photos of its visitors in a store that understands S3's signed requests. The store runs on web1. Somebody has just added a second store on web2, which is still empty, and the two do not copy each other's files.</p>
+
+=== fix picture
+{"middle": [["lb", "nginx"]], "right": [["web1", "store"], ["web2", "new store"]], "alt": "The visitor's requests go to nginx on lb, which passes them to a store on web1 or on web2."}
+
+=== fix
+<p><strong>No photo gets into the store.</strong> A visitor signs a photo of 2 MB, sends it, and then asks for it four times. This command, on the visitor, does all of that and prints the status of each answer:</p>
+<pre class="code-block">sh /etc/lab/send</pre>
+<p>In nginx's file, <code>upstream</code> is a list of servers, which nginx uses in turn.</p>
+<p><strong>Should work:</strong> the photo gets to the store on web1, and it comes back each time.</p>
+<p class="step-how">More than one thing is wrong. Correct the balancer's file and choose <strong>Reload</strong>, then <strong>Check</strong>. Or run the command under <strong>Terminals</strong> after each change.</p>
+
+=== question
+<p>nginx keeps a visitor's whole file first, and only then sends it to the store. For very large files this takes time and space on the balancer. Which directive (a setting in nginx's file) decides that?</p>
+<p>Look in <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">nginx's manual, the page of the proxy module</a>. Type the name of the directive.</p>
+
+=== manuals
+[{"tool": "nginx: the proxy module", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"},
+ {"tool": "nginx: client_max_body_size", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size"},
+ {"tool": "nginx: upstream", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html"}]

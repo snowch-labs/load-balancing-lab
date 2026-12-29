@@ -1,0 +1,24 @@
+=== intro
+<p>This task joins the chapter: look past the average, find out how much a server can take, and keep a spare one.</p>
+
+=== fix picture
+{"alt": "The balancer lb sends visitors to web1 at 10.0.2.11, web2 at 10.0.2.12 and web3 at 10.0.2.13. A new server, inside, at 10.0.2.50, gets no visitors yet.", "caption": "The new server is called inside. The balancer does not use it yet", "right": ["web1", "web2", "web3", "inside"]}
+
+=== fix
+<p>When this shop is busiest it needs two servers, and it keeps a third one in case one is out. web1, web2 and web3 make two pages at once each.</p>
+<p><strong>One of the three is at fault:</strong> it makes one visitor in five wait for more than a second. A new server stands ready at 10.0.2.50. Nobody has measured yet how many pages it can make at once. Above that number, it answers with errors.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>The balancer has three servers, and none of them makes a visitor wait for more than a second.</li>
+<li>Each server gets as many requests at once as it can take, and no visitor gets an error.</li>
+</ul>
+<p class="step-how">Measure on lb, in <strong>Terminals</strong>. This is web1, with 40 pages, two at a time:</p>
+<pre class="code-block">ab -n 40 -c 2 http://10.0.2.11/</pre>
+<p>Then correct the file, choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== question
+<p>You want <code>ab</code> to measure for 30 seconds, however many pages that is. Which option does that?</p>
+<p>Open <a href="https://httpd.apache.org/docs/2.4/programs/ab.html">the manual of ab</a> and look through its options. Without a connection, run <code>ab</code> with the option <code>-h</code> in the terminal: it prints a short list of them.</p>
+
+=== manuals
+[{"tool": "ab", "version": "2.3 (Apache 2.4)", "command": "ab -h", "docs": "https://httpd.apache.org/docs/2.4/programs/ab.html"}, {"tool": "HAProxy: maxconn", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn"}]

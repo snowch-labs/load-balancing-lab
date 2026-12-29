@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a load balancer does, and that a program connects to a server by its address.",
+ "lessons": [
+  {"title": "One name, several addresses", "objective": "Give a name two addresses, so that visitors spread over two balancers."},
+  {"title": "One address is dead", "objective": "See what visitors get when a balancer is off, and take its address out of the name."},
+  {"title": "A change takes time", "objective": "See how long visitors keep an old address, and prepare a name for a move."}
+ ],
+ "task": {"title": "A new balancer for an old name", "objective": "Correct a name with an old address, and find an option in the name server's manual."}
+}

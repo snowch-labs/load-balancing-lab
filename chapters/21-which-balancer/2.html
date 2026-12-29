@@ -1,0 +1,72 @@
+=== intro
+<p>The shop has two balancers. HAProxy runs on lb and nginx on lb2, and both share their visitors between web1, web2 and web3.</p>
+
+=== picture
+{"alt": "Visitors come to HAProxy on lb, or to nginx on lb2. Both pass them to web1, web2 and web3.", "middle": [["lb", "HAProxy"], ["lb2", "nginx"]]}
+
+=== read
+<p>HAProxy asks each server every two seconds whether it still works. This nginx does not ask. It learns about a server only from the visitors' requests that it passes on.</p>
+<p>Now web2 stops, while both balancers have visitors.</p>
+
+=== question
+Whose visitors get an error?
+
+=== choice A
+Only the visitors of nginx
+=== choice B
+Only visitors of HAProxy
+=== choice C
+Visitors of both
+=== choice D
+Nobody
+
+=== feedback A
+nginx did not know that web2 had stopped. But when web2 refused a request, nginx sent the same request to the next server, and the visitor noticed nothing.
+=== feedback B
+nginx sent the refused request to the next server, so its visitor noticed nothing. HAProxy tried web2 again and again, until it gave up.
+=== feedback C
+Both balancers sent a visitor to web2. But nginx then sent the same request to the next server, and its visitor noticed nothing.
+=== feedback D
+That is true for nginx, which sent the refused request to the next server. HAProxy tried web2 again and again, until it gave up.
+
+=== run
+<p>This command stops the web server on web2. Below it, each balancer has a row for its own visitors.</p>
+=== command
+web2: nginx -s stop
+
+=== why
+<ol>
+<li><strong>HAProxy tried the same server again.</strong> It made three more tries, one each second. Then the visitor got the error 503.</li>
+<li><strong>nginx tried another server at once.</strong> It then left web2 alone for ten seconds before it sent a visitor there again.</li>
+<li><strong>HAProxy's checks found that web2 was off.</strong> After that, none of its visitors went there.</li>
+</ol>
+<p>Each program is better at one of these. When we cut web2 off from the network, so that it did not even refuse, nginx's visitors all got their pages, but every ten seconds or so one of them waited three seconds. With HAProxy, one visitor got an error, and later ones did not wait.</p>
+<p>Settings bring the two closer together. This line lets HAProxy try another server too. With it, no visitor noticed anything when we stopped web2:</p>
+<pre class="code-block">  option redispatch</pre>
+<p>In nginx, this line says when to try the next server. It means the same as no line at all:</p>
+<pre class="code-block">  proxy_next_upstream error timeout;</pre>
+<ul>
+<li>The word <code>error</code> stands for a connection that fails, and <code>timeout</code> for one that takes too long.</li>
+<li>A server can also answer with an error page. nginx passes that page on to the visitor, unless its status is in the line too. For the status 502, the word is <code>http_502</code>.</li>
+</ul>
+<p>Checks like HAProxy's are only in nginx's commercial version.</p>
+<p class="takeaway"><strong>Remember:</strong> nginx tries another server when a request fails. HAProxy also asks the servers by itself.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. To start web2 again, run <code>nginx</code> on web2.</p>
+
+=== fix picture
+{"alt": "Visitors come to nginx on lb. web2 answers with an error.", "caption": "web2 has a fault", "middle": [["lb", "nginx"]], "right": ["web1", ["web2", "error 500"], "web3"]}
+
+=== fix
+<p><strong>Now nginx is the balancer on lb, and web2 has a fault.</strong> It runs, but it answers every request with the error <code>500</code>, "Internal Server Error". Visitors who are sent to web2 see it.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>Every visitor gets a page, while web2 has its fault and also when a server stops.</li>
+<li>web2 stays in the list, so that it gets visitors again after its repair.</li>
+</ul>
+<p class="step-how">Add a line to nginx's file, below <code>listen</code>, and choose <strong>Reload</strong>. Watch the visitors, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nginx: proxy_next_upstream", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream"},
+ {"tool": "HAProxy: option redispatch", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20redispatch"}]

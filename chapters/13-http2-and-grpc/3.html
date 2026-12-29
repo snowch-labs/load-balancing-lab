@@ -1,0 +1,60 @@
+=== intro
+<p>Some answers take a long time on purpose. An app asks for news once, keeps the call open, and gets a line whenever something happens. Programs that use <strong>gRPC</strong>, a way for programs to call each other over HTTP/2, often do this.</p>
+
+=== picture
+{"alt": "The shop's app calls through the balancer, lb, which can reach web1, web2 and web3.", "left": [["visitor", "the app"]], "middle": [["lb", "limit: 5 s"]]}
+
+=== read
+<p>Here the app asks the shop for new orders. The server sends a line 0, 2, 4 and 12 seconds after the call began, and then ends the answer. The balancer's file has a time limit for the servers:</p>
+<pre class="code-block">timeout server 5s</pre>
+
+=== question
+What does the app get?
+
+=== choice A
+The lines of the first 5 seconds. Then the limit is over, and the call ends.
+=== choice B
+The first three lines. The call ends 5 seconds after the third.
+=== choice C
+All four lines, because the server is still working on the answer.
+
+=== feedback A
+The first three lines did come in that time, but the call was still open after 5 seconds. The limit is for a time without any data, and it starts again with each line.
+=== feedback B
+The limit is for a time without any data. The third line came after 4 seconds, and 5 quiet seconds later the balancer ended the call.
+=== feedback C
+The balancer cannot know that the server is still working. It saw 5 seconds without any data and ended the call.
+
+=== run
+<p>The program <code>curl</code> makes the call over HTTP/2. The option <code>-N</code> shows each line as soon as it comes. The option <code>-s</code> hides the progress, and <code>-k</code> accepts the certificate that was made here. The text after <code>-w</code> is written at the end.</p>
+=== command
+visitor: curl -skN -w 'the call ended after %{time_total} seconds\n' https://shop.example/orders
+
+=== why
+<ol>
+<li><strong>Each line started the limit again.</strong> There were never more than 2 seconds between the first three lines, so the call stayed open.</li>
+<li><strong>Then nothing came for 5 seconds.</strong> The balancer took the server for stuck, and ended the call. The fourth order never reached the app.</li>
+<li><strong>There was no error message.</strong> To curl, the answer looks complete. It cannot know that another line was due.</li>
+</ol>
+<p>The line with this limit can stand in <code>defaults</code>, where it is for every backend. It can also stand in one <code>backend</code>. There it counts instead of the one in <code>defaults</code>, and only for that backend.</p>
+<p><strong>This is not gRPC.</strong> There is no gRPC program on these servers: a small script on each one writes the lines. These things are the same for gRPC:</p>
+<ul>
+<li>Its calls are HTTP/2 requests, and many of them share one connection.</li>
+<li>A call can stay open for a long time, and a quiet call meets the same limit.</li>
+</ul>
+<p>These are different: gRPC needs HTTP/2 between the balancer and the servers too. It also sends a status at the end of each call, so a gRPC program notices when the end is missing.</p>
+<p class="takeaway"><strong>Remember:</strong> the limit is for silence, and not for the whole call. It has to be longer than the longest quiet time of a call that works.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. A call can take 10 seconds.</p>
+
+=== fix picture
+{"alt": "The balancer sends port 443 to the backend pages and port 8443 to the backend orders. Both have the same three servers.", "caption": "Port 443: pages. Port 8443: orders", "middle": [["lb", ":443, :8443"]]}
+
+=== fix
+<p><strong>Now the pages and the orders have a backend each.</strong> The orders come 0, 3 and 12 seconds after the call began, and the last one is lost.</p>
+<p><strong>Should work:</strong> the call to port 8443 gets all three orders. The pages on port 443 keep their limit of 5 seconds, so that nobody waits long for a server that is stuck. The page <code>/slow</code> behaves like such a server.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Tap a command in the terminal to try it, and then choose <strong>Check</strong>, which takes about 15 seconds.</p>
+
+=== manuals
+[{"tool": "HAProxy: timeout server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20server"}, {"tool": "gRPC over HTTP/2", "version": "the protocol", "docs": "https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-HTTP2.md"}]

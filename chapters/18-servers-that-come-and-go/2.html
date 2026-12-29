@@ -1,0 +1,58 @@
+=== intro
+<p>The balancer finds its servers by name: a name server on the host dns has a list of their addresses. When a shop replaces a server, somebody changes this list.</p>
+
+=== picture
+{"left": ["visitor", ["dns", "has the list"]], "right": [["web1", "on the list"], ["web2", "on the list"], ["web3", "not on it"]], "alt": "Visitors come to the balancer, lb. The host dns has the list. web1 and web2 are on the list, and web3 is not."}
+
+=== read
+<p>web1 and web2 are on the list, and web3 is new. Now web3 takes the place of web1 on the list. Nobody touches the balancer, and nobody stops web1: it still runs and answers.</p>
+
+=== question
+Who gets the visitors half a minute later?
+
+=== choice A
+web1 and web2: the balancer read its file when it started.
+=== choice B
+All three: web1 still runs, so the balancer keeps it.
+=== choice C
+web2 and web3: the balancer follows the list.
+
+=== feedback A
+The file has only a name in it. The balancer asks for the addresses of this name again and again, not only when it starts.
+=== feedback B
+web1 stayed for a few seconds. Then the balancer let it go, although it still ran: what counts is the list.
+=== feedback C
+The balancer asks for the list again and again. web3 joined quickly, and web1 stayed a few seconds longer.
+
+=== run
+<p>This command runs on dns. First it writes web3's address over web1's in the list. Then <code>pkill</code> tells the name server, dnsmasq, to read the list again:</p>
+=== command
+dns: sed -i s/10.0.2.11/10.0.2.13/ /etc/lab/servers; pkill -HUP dnsmasq
+
+=== why
+<ol>
+<li><strong>web3 joined.</strong> The balancer asks the name server every second. It got a new address, and put it in an empty place.</li>
+<li><strong>web1 stayed for ten seconds.</strong> Its address was missing from the answers, but the balancer waited before it let web1 go.</li>
+<li><strong>web1 got no more visitors.</strong> It still ran, and it had passed all its health checks. It was no longer on the list.</li>
+</ol>
+<p>The wait comes from the last of these lines in the balancer's file:</p>
+<pre class="code-block">resolvers shopdns
+  nameserver dns 10.0.1.53:53
+  hold obsolete 10s</pre>
+<p>An address is <strong>obsolete</strong> when the name server no longer gives it. This line says how long the balancer keeps such an address. The wait is useful when a name server does not put all addresses in every answer: a server that is missing from one answer stays. The price is that a server that has really gone stays as long.</p>
+<p class="takeaway"><strong>Remember:</strong> a new server joins as soon as the balancer sees it on the list, and an old one leaves after the hold time.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Put web1 back on the list, and watch who gets visitors.</p>
+
+=== fix picture
+{"left": ["visitor", ["dns", "has the list"]], "right": [["web1", "old prices"], "web2", "web3"], "caption": "web1 is no longer on the list", "alt": "The same network. web1 has old prices, and it is no longer on the list. web2 and web3 are on the list."}
+
+=== fix
+<p><strong>web1 has old prices, so it was taken off the list.</strong> It still runs, and it still gets every third visitor.</p>
+<p><strong>Should work:</strong> a server that is taken off the list gets no more visitors after three seconds.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. A reload begins with a new list, so web1 goes at once, whatever the file says. So <strong>Check</strong> puts web1 on the list again, takes it off, and watches the visitors.</p>
+
+=== manuals
+[{"tool": "HAProxy: resolvers and hold", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.3.2"},
+ {"tool": "dnsmasq, the name server", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"}]

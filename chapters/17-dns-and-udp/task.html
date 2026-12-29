@@ -1,0 +1,17 @@
+=== intro
+<p>The shop's chat has moved from 10.0.1.20 to 10.0.1.21. Its name is <code>chat.example</code>. Three name servers, on web1, web2 and web3, give out the address, and keepalived on lb checks them and shares the questions among them.</p>
+
+=== fix picture
+{"alt": "Visitors ask lb, which should pass the questions to web1, web2 and web3.", "caption": "Three name servers behind lb"}
+
+=== fix
+<p><strong>No visitor gets an answer.</strong> There may be more than one fault, so look at the visitors again when you have mended the first.</p>
+<p><strong>Should work:</strong> visitors ask over UDP, all three name servers take turns, and every visitor gets 10.0.1.21.</p>
+<p class="step-how">keepalived's file is below. Each name server has its names in <code>/etc/lab/names</code>, which you can reach under <strong>Terminals</strong>.</p>
+
+=== question
+<p>A shop has another service over UDP, and keepalived tests it with <code>UDP_CHECK</code>. This check is content when nothing comes back. One setting makes it fail unless the server sends a reply. What is the setting called?</p>
+<p>Look in keepalived's manual, the page <a href="https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html">keepalived.conf</a>. Search the page for <code>UDP_CHECK</code>. It is there several times, and one place lists its settings.</p>
+
+=== manuals
+[{"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}, {"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}, {"tool": "dnsmasq", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"}]

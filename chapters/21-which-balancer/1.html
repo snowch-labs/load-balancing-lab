@@ -1,0 +1,78 @@
+=== intro
+<p>HAProxy is not the only program that can balance. <strong>nginx</strong> is best known as a web server, and it can stand in front of other servers too. Here nginx does the job of the shop's balancer.</p>
+
+=== picture
+{"alt": "Visitors come to nginx on lb, which passes each one to web1, web2 or web3.", "middle": [["lb", "nginx"]]}
+
+=== read
+<p>This is the part of nginx's file on lb that does the work:</p>
+<pre class="code-block">upstream servers {
+  server 10.0.2.11:80;
+  server 10.0.2.12:80;
+  server 10.0.2.13:80;
+}
+
+server {
+  listen 80;
+  location / {
+    proxy_pass http://servers;
+  }
+}</pre>
+<p>Nothing in it says how to choose between the three servers.</p>
+
+=== question
+Which servers answer six visitors, one after another?
+
+=== choice A
+Always web1. The other two are only there in case web1 stops.
+=== choice B
+web1, web2 and web3 in turn.
+=== choice C
+None. nginx does not start, because the way to choose is missing.
+
+=== feedback A
+A list can look like that, but nginx uses all the servers in it. When the file says nothing else, it takes them in turn.
+=== feedback B
+When the file says nothing else, nginx takes the servers in turn. HAProxy does the same when a backend has no line <code>balance</code>.
+=== feedback C
+nginx does not need that line. When the file says nothing else, it takes the servers in turn.
+
+=== run
+<p>This command asks for the page six times:</p>
+=== command
+visitor: for i in 1 2 3 4 5 6; do curl -s http://shop.example/; done
+
+=== why
+<p>nginx's file says the same things as HAProxy's, in other words. This is the shop's file for HAProxy:</p>
+<pre class="code-block">frontend shop
+  bind :80
+  default_backend servers
+
+backend servers
+  balance roundrobin
+  server web1 10.0.2.11:80 check
+  server web2 10.0.2.12:80 check
+  server web3 10.0.2.13:80 check</pre>
+<ul>
+<li><strong>The list of servers</strong> is <code>backend</code> in HAProxy and <code>upstream</code> in nginx. Both lists here are called <code>servers</code>.</li>
+<li><strong>The port for visitors</strong> is <code>bind</code> in HAProxy and <code>listen</code> in nginx, inside a block called <code>server</code>. So nginx uses the word <code>server</code> for two things: for itself, and for each server in the list.</li>
+<li><strong>The way to the list</strong> is <code>default_backend</code> in HAProxy and <code>proxy_pass</code> in nginx. The line <code>location</code> with a slash means every address of the shop.</li>
+<li><strong>The way to choose</strong> is left out in nginx's file, so the servers take turns.</li>
+</ul>
+<p>In nginx's file each setting ends with a semicolon, and braces hold a block together. nginx's file has nothing for the word <code>check</code>. The next lesson shows what that means.</p>
+<p class="takeaway"><strong>Remember:</strong> in nginx, <code>upstream</code> is the list of servers, and <code>proxy_pass</code> sends the visitors to it.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The whole file is on lb.</p>
+
+=== fix picture
+{"alt": "The same network, with nginx on lb.", "caption": "nginx is still the balancer", "middle": [["lb", "nginx"]]}
+
+=== fix
+<p><strong>The programs on web1, web2 and web3 were moved to another port last night.</strong> Now every visitor gets the error <code>502</code>, "Bad Gateway". It comes from nginx itself: nginx runs, but no server gave it an answer.</p>
+<p><strong>Should work:</strong> visitors get pages from all three servers. Change only the balancer.</p>
+<p class="step-how">Open <strong>Terminals</strong> below the visitors. On lb, nginx's messages say what it tried. On web1, <code>ss</code> shows the port where its program listens. Then correct nginx's file, choose <strong>Reload</strong>, and choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nginx: upstream", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html"},
+ {"tool": "nginx: proxy_pass", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass"}]

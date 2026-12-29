@@ -1,0 +1,77 @@
+=== intro
+<p>A shop moves from its old balancer, lb, to a new one, lb2. Both are running. Only the address of <code>www.shop.example</code> has to change in the shop's name server, which is called names in the picture.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="Visitors ask a cache for the address. The cache asks the shop's name server. Then the visitors connect to lb or to lb2.">
+<line class="net-wire" x1="50" y1="92" x2="50" y2="56"/>
+<line class="net-wire" x1="92" y1="36" x2="276" y2="36"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="112"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="188"/>
+<rect class="net-box" x="8" y="16" width="84" height="40" rx="8"/><text class="net-name" x="50" y="42" text-anchor="middle">cache</text><text class="net-addr" x="100" y="28">10.0.1.53</text>
+<rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">visitors</text><text class="net-addr" x="50" y="150" text-anchor="middle">10.0.1.10</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">names</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.1.54</text>
+<rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">lb</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.1.1</text>
+<rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.1.2</text>
+</svg>
+
+=== read
+<p>Visitors seldom ask the shop's name server themselves. They ask one near them, such as their provider's. It keeps each answer for a while, so it is also called a <strong>cache</strong>. All visitors here use the same cache.</p>
+<p>The shop's name server says how many seconds an answer may be kept. This is its <strong>time to live</strong>, or <strong>TTL</strong>. Here it is the 20 at the end of the line:</p>
+<pre class="code-block net-command">host-record=www.shop.example,<wbr>10.0.1.1,20</pre>
+
+=== question
+The address is changed to lb2's now. When do the visitors reach lb2?
+
+=== choice A
+At once, from the next visitor on.
+=== choice B
+Some seconds later, and then all of them.
+=== choice C
+Little by little: first a few of them, then more and more.
+
+=== feedback A
+The next visitor asked the cache, and the cache still had the old address.
+=== feedback B
+The cache went on giving the old address until its 20 seconds were over. Then it asked again, and every visitor got the new address.
+=== feedback C
+A large site sees this, because its visitors use many caches, and each one asks again at another time. Here all visitors use one cache, so they all changed together.
+
+=== run
+<p>The first part of this command writes lb2's address in the place of lb's. The second part starts the shop's name server again, so that it reads its file.</p>
+=== command
+dns: sed -i 's/10.0.1.1,/10.0.1.2,/' /etc/lab/dnsmasq.conf; /etc/lab/restart
+
+=== why
+<ol>
+<li><strong>The cache had the old answer.</strong> It had asked the shop's name server shortly before the change.</li>
+<li><strong>The cache did not ask again yet.</strong> The answer could be kept for 20 seconds. Until then the cache gave lb's address to every visitor, and nothing told it about the change.</li>
+<li><strong>The 20 seconds were over.</strong> The cache asked again, and all visitors went to lb2.</li>
+</ol>
+<p>So the old balancer has to stay on after the change, until the TTL has passed. Outside this lab a TTL is often an hour, which is 3600 seconds.</p>
+<p>The TTL of DNS is a time. A packet on the network also has a number called TTL, but that one is something else: it counts how many more routers the packet may pass.</p>
+<p class="takeaway"><strong>Remember:</strong> after a change, visitors can still get the old address until its TTL has passed.</p>
+
+=== try
+<p>This command, on visitor, prints the cache's next answers. The number in brackets says for how many more seconds the answer may be kept:</p>
+<pre class="code-block">tcpdump -vvvnlc 8 src 10.0.1.53 2>/dev/null | grep -o '\[[0-9a-z]*\] A [0-9.]*'</pre>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="The same network: visitors, their cache, the shop's name server, and the balancers lb and lb2.">
+<line class="net-wire" x1="50" y1="92" x2="50" y2="56"/>
+<line class="net-wire" x1="92" y1="36" x2="276" y2="36"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="112"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="188"/>
+<rect class="net-box" x="8" y="16" width="84" height="40" rx="8"/><text class="net-name" x="50" y="42" text-anchor="middle">cache</text><text class="net-addr" x="100" y="28">10.0.1.53</text>
+<rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">visitors</text><text class="net-addr" x="50" y="150" text-anchor="middle">10.0.1.10</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">names</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.1.54</text>
+<rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">lb</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.1.1</text>
+<rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.1.2</text>
+</svg>
+
+=== fix
+<p><strong>The shop will move to lb2 next week.</strong> Today a cache may keep the address for 40 seconds. After the change, visitors would go to the old balancer for up to that long.</p>
+<p><strong>Should work:</strong> when the address changes next week, every visitor follows within 5 seconds.</p>
+<p class="step-how">Prepare the name server's file for the move, but do not change the address yet. Choose <strong>Reload</strong>, and then <strong>Check</strong>. The check waits until the cache has dropped the old answer. Then it moves the name to lb2 as a test, and back again. This can take a minute.</p>
+
+=== manuals
+[{"tool": "dnsmasq: host-record", "version": "2.90", "docs": "https://manpages.debian.org/bookworm/dnsmasq-base/dnsmasq.8.en.html"}, {"tool": "tcpdump", "version": "4.99.3", "docs": "https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html"}]

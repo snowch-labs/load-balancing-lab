@@ -1,0 +1,19 @@
+=== intro
+<p>This shop never writes its list of servers by hand. Each web server says on its page <code>/ready</code> whether it can take visitors. A program on dns asks them every second, and puts those that are ready on the list. The balancer reads the list from the name server.</p>
+
+=== fix picture
+{"left": ["visitor", ["dns", "has the list"]], "alt": "Visitors come to the balancer, lb, which passes them to web1, web2 or web3. The host dns keeps the list of servers."}
+
+=== fix
+<p><strong>The list on dns is right, but the balancer does not follow it well.</strong> One of the three servers never gets a visitor. And when a server says that it is not ready, visitors get errors from it for minutes.</p>
+<p><strong>Should work:</strong> all three servers get visitors, and the errors stop within five seconds after a server says that it is not ready.</p>
+<p>Under Terminals, <code>rm</code> removes the file <code>/srv/ready</code> on web2, and web2 says that it is not ready. With <code>touch</code> the file is there again.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. The check makes web2 not ready for a moment, and watches the visitors.</p>
+
+=== question
+<p>The shop grows to 40 servers. All are on the list, and the balancer has 40 places. But now the balancer has not a single server, and every visitor gets an error. The name server's answer with 40 addresses is longer than 512 bytes, and the balancer does not accept an answer of that size.</p>
+<p>Which setting lets the balancer accept longer answers? Open <a href="https://docs.haproxy.org/2.6/configuration.html#5.3.2">HAProxy's configuration manual</a>, and look in the section about resolvers. Type the name of the setting.</p>
+
+=== manuals
+[{"tool": "HAProxy: resolvers", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.3.2"},
+ {"tool": "HAProxy: server-template", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-server-template"}]

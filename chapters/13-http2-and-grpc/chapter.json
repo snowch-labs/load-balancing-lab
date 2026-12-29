@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a balancer does, and that HTTPS needs a certificate and a key.",
+ "lessons": [
+  {"title": "Many requests, one connection", "objective": "See where six requests go when they share one HTTP/2 connection."},
+  {"title": "Share the requests, not the connections", "objective": "Let the balancer speak HTTP/2 with the visitors, whatever the servers speak."},
+  {"title": "Calls that last", "objective": "Keep a long call open through a time without data."}
+ ],
+ "task": {"title": "An app that keeps calling", "objective": "Put an app's service on HTTP/2, share its requests and keep its long call open."}
+}

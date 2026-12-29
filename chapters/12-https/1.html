@@ -1,0 +1,60 @@
+=== intro
+<p>With <strong>HTTPS</strong>, the visitor and the server encrypt what they send to each other. The server needs two things for this: a <strong>certificate</strong>, which proves its name, and a <strong>private key</strong>, which it shows to nobody.</p>
+
+=== picture
+{"alt": "Visitors connect to the balancer, lb, by HTTPS. It passes each request to web1, web2 or web3.", "middle": [["lb", "has the key"]]}
+
+=== read
+<p>Here only the balancer has the certificate and the key. Visitors connect to it by HTTPS, and it passes each request to one of the web servers.</p>
+
+=== question
+A visitor asks for <code>/orders/17</code> by HTTPS. What goes over the network from the balancer to the web server?
+
+=== choice A
+The encrypted bytes, just as the visitor sent them.
+=== choice B
+The request, encrypted again by the balancer.
+=== choice C
+The request as plain text.
+
+=== feedback A
+The web servers have no key, so they could not read those bytes. The balancer has the key: it decrypted the request, and sent it on as plain text.
+=== feedback B
+The balancer can do that, but only when its file says so. Here it sent the request on as plain text.
+=== feedback C
+The balancer has the key, so it decrypted the request. It sent it on as plain text.
+
+=== run
+<p>The program <code>tcpdump</code> prints what goes over a network. This command waits for one request from the balancer to a web server, and prints it as text:</p>
+=== command
+lb: tcpdump -qtnAi eth1 -c 1 'dst port 80 and greater 120' 2>/dev/null
+
+=== why
+<ol>
+<li><strong>The visitor's connection ends at the balancer.</strong> The balancer has the private key, so it can decrypt the request.</li>
+<li><strong>The balancer opens a second connection,</strong> from 10.0.2.1 to port 80 of a web server. The first line of the output shows its two ends. The dots after it are bytes that are not text.</li>
+<li><strong>The request on it is plain HTTP.</strong> You can read the page, <code>/orders/17</code>, and the headers.</li>
+</ol>
+<p>These lines in the balancer's file do it:</p>
+<pre class="code-block">frontend shop
+  bind :443 ssl crt /etc/lab/shop.pem</pre>
+<ul>
+<li><code>ssl</code> turns HTTPS on for port 443.</li>
+<li><code>crt</code> names one file with both the certificate and its private key. On this balancer, <code>cat</code> put the two together:</li>
+</ul>
+<pre class="code-block">cd /etc/lab
+cat shop.crt shop.key &gt; shop.pem</pre>
+<p>The web servers now need no certificate, and the balancer can read each request. But whoever can listen on the network behind the balancer can read it too.</p>
+<p class="takeaway"><strong>Remember:</strong> HTTPS ends where the private key is. Behind that point the request is plain text, unless you encrypt it again.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The lab signed its own certificate, so <code>--cacert</code> tells <code>curl</code> to trust the lab. On lb, the network <code>eth0</code> leads to the visitors: look at what goes over it.</p>
+
+=== fix
+<p><strong>This balancer does not start,</strong> so no visitor gets an answer. Its certificate and its private key are both in the folder <code>/etc/lab</code> on lb.</p>
+<p><strong>Should work:</strong> every visitor gets a page by HTTPS.</p>
+<p class="step-how">Choose <strong>Test the file</strong> and read what HAProxy says. You need the file and a terminal on lb: open <strong>Terminals</strong> below. Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: crt", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1-crt"},
+ {"tool": "tcpdump", "version": "4.99", "docs": "https://www.tcpdump.org/manpages/tcpdump.1.html"}]
