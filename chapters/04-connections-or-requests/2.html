@@ -1,0 +1,62 @@
+=== intro
+<p>A shop has three web servers behind a <strong>load balancer</strong>, the program HAProxy on the host lb. It works in <strong>HTTP mode</strong>: it reads every request for a page before it passes it on.</p>
+
+=== picture
+{"alt": "A visitor connects to the balancer, lb, which has three servers behind it: web1, web2 and web3."}
+
+=== read
+<p>A visitor asks for three pages: shoes, hats and bags. The program <code>curl</code> opens one connection to the balancer, and keeps it open for all three.</p>
+
+=== question
+Which servers answer?
+
+=== choice A
+One server answers all three, because they came on one connection.
+=== choice B
+Three servers, one page each.
+
+=== feedback A
+That happens when a balancer only passes on bytes. This one read each request, and chose a server for each.
+=== feedback B
+The balancer read each request, and chose a server for each. That they came on one connection made no difference.
+
+=== run
+<p>The visitor asks for the three pages. Each server puts its own name on the page. The option <code>-s</code> stops curl from showing its progress.</p>
+=== command
+visitor: curl -s shop.example/shoes shop.example/hats shop.example/bags
+
+=== why
+<ol>
+<li><strong>The visitor kept one connection, to the balancer.</strong> The balancer read the first request there, and knew where it ended.</li>
+<li><strong>It chose a server for that request.</strong> It has connections of its own to the servers.</li>
+<li><strong>It did the same for the next request,</strong> and chose the next server.</li>
+</ol>
+<p>A balancer that reads a request can also change it. The pages say "in EUR", but the visitor sent nothing about money. The balancer added it. These are the lines in its file:</p>
+<pre class="code-block">defaults
+  mode http
+
+backend servers
+  balance roundrobin
+  http-request set-header Currency EUR</pre>
+<ul>
+<li><code>mode</code> says how the balancer works. The other mode is <code>tcp</code>, in which it passes on bytes without reading them. A <code>frontend</code> (where visitors come in) or a <code>backend</code> (a group of servers) can have a line of its own for the mode, which counts instead of the one under <code>defaults</code>.</li>
+<li><code>roundrobin</code> sends requests to the servers in turn.</li>
+<li><code>set-header</code> adds a <strong>header</strong>, a line of information that goes with a request. Here its name is Currency, and its value is EUR. The servers read it, and put it on the page.</li>
+</ul>
+<p>HTTP is a protocol of layer 7 in the usual model of networks, so this is also called <strong>layer 7 balancing</strong>.</p>
+<p class="takeaway"><strong>Remember:</strong> in HTTP mode the balancer reads each request, so it can choose a server for each one and change what the server is told.</p>
+
+=== try
+<p>The first command below also prints how many new connections curl opened for each page: 1 for the first, and 0 for the second. On lb, ask web1 without the balancer in between: the page has a question mark in place of the currency.</p>
+
+=== fix picture
+{"alt": "A visitor connects to the balancer, lb, which has three servers behind it: web1, web2 and web3.", "caption": "A shop in Britain"}
+
+=== fix
+<p><strong>This shop has its prices in pounds (GBP), but its pages do not say so.</strong> Each page has a question mark in place of the currency:</p>
+<pre class="code-block">/shoes in ? from web1</pre>
+<p><strong>Should work:</strong> every page says GBP, and three requests on one connection are shared by the three servers.</p>
+<p class="step-how">Choose <strong>Test the file</strong> and read what the balancer says about it. Correct the file and choose <strong>Reload</strong>. To see the pages, open <strong>Terminals</strong> below the file. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-mode"}, {"tool": "HAProxy: http-request set-header", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-http-request%20set-header"}, {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]

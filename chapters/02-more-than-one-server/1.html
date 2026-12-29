@@ -1,0 +1,59 @@
+=== intro
+<p>One web server can be too slow for all visitors, and when it stops, the shop is closed. So this shop has two servers with the same pages, web1 and web2.</p>
+<p>Visitors know only the name shop.example. It leads to the address of a third machine, lb, which runs a <strong>load balancer</strong>.</p>
+
+=== picture
+{"right": ["web1", "web2"], "alt": "Visitors connect to lb, the balancer. The balancer connects to web1 and web2."}
+
+=== question
+A visitor asks for the page of shop.example four times. Each page says which host made it. What do the four pages say?
+
+=== choice A
+<code>lb</code> each time, because the visitor connects to lb.
+=== choice B
+<code>web1</code> each time, because one name leads to one server.
+=== choice C
+<code>web1</code> and <code>web2</code> in turn.
+
+=== feedback A
+The visitor connects to lb, but lb has no pages of its own. It passes each request to a server, and passes the server's answer back.
+=== feedback B
+The name leads to one address, and that is the balancer's. Behind it, the balancer chooses a server for each request.
+=== feedback C
+The balancer gave each request to the next server on its list.
+
+=== run
+<p>This command asks for the page four times. The option <code>-s</code> keeps curl from showing its progress.</p>
+=== command
+visitor: for i in 1 2 3 4; do curl -s http://shop.example/; done
+
+=== why
+<ol>
+<li><strong>The visitor connected to lb,</strong> at the address 10.0.1.1. It does not know that web1 and web2 exist.</li>
+<li><strong>The balancer passed the request to a server.</strong> It took web1 for the first request and web2 for the second, and then began again.</li>
+<li><strong>The server's answer came back through lb.</strong> To the visitor it looks like one website.</li>
+</ol>
+<p>The balancer is a program, <strong>HAProxy</strong>. It reads its list of servers from a file:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  server web1 10.0.2.11:80
+  server web2 10.0.2.12:80</pre>
+<ul>
+<li><code>server</code> begins the line of one server. After it come a name, and the server's address and port.</li>
+<li><code>roundrobin</code> means that the servers take turns.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> visitors connect to one address, and the balancer there passes each request to one of the servers on its list.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. From lb you can also ask web1 or web2 directly.</p>
+
+=== fix picture
+{"alt": "The same network with a third server, web3, at 10.0.2.13. The balancer does not use web3 yet.", "caption": "web3 is new", "off": ["web3"], "right": ["web1", "web2", ["web3", "10.0.2.13"]]}
+
+=== fix
+<p><strong>The shop has a new server, web3.</strong> It runs, and it has the same page on port 80, but no visitor ever gets there.</p>
+<p><strong>Should work:</strong> web1, web2 and web3 take turns.</p>
+<p class="step-how">Correct the end of the balancer's file, and choose <strong>Reload</strong>: the balancer then reads its file again. Watch the visitors below it, and then choose <strong>Check</strong>. You do not need the other lines of the file yet: the next lesson explains them.</p>
+
+=== manuals
+[{"tool": "HAProxy: server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-server"}]

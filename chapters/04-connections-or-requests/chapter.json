@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a balancer does, and that a visitor's request goes over a connection to an address and a port.",
+ "lessons": [
+  {"title": "Pass on bytes", "objective": "See what a balancer does when it passes on bytes without reading them."},
+  {"title": "Read the request", "objective": "See what a balancer can do when it reads each request."},
+  {"title": "Send a path to its own servers", "objective": "Write a rule that sends some pages to servers of their own."}
+ ],
+ "task": {"title": "One balancer, two services", "objective": "Mend a balancer that carries a shop and a store of data, and find a test for paths in the manual."}
+}
