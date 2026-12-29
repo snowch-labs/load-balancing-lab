@@ -365,6 +365,8 @@ mountProject({
       hosts: ['lb', 'inside', 'visitor'],
       chips: [STAT, `curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' http://${ADDRESS}/`, `curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' http://${ADDRESS}/cart`],
       async check({on, pause, wrong}) {
+        // Visitors who still wait in the old HAProxy, from before the last reload, wait behind the carts there: let them finish first.
+        for (let i = 0; i < 40 && (await on('lb', 'pgrep haproxy')).text.trim().split(/\s+/).length > 1; i++) await pause(500);
         await on('visitor', ': > /tmp/errors.log');
         // The home page, six times, while the price service is slow.
         const times = [];

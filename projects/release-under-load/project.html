@@ -54,6 +54,12 @@ Visitors of the shop. The newest is on the right.
 <li>Reload, and see that web3 gets no visitors while it fails.</li>
 </ol>
 
+=== visitors 3
+Visitors of the home page, and three buyers who load the sale page one after another. The newest is on the right.
+
+=== visitors 4
+Visitors of the home page, and three buyers who load the sale page one after another. The newest is on the right.
+
 === picture 3
 {"alt": "The balancer, lb, in front of web1 and web2 with version 1, and web3 with version 2. Buyers load the sale page all the time.", "caption": "Two servers still have version 1", "right": [["web1", "version 1"], ["web2", "version 1"], ["web3", "version 2"]]}
 
@@ -103,6 +109,9 @@ Visitors of the shop. The newest is on the right.
 <li>Compare the settings that HAProxy uses on lb and on lb2.</li>
 <li>Let HAProxy on lb2 read its file again.</li>
 </ol>
+
+=== visitors 5
+Visitors of the home page, buyers of the sale page, and visitors who open the cart. The newest is on the right.
 
 === picture 5
 {"alt": "Visitors come to 10.0.1.100 on lb, which passes them to web1, web2 and web3. lb2 waits. For a cart, each web server asks the host inside for the prices, and inside is slow.", "caption": "For a cart, each web server asks the host inside, which is slow now", "middle": [["lb", "10.0.1.100"], ["lb2", "spare"]], "right": [["web1", "asks inside"], ["web2", "asks inside"], ["web3", "asks inside"]]}
