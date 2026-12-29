@@ -387,7 +387,8 @@ mountProject({
         let followed = false;
         for (let i = 0; i < 25 && !followed; i++) {
           await pause(1000);
-          followed = i > 3 && !/READONLY/.test((await on('inside', 'tail -n 4 /tmp/lab-check')).text) && primaryOnly(next)(await redisState(tools, primaryOnly(next)));
+          // One look at the balancer each time, without waiting for it: the loop itself waits.
+          followed = i > 3 && !/READONLY/.test((await on('inside', 'tail -n 4 /tmp/lab-check')).text) && primaryOnly(next)(await redisState(tools));
         }
         await on('inside', 'pkill -f "lab-chec[k]"; true');
         if (!followed && await unread(on)) return UNREAD;
