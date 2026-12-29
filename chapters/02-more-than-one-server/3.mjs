@@ -44,6 +44,6 @@ mountLesson({
       return null;
     },
     answer: '<p>In the log, every line with <code>servers/web1</code> has the status <code>500</code>, which means "Internal Server Error". Remove this line from the file:</p><pre class="code-block">  server web1 10.0.2.11:80</pre><p>Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
-    passed: 'The log named the broken server, web1. Without it, every visitor gets a page from web2 or web3.',
+    passed: 'The log named the broken server, web1. Now every visitor gets a page.',
   },
 });
