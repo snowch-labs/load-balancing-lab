@@ -3,16 +3,22 @@
 import { web } from '../../configs.mjs';
 
 const WEBS = ['web1', 'web2', 'web3'];
-// nginx sends 1000 bytes a second of a page of about 2400 bytes, so the sale page takes a little more than two seconds. A second
-// visitor meanwhile gets error 500. The other pages are quick. X-Server names the server, for curl.
+// The sale page takes two seconds. It consists of two pieces, and nginx fetches one after the other from itself; each takes a second,
+// because its last bytes are over the limit of the first (limit_rate). A second visitor meanwhile gets error 500. The other pages are
+// quick. X-Server names the server, for curl. (One piece of two seconds would not do: limit_rate counts whole seconds of the clock,
+// so on a slow machine it is now and then ready after one.)
 const nginx = web({
-  http: '  limit_conn_zone $hostname zone=busy:32k;\n',
+  http: `  limit_conn_zone $hostname zone=busy:32k;
+  server { listen 127.0.0.1:9000; root /srv; limit_rate 1000; }
+`,
   extra: `    add_header X-Server $hostname always;
-    location = /sale { root /srv; limit_conn busy 1; limit_conn_status 500; limit_rate 1000; }
+    location = /sale { root /srv; limit_conn busy 1; limit_conn_status 500; ssi on; ssi_types *; }
+    location = /piece { proxy_pass http://127.0.0.1:9000; }
 `});
+const PIECE = '<!--# include virtual="/piece" wait="yes" -->';
 export const sale = {
-  files: Object.fromEntries(WEBS.map(name => [`${name}:/etc/nginx/nginx.conf`, nginx])),
-  setup: WEBS.map(name => [name, `{ echo hello from ${name}; head -c 2400 /dev/zero | tr '\\0' .; } > /srv/sale; nginx -s reload`]),
+  files: {...Object.fromEntries(WEBS.map(name => [`${name}:/etc/nginx/nginx.conf`, nginx])), ...Object.fromEntries(WEBS.map(name => [`${name}:/srv/sale`, `hello from ${name}\n${PIECE}${PIECE}`]))},
+  setup: WEBS.map(name => [name, "head -c 1500 /dev/zero | tr '\\0' . > /srv/piece; nginx -s reload"]),
 };
 
 const script = text => ({text, mode: '755'});

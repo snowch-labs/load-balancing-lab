@@ -1,4 +1,5 @@
-// A scene: what a lesson changes in the shop. It becomes one shell script, which the guest runs after lab-reset.
+// A scene: what a lesson changes in the shop. It becomes one shell script, which the guest runs in the
+// machine as it was saved.
 //
 //   {files: {'lb:/etc/haproxy/haproxy.cfg': '...'},  files to write, HOST:PATH; a value {text, mode} sets the mode too
 //    setup: [['web2', 'nginx -s stop'], ...],        commands, in order; the first word is the host, or 'guest'

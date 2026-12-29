@@ -26,7 +26,10 @@ const lab = createLab({base: new URL('machine/', import.meta.url), status(messag
 const on = (host, command) => lab.shell(lab.onHost(host, command + (/2>|\|\s*tail/.test(command) ? '' : ' 2>&1')));
 // What HAProxy says of its servers: {web1: 'UP', web2: 'DOWN', web3: 'no check'}. backend: its name, when there are several.
 async function stat(backend, {host = 'lb', field = 'status'} = {}) {
-  const rows = (await on(host, 'echo "show stat" | socat stdio /run/haproxy.sock')).text.trim().split('\n').map(line => line.split(','));
+  // On a slow device the answer can come later than the half second that socat waits, and then nothing is printed: wait longer, and ask again.
+  let rows = [];
+  for (let i = 0; i < 4 && !rows.some(row => row[0].startsWith('# ')); i++)
+    rows = (await on(host, '[ ! -S /run/haproxy.sock ] || echo "show stat" | socat -t 10 stdio /run/haproxy.sock')).text.trim().split('\n').map(line => line.split(','));
   const names = (rows.find(row => row[0].startsWith('# ')) ?? []).map(name => name.replace('# ', '')), at = names.indexOf(field);
   return Object.fromEntries(rows.filter(row => !/^(#|FRONTEND|BACKEND)/.test(row[1] ?? '#') && row[1] !== 'svname' && (!backend || row[0] === backend)).map(row => [row[1], row[at]]));
 }
