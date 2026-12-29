@@ -1,0 +1,64 @@
+=== intro
+<p>A balancer asks each of its web servers for a page, again and again, to see whether the server works. This is a <strong>health check</strong>. A server that fails three checks in a row gets no more visitors.</p>
+
+=== picture
+{"alt": "The balancer, lb, is connected to web1, web2 and web3. Each of these is connected to the host inside, which has the prices.", "caption": "Behind the web servers is a host with the prices", "left": ["lb"], "middle": ["web1", "web2", "web3"], "right": [["inside", "the prices"]]}
+
+=== read
+<p>HAProxy usually checks every two seconds. Somebody wanted it to find a broken server sooner, so here it checks every half second.</p>
+<p>For each page, a web server gets the prices from the host inside. Now it is a busy evening, and that host becomes slow: every page takes about a second. All servers still work.</p>
+
+=== question
+What do the visitors get?
+
+=== choice A
+All of them get their page, a second later than before.
+=== choice B
+Every third visitor gets an error. The others get a slow page.
+=== choice C
+After a few slow pages, all of them get an error.
+
+=== feedback A
+The servers would have done that. But they were also too slow for their checks, so the balancer stopped using all three.
+=== feedback B
+All three servers wait for the same host, so all three became slow together, and all three failed their checks.
+=== feedback C
+Every server was too slow for its checks, so the balancer stopped using all three. Then nobody was left to answer the visitors.
+
+=== run
+<p>This command makes everything that the host inside sends arrive half a second later. Each page needs two answers from it: one to connect, and one with the prices.</p>
+=== command
+inside: tc qdisc add dev eth0 root netem delay 500ms
+
+=== why
+<ol>
+<li><strong>No server answered its checks in time.</strong> The balancer waited half a second for each answer, and a page took a whole second.</li>
+<li><strong>After three failed checks, each server was marked as <code>DOWN</code>.</strong></li>
+<li><strong>The balancer had no server left.</strong> It gave every visitor the error <code>503</code>, "Service Unavailable", at once. Yet each server could still send the page.</li>
+</ol>
+<p>This is how the file asks every half second. The dots stand for each server's address:</p>
+<pre class="code-block">option httpchk GET /
+server web1 … check inter 500ms
+server web2 … check inter 500ms
+server web3 … check inter 500ms</pre>
+<ul>
+<li>The line with <code>httpchk</code> makes the check ask for the page <code>/</code>.</li>
+<li><code>inter</code> is short for "interval", the time from one check to the next. Unless the file sets another limit, it is also the time that a server has to answer. Without <code>inter</code> it is two seconds, and a page that takes one second is in time.</li>
+</ul>
+<p>A longer time has a price: HAProxy also needs longer to find a server that has stopped, because three checks have to fail first.</p>
+<p class="takeaway"><strong>Remember:</strong> a check that is too strict takes out servers that are only slow. Give them more time than their slowest normal answer.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The first command, on lb, prints how many seconds web1 takes for a page. To make the host inside fast again, run this there:</p>
+<pre class="code-block">tc qdisc del dev eth0 root</pre>
+
+=== fix picture
+{"alt": "Visitors come to the balancer, lb, in front of web1, web2 and web3. web1 is slow.", "caption": "Now web1 is an old, slow machine", "right": [["web1", "slow"], "web2", "web3"]}
+
+=== fix
+<p><strong>Now only web1 is slow.</strong> It is an old machine that needs almost a second for each page, but its pages are right. It gets no visitors at all, so web2 and web3 have to do all the work.</p>
+<p><strong>Should work:</strong> web1 gets visitors too, and the balancer still finds a server that has stopped within about ten seconds.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>. To see how long web1 takes for a page, open <strong>Terminals</strong> and tap the first command.</p>
+
+=== manuals
+[{"tool": "HAProxy: inter", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-inter"}, {"tool": "HAProxy: option httpchk", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20httpchk"}]

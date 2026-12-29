@@ -1,6 +1,10 @@
 {
  "needs": "You need to know what a balancer does, and how it shares visitors between servers.",
  "lessons": [
-  {"title": "A server stops", "objective": "See what visitors get when a server stops, and turn on the check that finds it."}
- ]
+  {"title": "A server stops", "objective": "See what visitors get when a server stops, and turn on the check that finds it."},
+  {"title": "A check that asks the right question", "objective": "Make the check ask for something that the visitors need."},
+  {"title": "False alarms", "objective": "Give the checks enough time, so that slow servers stay in use."},
+  {"title": "Try another server", "objective": "Send visitors on to another server until the check has found the fault."}
+ ],
+ "task": {"title": "The cart that fails", "objective": "Find what is wrong with the checks of a shop, then look up one more setting in the manual."}
 }
