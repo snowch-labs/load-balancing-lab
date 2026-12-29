@@ -1,6 +1,6 @@
 // 15.2 A new server gets no work. Six programs hold a connection each, and connect again when it ends (WORKER in shared.mjs).
 import { mountLesson } from '../../lesson.mjs';
-import { redis, file, workers, WORKER, COUNT } from './shared.mjs';
+import { redis, file, workers, WORKER, COUNT, settled } from './shared.mjs';
 
 const scene = servers => ({visitors: false, setup: [redis],
   files: {'lb:/etc/haproxy/haproxy.cfg': file({redis: {lines: ['balance roundrobin'], servers}}), 'visitor:/etc/lab/worker.sh': {text: WORKER, mode: '755'}}});
@@ -23,7 +23,8 @@ mountLesson({
       after: [workers, ['lb', `${open}; ${socket('enable server redis/web1; enable server redis/web3')}`]]},
     hosts: ['lb', 'visitor', 'web1', 'web2', 'web3'],
     chips: [COUNT],
-    async check({stat, pause, wrong}) {
+    async check(tools) {
+      const {stat, pause, wrong} = tools;
       let now, total;
       // A program whose connection has just ended connects again within a second.
       for (let i = 0; i < 12; i++) {
@@ -33,7 +34,7 @@ mountLesson({
         await pause(400);
       }
       if (!total) return '<p>No program has a connection now. Choose <strong>Reset</strong>, and try again.</p>';
-      const state = await stat('redis'), off = Object.keys(state).filter(name => state[name] !== 'UP');
+      const state = await settled(tools, 'redis', now => ['web1', 'web2', 'web3'].every(name => now[name] === 'UP')), off = Object.keys(state).filter(name => state[name] !== 'UP');
       if (off.length) return `<p>The balancer does not use ${off.join(' and ')} now. All three servers should be in use: choose <strong>Reset</strong>, and try again.</p>`;
       if (total < 6) return '<p>Some of the six programs have no connection now. Choose <strong>Reset</strong>, and try again.</p>';
       const none = Object.keys(now).filter(name => !(now[name] > 0));

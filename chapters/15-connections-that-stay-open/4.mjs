@@ -23,8 +23,10 @@ mountLesson({
     chips: [STATE, role, 'redis-cli -h shop.example -p 6380 get name'],
     file: {},
     async check(tools) {
-      const {on, wrong} = tools, read = await settled(tools, 'read'), write = await settled(tools, 'write');
-      const good = read.web1?.startsWith('DOWN') && read.web2 === 'UP' && read.web3 === 'UP' && write.web1 === 'UP' && write.web2?.startsWith('DOWN') && write.web3?.startsWith('DOWN');
+      const {on, wrong} = tools, down = text => text?.startsWith('DOWN');
+      const reads = now => down(now.web1) && now.web2 === 'UP' && now.web3 === 'UP', writes = now => now.web1 === 'UP' && down(now.web2) && down(now.web3);
+      const write = await settled(tools, 'write', writes), read = await settled(tools, 'read', reads);
+      const good = reads(read) && writes(write);
       const missing = servers.filter(name => !read[name] || !write[name]);
       if (!Object.keys(read).length || !Object.keys(write).length) return '<p>The balancer needs both parts, <code>write</code> and <code>read</code>. Choose <strong>Undo all changes</strong>, and add only what is missing.</p>';
       if (missing.length) return `<p>${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} no longer in both lists. Tomorrow another server may be the primary, and then this list would be wrong. Keep all three, and let the check find out.</p>`;

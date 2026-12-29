@@ -1,6 +1,6 @@
 // 15.1 One connection, many commands. In the part to fix the balancer is right, and the program that uses it is not.
 import { mountLesson } from '../../lesson.mjs';
-import { redis, file, CHECKED, COUNT } from './shared.mjs';
+import { redis, file, CHECKED, COUNT, settled } from './shared.mjs';
 
 const balancer = {'lb:/etc/haproxy/haproxy.cfg': file({redis: {lines: ['balance roundrobin'], servers: CHECKED}})};
 const calls = 'redis-cli info commandstats | grep get:', servers = ['web1', 'web2', 'web3'];
@@ -30,14 +30,18 @@ mountLesson({
     hosts: ['lb', 'visitor', 'web1', 'web2', 'web3'],
     chips: [COUNT, calls],
     file: {host: 'visitor', path: '/etc/lab/workers.sh', name: 'program', test: 'sh -n /etc/lab/workers.sh', reload: 'sh /etc/lab/restart.sh'},
-    async check({on, stat, pause, wrong}) {
-      const state = await stat('redis');
-      if (servers.some(name => state[name] !== 'UP')) return '<p>Not all three servers are in use by the balancer. The fault is in the program, so leave the servers and the balancer as they are: choose <strong>Reset</strong>.</p>';
+    async check(tools) {
+      const {on, pause, wrong} = tools, up = now => servers.every(name => now[name] === 'UP'), state = await settled(tools, 'redis', up);
+      if (!up(state)) return '<p>Not all three servers are in use by the balancer. The fault is in the program, so leave the servers and the balancer as they are: choose <strong>Reset</strong>.</p>';
       const count = async () => { const list = []; for (const name of servers) list.push(+(/calls=(\d+)/.exec((await on(name, calls)).text)?.[1] ?? 0)); return list; };
       await pause(1500);
       const before = await count();
-      await pause(3000);
-      const after = await count(), idle = servers.filter((_, i) => after[i] <= before[i]);
+      let idle;
+      for (let i = 0; i < 3 && idle?.length !== 0; i++) {
+        await pause(2000);
+        const after = await count();
+        idle = servers.filter((_, i) => after[i] <= before[i]);
+      }
       if (!idle.length) return null;
       if (idle.length === 3) return '<p>No server gets any commands now, so the program does not run. Choose <strong>Test the file</strong> and read what it says, or choose <strong>Reset</strong>.</p>';
       return `<p>${idle.join(' and ')} still ${idle.length > 1 ? 'get' : 'gets'} no commands.</p>` + (wrong

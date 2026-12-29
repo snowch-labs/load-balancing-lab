@@ -35,14 +35,16 @@ done
 `;
 export const workers = ['visitor', 'for i in 1 2 3 4 5 6; do setsid /etc/lab/worker.sh </dev/null >/dev/null 2>&1 & done'];
 
-// What the balancer says of a part's servers, once each server has had its first check and none is on its way up or down.
-export async function settled({stat, pause}, listen) {
+// What the balancer says of a part's servers. It waits until good(now) is true. On a slow phone a first health check can
+// fail or come late, and a server needs two good ones to come back, so a state that is not good has to last a while.
+export async function settled({stat, pause}, listen, good) {
   let now;
-  for (let i = 0; i < 24; i++) {
-    const checks = await stat(listen, {field: 'check_status'});
+  for (const end = Date.now() + 25000, early = Date.now() + 6000; Date.now() < end;) {
     now = await stat(listen);
-    if (!Object.values(checks).some(text => /INI/.test(text)) && !Object.values(now).some(text => text.includes('/'))) break;
-    await pause(400);
+    if (good(now) || !Object.keys(now).length) break;
+    const checks = await stat(listen, {field: 'check_status'});
+    if (Date.now() > early && !Object.values(checks).some(text => /INI/.test(text)) && !Object.values(now).some(text => text.includes('/'))) break;
+    await pause(500);
   }
   return now;
 }
@@ -50,15 +52,19 @@ export async function settled({stat, pause}, listen) {
 const seconds = text => text ? [...text.matchAll(/(\d+)([dhms])/g)].reduce((sum, [, n, unit]) => sum + n * {d: 86400, h: 3600, m: 60, s: 1}[unit], 0) : Infinity;
 // Waits for a job on a connection of its own, asks HAProxy how long it may stay quiet on each side, then sends the job.
 export async function waitForJob({on, pause}, listen) {
-  await on('visitor', 'redis-cli -h shop.example blpop lab-check 20 >/tmp/lab-check 2>&1 &');
-  await pause(1500);
-  const lines = (await on('lb', 'echo "show sess" | socat stdio /run/haproxy.sock')).text.split('\n');
-  const mine = lines.filter(line => line.includes('src=10.0.1.10:') && line.includes(` fe=${listen} `)).sort((a, b) => seconds(/age=(\w+)/.exec(a)?.[1]) - seconds(/age=(\w+)/.exec(b)?.[1]))[0];
+  await on('visitor', 'redis-cli -h shop.example blpop lab-check 40 >/tmp/lab-check 2>&1 &');
+  const age = line => seconds(/age=(\w+)/.exec(line)?.[1]);
+  let mine, got = '';
+  for (let i = 0; i < 12 && !mine; i++) {
+    await pause(800);
+    const lines = (await on('lb', 'echo "show sess" | socat stdio /run/haproxy.sock')).text.split('\n');
+    mine = lines.filter(line => line.includes('src=10.0.1.10:') && line.includes(` fe=${listen} `)).sort((a, b) => age(a) - age(b))[0];
+    if ((await on('visitor', 'cat /tmp/lab-check')).text.trim()) break;
+  }
   const side = name => mine ? seconds(new RegExp(`${name}\\[[^\\]]*rx=(\\w*)`).exec(mine)?.[1]) : 0;
-  const sent = (await on('visitor', 'redis-cli -h shop.example rpush lab-check done')).text;
-  await pause(1000);
-  const got = (await on('visitor', 'cat /tmp/lab-check')).text;
+  await on('visitor', 'redis-cli -h shop.example rpush lab-check done');
+  for (let i = 0; i < 12 && !got.trim(); i++) { await pause(400); got = (await on('visitor', 'cat /tmp/lab-check')).text; }
   await on('visitor', 'pkill -f "blpop lab-chec[k]"');
   await on('visitor', 'redis-cli -h shop.example del lab-check');
-  return {client: side('rq'), server: side('rp'), sent, got, done: got.includes('done')};
+  return {client: side('rq'), server: side('rp'), done: got.includes('done')};
 }

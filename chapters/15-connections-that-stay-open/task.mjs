@@ -13,8 +13,8 @@ mountTask({
     chips: [wait, 'redis-cli -h shop.example rpush jobs order-1', STATE, 'redis-cli info replication | grep role'],
     file: {},
     async check(tools) {
-      const {wrong} = tools, now = await settled(tools, 'queue');
-      const good = now.web3 === 'UP' && now.web1?.startsWith('DOWN') && now.web2?.startsWith('DOWN');
+      const {wrong} = tools, primary = now => now.web3 === 'UP' && now.web1?.startsWith('DOWN') && now.web2?.startsWith('DOWN');
+      const now = await settled(tools, 'queue', primary), good = primary(now);
       const missing = servers.filter(name => !now[name]);
       if (missing.length === 3) return '<p>The balancer has no part <code>queue</code> with these servers. Choose <strong>Undo all changes</strong>, and correct only what is wrong.</p>';
       if (missing.length) return `<p>${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} no longer in the list. Tomorrow another server may be the primary. Keep all three, and let the check find out.</p>`;
