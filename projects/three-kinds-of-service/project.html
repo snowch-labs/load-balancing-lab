@@ -98,7 +98,7 @@
 === step 5
 <p>Tonight the administrator made web2 the primary: web2 takes the writes now, and web1 and web3 are its copies. The balancer's check found this by itself, and the visitors can pay again. But the orders pile up in the list on web2, and no packer takes them.</p>
 <p>The packers start again by themselves when their connection ends.</p>
-<p><strong>Done when:</strong> the packers take the orders again. Then Check makes another server the primary once more, and a program that is connected to Redis has to follow it within some seconds.</p>
+<p><strong>Done when:</strong> a program that is connected to Redis follows a new primary by itself, within some seconds, and the packers take the orders again. To see the first, Check makes another server the primary once more.</p>
 
 === hint 5.1
 <p>Read the packers' log, and look on lb at where their connections go. The last button lists them.</p>
