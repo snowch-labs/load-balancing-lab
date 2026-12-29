@@ -3,7 +3,7 @@
 import { mountSteps, reveal } from './steps.mjs';
 import { createLab, mountTerminal } from './lab.mjs';
 import { read, write, clear } from './progress.mjs';
-import { sceneScript } from './scene.mjs';
+import { sceneScript, leaveLine } from './scene.mjs';
 import { mountStrip } from './strip.mjs';
 import { fileOf, mountConfig } from './config-file.mjs';
 
@@ -45,7 +45,7 @@ function visitors(enough, limit = 45000) {
 const tools = {on, stat, visitors, pause, guest: line => lab.shell(line)};
 
 function sceneOf(id, label, scene) {
-  return {id, label, script: sceneScript(scene), visitors: scene?.visitors !== false};
+  return {id, label, script: sceneScript(scene), leave: leaveLine(scene), visitors: scene?.visitors !== false};
 }
 // The row of visitors of one scene. rows: its rows, when they are not the three web servers.
 function stripFor(name, scene, rows = SERVERS, said, own) {
