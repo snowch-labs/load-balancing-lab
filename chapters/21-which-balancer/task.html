@@ -1,0 +1,24 @@
+=== intro
+<p>The shop moves its balancer to nginx, and the first file for it is not right yet. One of the settings that it needs was never part of this course. You find it in nginx's manual, as you will do with your own balancers after the course.</p>
+
+=== fix picture
+{"alt": "Visitors come to nginx on lb, which passes them to web1, web2 or web3. web2 has a fault.", "caption": "The new balancer of the shop", "middle": [["lb", "nginx"]], "right": ["web1", ["web2", "error 500"], "web3"]}
+
+=== fix
+<p>web2 has a fault and answers every request with the error 500. web1 and web3 work.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>Every visitor gets a page while web2 has its fault. web2 stays in the list for later.</li>
+<li>web1 and web3 both get visitors.</li>
+<li>When all three servers are off, visitors read the shop's own text, "We open again at nine.", instead of nginx's page for the error 502.</li>
+</ul>
+<p>The text is ready on lb, and nginx's file has a <code>location</code> for it. A visitor who asks for <code>/closed.txt</code> gets it. What is missing is the setting that shows this page when there is an error. Look for it in the manual of nginx's <a href="https://nginx.org/en/docs/http/ngx_http_core_module.html">core module for HTTP</a>. Its list of settings is at the top.</p>
+<p class="step-how">Correct nginx's file and choose <strong>Reload</strong>. Watch the visitors, and then choose <strong>Check</strong>. The check switches the three servers off for a moment, and on again.</p>
+
+=== question
+<p>One night the machine of web2 loses its power. It does not refuse a connection, and it does not answer. nginx's file says nothing about how long to wait.</p>
+<p>What is the longest time, in seconds, that nginx then waits for a connection to a server, before it tries the next one?</p>
+<p>Look in the manual of nginx's <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">proxy module</a>. Each setting there has a line that says its default, which is what nginx uses when the file does not name it.</p>
+
+=== done
+This was the last chapter of the course. For what comes next, you have the manuals.
