@@ -1,0 +1,426 @@
+<article class="man-page doc-page" data-page="haproxy-management-9.1" lang="en">
+<h1 id="9">9. Statistics and monitoring</h1>
+<p>It is possible to query HAProxy about its status. The most commonly used
+mechanism is the HTTP statistics page. This page also exposes an alternative
+CSV output format for monitoring tools. The same format is provided on the
+Unix socket.</p>
+<p>Statistics are regroup in categories labelled as domains, corresponding to the
+multiple components of HAProxy. There are two domains available: proxy and dns.
+If not specified, the proxy domain is selected. Note that only the proxy
+statistics are printed on the HTTP page.</p>
+<h3 id="9.1">9.1. CSV format</h3>
+<p>The statistics may be consulted either from the unix socket or from the HTTP
+page. Both means provide a CSV format whose fields follow. The first line
+begins with a sharp ('#') and has one word per comma-delimited field which
+represents the title of the column. All other lines starting at the second one
+use a classical CSV format using a comma as the delimiter, and the double quote
+('"') as an optional text delimiter, but only if the enclosed text is ambiguous
+(if it contains a quote or a comma). The double-quote character ('"') in the
+text is doubled ('""'), which is the format that most tools recognize. Please
+do not insert any column before these ones in order not to break tools which
+use hard-coded column positions.</p>
+<p>For proxy statistics, after each field name, the types which may have a value
+for that field are specified in brackets. The types are L (Listeners), F
+(Frontends), B (Backends), and S (Servers). There is a fixed set of static
+fields that are always available in the same order. A column containing the
+character '-' delimits the end of the static fields, after which presence or
+order of the fields are not guaranteed.</p>
+<p>Here is the list of static fields using the proxy statistics domain:</p>
+<pre> 0. pxname [LFBS]: proxy name
+ 1. svname [LFBS]: service name (FRONTEND for frontend, BACKEND for backend,
+    any name for server/listener)
+ 2. qcur [..BS]: current queued requests. For the backend this reports the
+    number queued without a server assigned.
+ 3. qmax [..BS]: max value of qcur
+ 4. scur [LFBS]: current sessions
+ 5. smax [LFBS]: max sessions
+ 6. slim [LFBS]: configured session limit
+ 7. stot [LFBS]: cumulative number of sessions
+ 8. bin [LFBS]: bytes in
+ 9. bout [LFBS]: bytes out
+10. dreq [LFB.]: requests denied because of security concerns.
+    - For tcp this is because of a matched tcp-request content rule.
+    - For http this is because of a matched http-request or tarpit rule.
+11. dresp [LFBS]: responses denied because of security concerns.
+    - For http this is because of a matched http-request rule, or
+      "option checkcache".
+12. ereq [LF..]: request errors. Some of the possible causes are:
+    - early termination from the client, before the request has been sent.
+    - read error from the client
+    - client timeout
+    - client closed connection
+    - various bad requests from the client.
+    - request was tarpitted.
+13. econ [..BS]: number of requests that encountered an error trying to
+    connect to a backend server. The backend stat is the sum of the stat
+    for all servers of that backend, plus any connection errors not
+    associated with a particular server (such as the backend having no
+    active servers).
+14. eresp [..BS]: response errors. srv_abrt will be counted here also.
+    Some other errors are:
+    - write error on the client socket (won't be counted for the server stat)
+    - failure applying filters to the response.
+15. wretr [..BS]: number of times a connection to a server was retried.
+16. wredis [..BS]: number of times a request was redispatched to another
+    server. The server value counts the number of times that server was
+    switched away from.
+17. status [LFBS]: status (UP/DOWN/NOLB/MAINT/MAINT(via)/MAINT(resolution)...)
+18. weight [..BS]: total effective weight (backend), effective weight (server)
+19. act [..BS]: number of active servers (backend), server is active (server)
+20. bck [..BS]: number of backup servers (backend), server is backup (server)
+21. chkfail [...S]: number of failed checks. (Only counts checks failed when
+    the server is up.)
+22. chkdown [..BS]: number of UP-&gt;DOWN transitions. The backend counter counts
+    transitions to the whole backend being down, rather than the sum of the
+    counters for each server.
+23. lastchg [..BS]: number of seconds since the last UP&lt;-&gt;DOWN transition
+24. downtime [..BS]: total downtime (in seconds). The value for the backend
+    is the downtime for the whole backend, not the sum of the server downtime.
+25. qlimit [...S]: configured maxqueue for the server, or nothing in the
+    value is 0 (default, meaning no limit)
+26. pid [LFBS]: process id (0 for first instance, 1 for second, ...)
+27. iid [LFBS]: unique proxy id
+28. sid [L..S]: server id (unique inside a proxy)
+29. throttle [...S]: current throttle percentage for the server, when
+    slowstart is active, or no value if not in slowstart.
+30. lbtot [..BS]: total number of times a server was selected, either for new
+    sessions, or when re-dispatching. The server counter is the number
+    of times that server was selected.
+31. tracked [...S]: id of proxy/server if tracking is enabled.
+32. type [LFBS]: (0=frontend, 1=backend, 2=server, 3=socket/listener)
+33. rate [.FBS]: number of sessions per second over last elapsed second
+34. rate_lim [.F..]: configured limit on new sessions per second
+35. rate_max [.FBS]: max number of new sessions per second
+36. check_status [...S]: status of last health check, one of:
+       UNK     -&gt; unknown
+       INI     -&gt; initializing
+       SOCKERR -&gt; socket error
+       L4OK    -&gt; check passed on layer 4, no upper layers testing enabled
+       L4TOUT  -&gt; layer 1-4 timeout
+       L4CON   -&gt; layer 1-4 connection problem, for example
+                  "Connection refused" (tcp rst) or "No route to host" (icmp)
+       L6OK    -&gt; check passed on layer 6
+       L6TOUT  -&gt; layer 6 (SSL) timeout
+       L6RSP   -&gt; layer 6 invalid response - protocol error
+       L7OK    -&gt; check passed on layer 7
+       L7OKC   -&gt; check conditionally passed on layer 7, for example 404 with
+                  disable-on-404
+       L7TOUT  -&gt; layer 7 (HTTP/SMTP) timeout
+       L7RSP   -&gt; layer 7 invalid response - protocol error
+       L7STS   -&gt; layer 7 response error, for example HTTP 5xx
+    Notice: If a check is currently running, the last known status will be
+    reported, prefixed with "* ". e. g. "* L7OK".
+37. check_code [...S]: layer5-7 code, if available
+38. check_duration [...S]: time in ms took to finish last health check
+39. hrsp_1xx [.FBS]: http responses with 1xx code
+40. hrsp_2xx [.FBS]: http responses with 2xx code
+41. hrsp_3xx [.FBS]: http responses with 3xx code
+42. hrsp_4xx [.FBS]: http responses with 4xx code
+43. hrsp_5xx [.FBS]: http responses with 5xx code
+44. hrsp_other [.FBS]: http responses with other codes (protocol error)
+45. hanafail [...S]: failed health checks details
+46. req_rate [.F..]: HTTP requests per second over last elapsed second
+47. req_rate_max [.F..]: max number of HTTP requests per second observed
+48. req_tot [.FB.]: total number of HTTP requests received
+49. cli_abrt [..BS]: number of data transfers aborted by the client
+50. srv_abrt [..BS]: number of data transfers aborted by the server
+    (inc. in eresp)
+51. comp_in [.FB.]: number of HTTP response bytes fed to the compressor
+52. comp_out [.FB.]: number of HTTP response bytes emitted by the compressor
+53. comp_byp [.FB.]: number of bytes that bypassed the HTTP compressor
+    (CPU/BW limit)
+54. comp_rsp [.FB.]: number of HTTP responses that were compressed
+55. lastsess [..BS]: number of seconds since last session assigned to
+    server/backend
+56. last_chk [...S]: last health check contents or textual error
+57. last_agt [...S]: last agent check contents or textual error
+58. qtime [..BS]: the average queue time in ms over the 1024 last requests
+59. ctime [..BS]: the average connect time in ms over the 1024 last requests
+60. rtime [..BS]: the average response time in ms over the 1024 last requests
+    (0 for TCP)
+61. ttime [..BS]: the average total session time in ms over the 1024 last
+    requests
+62. agent_status [...S]: status of last agent check, one of:
+       UNK     -&gt; unknown
+       INI     -&gt; initializing
+       SOCKERR -&gt; socket error
+       L4OK    -&gt; check passed on layer 4, no upper layers testing enabled
+       L4TOUT  -&gt; layer 1-4 timeout
+       L4CON   -&gt; layer 1-4 connection problem, for example
+                  "Connection refused" (tcp rst) or "No route to host" (icmp)
+       L7OK    -&gt; agent reported "up"
+       L7STS   -&gt; agent reported "fail", "stop", or "down"
+63. agent_code [...S]: numeric code reported by agent if any (unused for now)
+64. agent_duration [...S]: time in ms taken to finish last check
+65. check_desc [...S]: short human-readable description of check_status
+66. agent_desc [...S]: short human-readable description of agent_status
+67. check_rise [...S]: server's "rise" parameter used by checks
+68. check_fall [...S]: server's "fall" parameter used by checks
+69. check_health [...S]: server's health check value between 0 and rise+fall-1
+70. agent_rise [...S]: agent's "rise" parameter, normally 1
+71. agent_fall [...S]: agent's "fall" parameter, normally 1
+72. agent_health [...S]: agent's health parameter, between 0 and rise+fall-1
+73. addr [L..S]: address:port or "unix". IPv6 has brackets around the address.
+74: cookie [..BS]: server's cookie value or backend's cookie name
+75: mode [LFBS]: proxy mode (tcp, http, health, unknown)
+76: algo [..B.]: load balancing algorithm
+77: conn_rate [.F..]: number of connections over the last elapsed second
+78: conn_rate_max [.F..]: highest known conn_rate
+79: conn_tot [.F..]: cumulative number of connections
+80: intercepted [.FB.]: cum. number of intercepted requests (monitor, stats)
+81: dcon [LF..]: requests denied by "tcp-request connection" rules
+82: dses [LF..]: requests denied by "tcp-request session" rules
+83: wrew [LFBS]: cumulative number of failed header rewriting warnings
+84: connect [..BS]: cumulative number of connection establishment attempts
+85: reuse [..BS]: cumulative number of connection reuses
+86: cache_lookups [.FB.]: cumulative number of cache lookups
+87: cache_hits [.FB.]: cumulative number of cache hits
+88: srv_icur [...S]: current number of idle connections available for reuse
+89: src_ilim [...S]: limit on the number of available idle connections
+90. qtime_max [..BS]: the maximum observed queue time in ms
+91. ctime_max [..BS]: the maximum observed connect time in ms
+92. rtime_max [..BS]: the maximum observed response time in ms (0 for TCP)
+93. ttime_max [..BS]: the maximum observed total session time in ms
+94. eint [LFBS]: cumulative number of internal errors
+95. idle_conn_cur [...S]: current number of unsafe idle connections
+96. safe_conn_cur [...S]: current number of safe idle connections
+97. used_conn_cur [...S]: current number of connections in use
+98. need_conn_est [...S]: estimated needed number of connections
+99. uweight [..BS]: total user weight (backend), server user weight (server)</pre>
+<p>For all other statistics domains, the presence or the order of the fields are
+not guaranteed. In this case, the header line should always be used to parse
+the CSV data.</p>
+<h3 id="9.2">9.2. Typed output format</h3>
+<p>Both "<a class="xr" href="haproxy-management-9.3-show.html#show-info">show info</a>" and "<a class="xr" href="haproxy-management-9.3-show.html#show-stat">show stat</a>" support a mode where each output value comes
+with its type and sufficient information to know how the value is supposed to
+be aggregated between processes and how it evolves.</p>
+<p>In all cases, the output consists in having a single value per line with all
+the information split into fields delimited by colons (':').</p>
+<p>The first column designates the object or metric being dumped. Its format is
+specific to the command producing this output and will not be described in this
+section. Usually it will consist in a series of identifiers and field names.</p>
+<p>The second column contains 3 characters respectively indicating the origin, the
+nature and the scope of the value being reported. The first character (the
+origin) indicates where the value was extracted from. Possible characters are :</p>
+<dl>
+<dt id="M"><code>M</code></dt>
+<dd>
+<p>The value is a metric. It is valid at one instant any may change depending
+on its nature .</p>
+</dd>
+</dl>
+<dl>
+<dt id="S"><code>S</code></dt>
+<dd>
+<p>The value is a status. It represents a discrete value which by definition
+cannot be aggregated. It may be the status of a server ("UP" or "DOWN"),
+the PID of the process, etc.</p>
+</dd>
+</dl>
+<dl>
+<dt id="K"><code>K</code></dt>
+<dd>
+<p>The value is a sorting key. It represents an identifier which may be used
+to group some values together because it is unique among its class. All
+internal identifiers are keys. Some names can be listed as keys if they
+are unique (eg: a frontend name is unique). In general keys come from the
+configuration, even though some of them may automatically be assigned. For
+most purposes keys may be considered as equivalent to configuration.</p>
+</dd>
+</dl>
+<dl>
+<dt id="C"><code>C</code></dt>
+<dd>
+<p>The value comes from the configuration. Certain configuration values make
+sense on the output, for example a concurrent connection limit or a cookie
+name. By definition these values are the same in all processes started
+from the same configuration file.</p>
+</dd>
+</dl>
+<dl>
+<dt id="P"><code>P</code></dt>
+<dd>
+<p>The value comes from the product itself. There are very few such values,
+most common use is to report the product name, version and release date.
+These elements are also the same between all processes.</p>
+</dd>
+</dl>
+<p>The second character (the nature) indicates the nature of the information
+carried by the field in order to let an aggregator decide on what operation to
+use to aggregate multiple values. Possible characters are :</p>
+<dl>
+<dt id="A"><code>A</code></dt>
+<dd>
+<p>The value represents an age since a last event. This is a bit different
+from the duration in that an age is automatically computed based on the
+current date. A typical example is how long ago did the last session
+happen on a server. Ages are generally aggregated by taking the minimum
+value and do not need to be stored.</p>
+</dd>
+</dl>
+<dl>
+<dt id="a"><code>a</code></dt>
+<dd>
+<p>The value represents an already averaged value. The average response times
+and server weights are of this nature. Averages can typically be averaged
+between processes.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s9.2-C"><code>C</code></dt>
+<dd>
+<p>The value represents a cumulative counter. Such measures perpetually
+increase until they wrap around. Some monitoring protocols need to tell
+the difference between a counter and a gauge to report a different type.
+In general counters may simply be summed since they represent events or
+volumes. Examples of metrics of this nature are connection counts or byte
+counts.</p>
+</dd>
+</dl>
+<dl>
+<dt id="D"><code>D</code></dt>
+<dd>
+<p>The value represents a duration for a status. There are a few usages of
+this, most of them include the time taken by the last health check and
+the time a server has spent down. Durations are generally not summed,
+most of the time the maximum will be retained to compute an SLA.</p>
+</dd>
+</dl>
+<dl>
+<dt id="G"><code>G</code></dt>
+<dd>
+<p>The value represents a gauge. It's a measure at one instant. The memory
+usage or the current number of active connections are of this nature.
+Metrics of this type are typically summed during aggregation.</p>
+</dd>
+</dl>
+<dl>
+<dt id="L"><code>L</code></dt>
+<dd>
+<p>The value represents a limit (generally a configured one). By nature,
+limits are harder to aggregate since they are specific to the point where
+they were retrieved. In certain situations they may be summed or be kept
+separate.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s9.2-M"><code>M</code></dt>
+<dd>
+<p>The value represents a maximum. In general it will apply to a gauge and
+keep the highest known value. An example of such a metric could be the
+maximum amount of concurrent connections that was encountered in the
+product's life time. To correctly aggregate maxima, you are supposed to
+output a range going from the maximum of all maxima and the sum of all
+of them. There is indeed no way to know if they were encountered
+simultaneously or not.</p>
+</dd>
+</dl>
+<dl>
+<dt id="m"><code>m</code></dt>
+<dd>
+<p>The value represents a minimum. In general it will apply to a gauge and
+keep the lowest known value. An example of such a metric could be the
+minimum amount of free memory pools that was encountered in the product's
+life time. To correctly aggregate minima, you are supposed to output a
+range going from the minimum of all minima and the sum of all of them.
+There is indeed no way to know if they were encountered simultaneously
+or not.</p>
+</dd>
+</dl>
+<dl>
+<dt id="N"><code>N</code></dt>
+<dd>
+<p>The value represents a name, so it is a string. It is used to report
+proxy names, server names and cookie names. Names have configuration or
+keys as their origin and are supposed to be the same among all processes.</p>
+</dd>
+</dl>
+<dl>
+<dt id="O"><code>O</code></dt>
+<dd>
+<p>The value represents a free text output. Outputs from various commands,
+returns from health checks, node descriptions are of such nature.</p>
+</dd>
+</dl>
+<dl>
+<dt id="R"><code>R</code></dt>
+<dd>
+<p>The value represents an event rate. It's a measure at one instant. It is
+quite similar to a gauge except that the recipient knows that this measure
+moves slowly and may decide not to keep all values. An example of such a
+metric is the measured amount of connections per second. Metrics of this
+type are typically summed during aggregation.</p>
+</dd>
+</dl>
+<dl>
+<dt id="T"><code>T</code></dt>
+<dd>
+<p>The value represents a date or time. A field emitting the current date
+would be of this type. The method to aggregate such information is left
+as an implementation choice. For now no field uses this type.</p>
+</dd>
+</dl>
+<p>The third character (the scope) indicates what extent the value reflects. Some
+elements may be per process while others may be per configuration or per system.
+The distinction is important to know whether or not a single value should be
+kept during aggregation or if values have to be aggregated. The following
+characters are currently supported :</p>
+<dl>
+<dt id="s9.2-C-2"><code>C</code></dt>
+<dd>
+<p>The value is valid for a whole cluster of nodes, which is the set of nodes
+communicating over the peers protocol. An example could be the amount of
+entries present in a stick table that is replicated with other peers. At
+the moment no metric use this scope.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s9.2-P"><code>P</code></dt>
+<dd>
+<p>The value is valid only for the process reporting it. Most metrics use
+this scope.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s9.2-S"><code>S</code></dt>
+<dd>
+<p>The value is valid for the whole service, which is the set of processes
+started together from the same configuration file. All metrics originating
+from the configuration use this scope. Some other metrics may use it as
+well for some shared resources (eg: shared SSL cache statistics).</p>
+</dd>
+</dl>
+<dl>
+<dt id="s"><code>s</code></dt>
+<dd>
+<p>The value is valid for the whole system, such as the system's hostname,
+current date or resource usage. At the moment this scope is not used by
+any metric.</p>
+</dd>
+</dl>
+<p>Consumers of these information will generally have enough of these 3 characters
+to determine how to accurately report aggregated information across multiple
+processes.</p>
+<p>After this column, the third column indicates the type of the field, among "s32"
+(signed 32-bit integer), "s64" (signed 64-bit integer), "u32" (unsigned 32-bit
+integer), "u64" (unsigned 64-bit integer), "str" (string). It is important to
+know the type before parsing the value in order to properly read it. For example
+a string containing only digits is still a string an not an integer (eg: an
+error code extracted by a check).</p>
+<p>Then the fourth column is the value itself, encoded according to its type.
+Strings are dumped as-is immediately after the colon without any leading space.
+If a string contains a colon, it will appear normally. This means that the
+output should not be exclusively split around colons or some check outputs
+or server addresses might be truncated.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/management.txt">doc/management.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 9, 9.1 and 9.2 of the HAProxy Management Guide. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 6 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

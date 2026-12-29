@@ -1,0 +1,210 @@
+<article class="man-page doc-page" data-page="nginx-http-limit-req" lang="en">
+<h1 id="top"><span class="added">Module ngx_http_limit_req_module</span></h1>
+<div id="summary">
+<p>The <code>ngx_http_limit_req_module</code> module (0.7.21) is used
+to limit the request processing rate per a defined key,
+in particular, the processing rate of requests coming
+from a single IP address.
+The limitation is done using the “leaky bucket” method.</p>
+</div>
+<h2 id="example"><span class="added">Example Configuration</span></h2>
+<pre>http {
+    limit_req_zone $binary_remote_addr zone=one:10m rate=1r/s;
+
+    ...
+
+    server {
+
+        ...
+
+        location /search/ {
+            limit_req zone=one burst=5;
+        }</pre>
+<h2 id="directives"><span class="added">Directives</span></h2>
+<h3 class="keyword" id="limit_req"><span class="added">limit_req</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">limit_req</span></strong> <code>zone</code>=<code><i>name</i></code> [<code>burst</code>=<code><i>number</i></code>] [<code>nodelay</code> | <code>delay</code>=<code><i>number</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code><span class="added">,</span> <code>location</code></td></tr>
+</table></div>
+<p>Sets the shared memory zone
+and the maximum burst size of requests.
+If the requests rate exceeds the rate configured for a zone,
+their processing is delayed such that requests are processed
+at a defined rate.
+Excessive requests are delayed until their number exceeds the
+maximum burst size
+in which case the request is terminated with an
+<a class="xr" href="#limit_req_status">error</a>.
+By default, the maximum burst size is equal to zero.
+For example, the directives</p>
+<pre>limit_req_zone $binary_remote_addr zone=one:10m rate=1r/s;
+
+server {
+    location /search/ {
+        limit_req zone=one burst=5;
+    }</pre>
+<p>allow not more than 1 request per second at an average,
+with bursts not exceeding 5 requests.</p>
+<p>If delaying of excessive requests while requests are being limited is not
+desired, the parameter <code>nodelay</code> should be used:</p>
+<pre>limit_req zone=one burst=5 nodelay;</pre>
+<div id="limit_req_delay">
+<p>The <code>delay</code> parameter (1.15.7) specifies a limit
+at which excessive requests become delayed.
+Default value is zero, i.e. all excessive requests are delayed.</p>
+</div>
+<p>There could be several <code>limit_req</code> directives.
+For example, the following configuration will limit the processing rate
+of requests coming from a single IP address and, at the same time,
+the request processing rate by the virtual server:</p>
+<pre>limit_req_zone $binary_remote_addr zone=perip:10m rate=1r/s;
+limit_req_zone $server_name zone=perserver:10m rate=10r/s;
+
+server {
+    ...
+    limit_req zone=perip burst=5 nodelay;
+    limit_req zone=perserver burst=10;
+}</pre>
+<p>These directives are inherited from the previous configuration level
+if and only if there are no <code>limit_req</code> directives
+defined on the current level.</p>
+<h3 class="keyword" id="limit_req_dry_run"><span class="added">limit_req_dry_run</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">limit_req_dry_run</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">limit_req_dry_run</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code><span class="added">,</span> <code>location</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.17.1<span class="added">.</span></p>
+<p>Enables the dry run mode.
+In this mode, requests processing rate is not limited, however,
+in the shared memory zone, the number of excessive requests is accounted
+as usual.</p>
+<h3 class="keyword" id="limit_req_log_level"><span class="added">limit_req_log_level</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">limit_req_log_level</span></strong> <code>info</code> | <code>notice</code> | <code>warn</code> | <code>error</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">limit_req_log_level</span> error<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code><span class="added">,</span> <code>location</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 0.8.18<span class="added">.</span></p>
+<p>Sets the desired logging level
+for cases when the server refuses to process requests
+due to rate exceeding,
+or delays request processing.
+Logging level for delays is one point less than for refusals; for example,
+if “<code>limit_req_log_level notice</code>” is specified,
+delays are logged with the <code>info</code> level.</p>
+<h3 class="keyword" id="limit_req_status"><span class="added">limit_req_status</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">limit_req_status</span></strong> <code><i>code</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">limit_req_status</span> 503<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code><span class="added">,</span> <code>location</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.3.15<span class="added">.</span></p>
+<p>Sets the status code to return in response to rejected requests.</p>
+<h3 class="keyword" id="limit_req_zone"><span class="added">limit_req_zone</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">limit_req_zone</span></strong> <code><i>key</i></code> <code>zone</code>=<code><i>name</i></code>:<code><i>size</i></code> <code>rate</code>=<code><i>rate</i></code> [<code>sync</code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code></td></tr>
+</table></div>
+<p>Sets parameters for a shared memory zone
+that will keep states for various keys.
+In particular, the state stores the current number of excessive requests.
+The <code><i>key</i></code> can contain text, variables, and their combination.
+Requests with an empty key value are not accounted.</p>
+<div class="note">
+<p>Prior to version 1.7.6, a <code><i>key</i></code> could contain exactly one variable.</p>
+</div>
+<p>Usage example:</p>
+<pre>limit_req_zone $binary_remote_addr zone=one:10m rate=1r/s;</pre>
+<p>Here, the states are kept in a 10 megabyte zone “one”, and an
+average request processing rate for this zone cannot exceed
+1 request per second.</p>
+<p>A client IP address serves as a key.
+Note that instead of <code>$remote_addr</code>, the
+<code>$binary_remote_addr</code> variable is used here.
+The <code>$binary_remote_addr</code> variable’s size
+is always 4 bytes for IPv4 addresses or 16 bytes for IPv6 addresses.
+The stored state always occupies
+64 bytes on 32-bit platforms and 128 bytes on 64-bit platforms.
+One megabyte zone can keep about 16 thousand 64-byte states
+or about 8 thousand 128-byte states.</p>
+<p>If the zone storage is exhausted, the least recently used state is removed.
+If even after that a new state cannot be created, the request is terminated with
+an <a class="xr" href="#limit_req_status">error</a>.</p>
+<p>The rate is specified in requests per second (r/s).
+If a rate of less than one request per second is desired,
+it is specified in request per minute (r/m).
+For example, half-request per second is 30r/m.</p>
+<div id="limit_req_zone_sync">
+<p>The <code>sync</code> parameter (1.15.3) enables
+<a href="https://nginx.org/en/docs/stream/ngx_stream_zone_sync_module.html#zone_sync">synchronization</a>
+of the shared memory zone.</p>
+<div class="note">
+<p>The <code>sync</code> parameter is available as part of our
+<a href="http://nginx.com/products/">commercial subscription</a>.</p>
+</div>
+</div>
+<div class="note">
+<p>Additionally, as part of our
+<a href="http://nginx.com/products/">commercial subscription</a>,
+the
+<a href="https://nginx.org/en/docs/http/ngx_http_api_module.html#http_limit_reqs_">status information</a>
+for each such shared memory zone can be
+<a href="https://nginx.org/en/docs/http/ngx_http_api_module.html#getHttpLimitReqZone">obtained</a> or
+<a href="https://nginx.org/en/docs/http/ngx_http_api_module.html#deleteHttpLimitReqZoneStat">reset</a>
+with the <a href="https://nginx.org/en/docs/http/ngx_http_api_module.html">API</a> since 1.17.7.</p>
+</div>
+<h2 id="variables"><span class="added">Embedded Variables</span></h2>
+<dl>
+<dt id="var_limit_req_status"><code>$limit_req_status</code></dt>
+<dd>
+<p>keeps the result of limiting the request processing rate (1.17.6):
+<code>PASSED</code>,
+<code>DELAYED</code>,
+<code>REJECTED</code>,
+<code>DELAYED_DRY_RUN</code>, or
+<code>REJECTED_DRY_RUN</code></p>
+</dd>
+</dl>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From <cite>nginx documentation</cite>, by the nginx project. Repository: nginx.org, version 2022-10-19, the day of nginx 1.22.1 (commit <code>91bcd9a1e34e1741f261687dd66cca73c4badce3</code>).</p>
+<p>Copyright: (C) Igor Sysoev; (C) Nginx, Inc.</p>
+<p>Licence: <a class="licence" href="../licences/nginx.org-LICENSE.txt">BSD 2-Clause License</a> (SPDX: <code>BSD-2-Clause</code>), as stated in text/LICENSE of the repository.</p>
+<p>The licence, reproduced verbatim:</p>
+<pre class="notice-licence">/* 
+ * Copyright (C) 2002-2021 Igor Sysoev
+ * Copyright (C) 2011-2022 Nginx, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS&#x27;&#x27; AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+ * OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+ * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+ * SUCH DAMAGE.
+ */</pre>
+<p>The file's original header, reproduced verbatim:</p>
+<pre class="notice-header">  Copyright (C) Igor Sysoev
+  Copyright (C) Nginx, Inc.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/nginx.org-91bcd9a1e34e/xml/en/docs/http/ngx_http_limit_req_module.xml">xml/en/docs/http/ngx_http_limit_req_module.xml</a> (from https://github.com/nginx/nginx.org at commit <code>91bcd9a1e34e1741f261687dd66cca73c4badce3</code>). Online: <a href="https://github.com/nginx/nginx.org/blob/91bcd9a1e34e1741f261687dd66cca73c4badce3/xml/en/docs/http/ngx_http_limit_req_module.xml">github.com/nginx/nginx.org/blob/91bcd9a1e34e/xml/en/docs/http/ngx_http_limit_req_module.xml</a>.</p>
+<p class="notice-modified">Converted from the original XML document to HTML on 2026-12-28: anchors, links, and the headings and labels of the project&#x27;s own stylesheet added; text unchanged. Taken: the document &quot;Module ngx_http_limit_req_module&quot;, whole. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>as on nginx.org, the page shows words that its stylesheets add to the document: the names of the document, its sections and its directives, the labels &quot;Syntax&quot;, &quot;Default&quot;, &quot;Context&quot; and &quot;This directive appeared in version&quot;, the signs around them, and quotation marks around header fields</li><li>a link to a document that is not in this set leads to nginx.org</li></ul>
+</footer>
+</article>

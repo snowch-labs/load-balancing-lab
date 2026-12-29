@@ -1,0 +1,507 @@
+<article class="man-page doc-page" data-page="nginx-core" lang="en">
+<h1 id="top"><span class="added">Core functionality</span></h1>
+<h2 id="example"><span class="added">Example Configuration</span></h2>
+<pre>user www www;
+worker_processes 2;
+
+error_log /var/log/nginx-error.log info;
+
+events {
+    use kqueue;
+    worker_connections 2048;
+}
+
+...</pre>
+<h2 id="directives"><span class="added">Directives</span></h2>
+<h3 class="keyword" id="accept_mutex"><span class="added">accept_mutex</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">accept_mutex</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">accept_mutex</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p>If <code>accept_mutex</code> is enabled,
+worker processes will accept new connections by turn.
+Otherwise, all worker processes will be notified about new connections,
+and if volume of new connections is low, some of the worker processes
+may just waste system resources.</p>
+<div class="note">
+<p>There is no need to enable <code>accept_mutex</code>
+on systems that support the
+<a href="https://nginx.org/en/docs/events.html#epoll">EPOLLEXCLUSIVE</a> flag (1.11.3) or
+when using <a class="xr" href="nginx-http-core.html#reuseport"><span class="added">reuseport</span></a>.</p>
+</div>
+<div class="note">
+<p>Prior to version 1.11.3, the default value was <code>on</code>.</p>
+</div>
+<h3 class="keyword" id="accept_mutex_delay"><span class="added">accept_mutex_delay</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">accept_mutex_delay</span></strong> <code><i>time</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">accept_mutex_delay</span> 500ms<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p>If <a class="xr" href="#accept_mutex"><span class="added">accept_mutex</span></a> is enabled, specifies the maximum time
+during which a worker process will try to restart accepting new
+connections if another worker process is currently accepting
+new connections.</p>
+<h3 class="keyword" id="daemon"><span class="added">daemon</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">daemon</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">daemon</span> on<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Determines whether nginx should become a daemon.
+Mainly used during development.</p>
+<h3 class="keyword" id="debug_connection"><span class="added">debug_connection</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">debug_connection</span></strong> <code><i>address</i></code> | <code><i>CIDR</i></code> | <code>unix:</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p>Enables debugging log for selected client connections.
+Other connections will use logging level set by the
+<a class="xr" href="#error_log"><span class="added">error_log</span></a> directive.
+Debugged connections are specified by IPv4 or IPv6 (1.3.0, 1.2.1)
+address or network.
+A connection may also be specified using a hostname.
+For connections using UNIX-domain sockets (1.3.0, 1.2.1),
+debugging log is enabled by the “<code>unix:</code>” parameter.</p>
+<pre>events {
+    debug_connection 127.0.0.1;
+    debug_connection localhost;
+    debug_connection 192.0.2.0/24;
+    debug_connection ::1;
+    debug_connection 2001:0db8::/32;
+    debug_connection unix:;
+    ...
+}</pre>
+<div class="note">
+<p>For this directive to work, nginx needs to
+be built with <code>--with-debug</code>,
+see “<a href="https://nginx.org/en/docs/debugging_log.html"><span class="added">debugging_log.xml</span></a>”.</p>
+</div>
+<h3 class="keyword" id="debug_points"><span class="added">debug_points</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">debug_points</span></strong> <code>abort</code> | <code>stop</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>This directive is used for debugging.</p>
+<p>When internal error is detected, e.g. the leak of sockets on
+restart of working processes, enabling <code>debug_points</code>
+leads to a core file creation (<code>abort</code>)
+or to stopping of a process (<code>stop</code>) for further
+analysis using a system debugger.</p>
+<h3 class="keyword" id="env"><span class="added">env</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">env</span></strong> <code><i>variable</i></code>[=<code><i>value</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">env</span> TZ<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>By default, nginx removes all environment variables inherited
+from its parent process except the TZ variable.
+This directive allows preserving some of the inherited variables,
+changing their values, or creating new environment variables.
+These variables are then:</p>
+<ul>
+<li>
+<p>inherited during a <a href="https://nginx.org/en/docs/control.html#upgrade">live upgrade</a>
+of an executable file;</p>
+</li>
+<li>
+<p>used by the
+<a href="https://nginx.org/en/docs/http/ngx_http_perl_module.html">ngx_http_perl_module</a> module;</p>
+</li>
+<li>
+<p>used by worker processes.
+One should bear in mind that controlling system libraries in this way
+is not always possible as it is common for libraries to check
+variables only during initialization, well before they can be set
+using this directive.
+An exception from this is an above mentioned
+<a href="https://nginx.org/en/docs/control.html#upgrade">live upgrade</a>
+of an executable file.</p>
+</li>
+</ul>
+<p>The TZ variable is always inherited and available to the
+<a href="https://nginx.org/en/docs/http/ngx_http_perl_module.html">ngx_http_perl_module</a>
+module, unless it is configured explicitly.</p>
+<p>Usage example:</p>
+<pre>env MALLOC_OPTIONS;
+env PERL5LIB=/data/site/modules;
+env OPENSSL_ALLOW_PROXY_CERTS=1;</pre>
+<div class="note">
+<p>The NGINX environment variable is used internally by nginx
+and should not be set directly by the user.</p>
+</div>
+<h3 class="keyword" id="error_log"><span class="added">error_log</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">error_log</span></strong> <code><i>file</i></code> [<code><i>level</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">error_log</span> logs/error.log error<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code><span class="added">,</span> <code>http</code><span class="added">,</span> <code>mail</code><span class="added">,</span> <code>stream</code><span class="added">,</span> <code>server</code><span class="added">,</span> <code>location</code></td></tr>
+</table></div>
+<p>Configures logging.
+Several logs can be specified on the same configuration level (1.5.2).
+If on the <code>main</code> configuration level writing a log to a file
+is not explicitly defined, the default file will be used.</p>
+<p>The first parameter defines a <code><i>file</i></code> that will store the log.
+
+The special value <code>stderr</code> selects the standard error file.
+Logging to <a href="https://nginx.org/en/docs/syslog.html">syslog</a> can be configured by specifying
+the “<code>syslog:</code>” prefix.
+Logging to a
+<a href="https://nginx.org/en/docs/debugging_log.html#memory">cyclic memory buffer</a>
+can be configured by specifying the “<code>memory:</code>” prefix and
+buffer <code><i>size</i></code>, and is generally used for debugging (1.7.11).</p>
+<p>The second parameter determines the <code><i>level</i></code> of logging,
+and can be one of the following:
+<code>debug</code>, <code>info</code>, <code>notice</code>,
+<code>warn</code>, <code>error</code>, <code>crit</code>,
+<code>alert</code>, or <code>emerg</code>.
+Log levels above are listed in the order of increasing severity.
+Setting a certain log level will cause all messages of
+the specified and more severe log levels to be logged.
+For example, the default level <code>error</code> will
+cause <code>error</code>, <code>crit</code>,
+<code>alert</code>, and <code>emerg</code> messages
+to be logged.
+If this parameter is omitted then <code>error</code> is used.</p>
+<div class="note">
+<p>For <code>debug</code> logging to work, nginx needs to
+be built with <code>--with-debug</code>,
+see “<a href="https://nginx.org/en/docs/debugging_log.html"><span class="added">debugging_log.xml</span></a>”.</p>
+</div>
+<div class="note">
+<p>The directive can be specified on the
+<code>stream</code> level
+starting from version 1.7.11,
+and on the <code>mail</code> level
+starting from version 1.9.0.</p>
+</div>
+<h3 class="keyword" id="events"><span class="added">events</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">events</span></strong> <span class="added"> { ... }</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Provides the configuration file context in which the directives that
+affect connection processing are specified.</p>
+<h3 class="keyword" id="include"><span class="added">include</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">include</span></strong> <code><i>file</i></code> | <code><i>mask</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code><span class="added">any</span></code></td></tr>
+</table></div>
+<p>Includes another <code><i>file</i></code>, or files matching the
+specified <code><i>mask</i></code>, into configuration.
+Included files should consist of
+syntactically correct directives and blocks.</p>
+<p>Usage example:</p>
+<pre>include mime.types;
+include vhosts/*.conf;</pre>
+<h3 class="keyword" id="load_module"><span class="added">load_module</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">load_module</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.9.11<span class="added">.</span></p>
+<p>Loads a dynamic module.</p>
+<p>Example:</p>
+<pre>load_module modules/ngx_mail_module.so;</pre>
+<h3 class="keyword" id="lock_file"><span class="added">lock_file</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">lock_file</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">lock_file</span> logs/nginx.lock<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>nginx uses the locking mechanism to implement <a class="xr" href="#accept_mutex"><span class="added">accept_mutex</span></a>
+and serialize access to shared memory.
+On most systems the locks are implemented using atomic operations,
+and this directive is ignored.
+On other systems the “lock file” mechanism is used.
+This directive specifies a prefix for the names of lock files.</p>
+<h3 class="keyword" id="master_process"><span class="added">master_process</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">master_process</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">master_process</span> on<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Determines whether worker processes are started.
+This directive is intended for nginx developers.</p>
+<h3 class="keyword" id="multi_accept"><span class="added">multi_accept</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">multi_accept</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">multi_accept</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p>If <code>multi_accept</code> is disabled, a worker process
+will accept one new connection at a time.
+Otherwise, a worker process
+will accept all new connections at a time.</p>
+<div class="note">
+<p>The directive is ignored if <a href="https://nginx.org/en/docs/events.html#kqueue"><span class="added">kqueue</span></a>
+connection processing method is used, because it reports
+the number of new connections waiting to be accepted.</p>
+</div>
+<h3 class="keyword" id="pcre_jit"><span class="added">pcre_jit</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">pcre_jit</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">pcre_jit</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.1.12<span class="added">.</span></p>
+<p>Enables or disables the use of “just-in-time compilation” (PCRE JIT)
+for the regular expressions known by the time of configuration parsing.</p>
+<p>PCRE JIT can speed up processing of regular expressions significantly.</p>
+<div class="note">
+<p>The JIT is available in PCRE libraries starting from version 8.20
+built with the <code>--enable-jit</code> configuration parameter.
+When the PCRE library is built with nginx (<code>--with-pcre=</code>),
+the JIT support is enabled via the
+<code>--with-pcre-jit</code> configuration parameter.</p>
+</div>
+<h3 class="keyword" id="pid"><span class="added">pid</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">pid</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">pid</span> logs/nginx.pid<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Defines a <code><i>file</i></code> that will store the process ID of the main process.</p>
+<h3 class="keyword" id="ssl_engine"><span class="added">ssl_engine</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_engine</span></strong> <code><i>device</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Defines the name of the hardware SSL accelerator.</p>
+<h3 class="keyword" id="thread_pool"><span class="added">thread_pool</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">thread_pool</span></strong> <code><i>name</i></code> <code>threads</code>=<code><i>number</i></code> [<code>max_queue</code>=<code><i>number</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">thread_pool</span> default threads=32 max_queue=65536<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.7.11<span class="added">.</span></p>
+<p>Defines the <code><i>name</i></code> and parameters of a thread pool
+used for multi-threaded reading and sending of files
+<a class="xr" href="nginx-http-core.html#aio">without blocking</a>
+worker processes.</p>
+<p>The <code>threads</code> parameter
+defines the number of threads in the pool.</p>
+<p>In the event that all threads in the pool are busy,
+a new task will wait in the queue.
+The <code>max_queue</code> parameter limits the number
+of tasks allowed to be waiting in the queue.
+By default, up to 65536 tasks can wait in the queue.
+When the queue overflows, the task is completed with an error.</p>
+<h3 class="keyword" id="timer_resolution"><span class="added">timer_resolution</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">timer_resolution</span></strong> <code><i>interval</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Reduces timer resolution in worker processes, thus reducing the
+number of <code>gettimeofday<span class="added">()</span></code> system calls made.
+By default, <code>gettimeofday<span class="added">()</span></code> is called each time
+a kernel event is received.
+With reduced resolution, <code>gettimeofday<span class="added">()</span></code> is only
+called once per specified <code><i>interval</i></code>.</p>
+<p>Example:</p>
+<pre>timer_resolution 100ms;</pre>
+<p>Internal implementation of the interval depends on the method used:</p>
+<ul>
+<li>
+<p>the <code>EVFILT_TIMER</code> filter if <code>kqueue</code> is used;</p>
+</li>
+<li>
+<p><code>timer_create<span class="added">()</span></code> if <code>eventport</code> is used;</p>
+</li>
+<li>
+<p><code>setitimer<span class="added">()</span></code> otherwise.</p>
+</li>
+</ul>
+<h3 class="keyword" id="use"><span class="added">use</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">use</span></strong> <code><i>method</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p>Specifies the <a href="https://nginx.org/en/docs/events.html">connection processing</a>
+<code><i>method</i></code> to use.
+There is normally no need to specify it explicitly, because nginx will
+by default use the most efficient method.</p>
+<h3 class="keyword" id="user"><span class="added">user</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">user</span></strong> <code><i>user</i></code> [<code><i>group</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">user</span> nobody nobody<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Defines <code><i>user</i></code> and <code><i>group</i></code>
+credentials used by worker processes.
+If <code><i>group</i></code> is omitted, a group whose name equals
+that of <code><i>user</i></code> is used.</p>
+<h3 class="keyword" id="worker_aio_requests"><span class="added">worker_aio_requests</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_aio_requests</span></strong> <code><i>number</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">worker_aio_requests</span> 32<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in versions</span> 1.1.4<span class="added">,</span> 1.0.7<span class="added">.</span></p>
+<p>When using <a class="xr" href="nginx-http-core.html#aio"><span class="added">aio</span></a>
+with the <a href="https://nginx.org/en/docs/events.html#epoll"><span class="added">epoll</span></a>
+connection processing method, sets the maximum <code><i>number</i></code> of
+outstanding asynchronous I/O operations
+for a single worker process.</p>
+<h3 class="keyword" id="worker_connections"><span class="added">worker_connections</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_connections</span></strong> <code><i>number</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">worker_connections</span> 512<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>events</code></td></tr>
+</table></div>
+<p>Sets the maximum number of simultaneous connections that
+can be opened by a worker process.</p>
+<p>It should be kept in mind that this number includes all connections
+(e.g. connections with proxied servers, among others),
+not only connections with clients.
+Another consideration is that the actual number of simultaneous
+connections cannot exceed the current limit on
+the maximum number of open files, which can be changed by
+<a class="xr" href="#worker_rlimit_nofile"><span class="added">worker_rlimit_nofile</span></a>.</p>
+<h3 class="keyword" id="worker_cpu_affinity"><span class="added">worker_cpu_affinity</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_cpu_affinity</span></strong> <code><i>cpumask</i></code> ...<span class="added">;</span></code>
+<br><code><strong><span class="added">worker_cpu_affinity</span></strong> <code>auto</code> [<code><i>cpumask</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Binds worker processes to the sets of CPUs.
+Each CPU set is represented by a bitmask of allowed CPUs.
+There should be a separate set defined for each of the worker processes.
+By default, worker processes are not bound to any specific CPUs.</p>
+<p>For example,</p>
+<pre>worker_processes    4;
+worker_cpu_affinity 0001 0010 0100 1000;</pre>
+<p>binds each worker process to a separate CPU, while</p>
+<pre>worker_processes    2;
+worker_cpu_affinity 0101 1010;</pre>
+<p>binds the first worker process to CPU0/CPU2,
+and the second worker process to CPU1/CPU3.
+The second example is suitable for hyper-threading.</p>
+<p>The special value <code>auto</code> (1.9.10) allows
+binding worker processes automatically to available CPUs:</p>
+<pre>worker_processes auto;
+worker_cpu_affinity auto;</pre>
+<p>The optional mask parameter can be used to limit the CPUs
+available for automatic binding:</p>
+<pre>worker_cpu_affinity auto 01010101;</pre>
+<div class="note">
+<p>The directive is only available on FreeBSD and Linux.</p>
+</div>
+<h3 class="keyword" id="worker_priority"><span class="added">worker_priority</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_priority</span></strong> <code><i>number</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">worker_priority</span> 0<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Defines the scheduling priority for worker processes like it is
+done by the <code>nice</code> command: a negative
+<code><i>number</i></code>
+means higher priority.
+Allowed range normally varies from -20 to 20.</p>
+<p>Example:</p>
+<pre>worker_priority -10;</pre>
+<h3 class="keyword" id="worker_processes"><span class="added">worker_processes</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_processes</span></strong> <code><i>number</i></code> | <code>auto</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">worker_processes</span> 1<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Defines the number of worker processes.</p>
+<p>The optimal value depends on many factors including (but not
+limited to) the number of CPU cores, the number of hard disk
+drives that store data, and load pattern.
+When one is in doubt, setting it to the number of available CPU cores
+would be a good start (the value “<code>auto</code>”
+will try to autodetect it).</p>
+<div class="note">
+<p>The <code>auto</code> parameter is supported starting from
+versions 1.3.8 and 1.2.5.</p>
+</div>
+<h3 class="keyword" id="worker_rlimit_core"><span class="added">worker_rlimit_core</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_rlimit_core</span></strong> <code><i>size</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Changes the limit on the largest size of a core file
+(<code>RLIMIT_CORE</code>) for worker processes.
+Used to increase the limit without restarting the main process.</p>
+<h3 class="keyword" id="worker_rlimit_nofile"><span class="added">worker_rlimit_nofile</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_rlimit_nofile</span></strong> <code><i>number</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Changes the limit on the maximum number of open files
+(<code>RLIMIT_NOFILE</code>) for worker processes.
+Used to increase the limit without restarting the main process.</p>
+<h3 class="keyword" id="worker_shutdown_timeout"><span class="added">worker_shutdown_timeout</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">worker_shutdown_timeout</span></strong> <code><i>time</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.11.11<span class="added">.</span></p>
+<p>Configures a timeout for a graceful shutdown of worker processes.
+When the <code><i>time</i></code> expires,
+nginx will try to close all the connections currently open
+to facilitate shutdown.</p>
+<h3 class="keyword" id="working_directory"><span class="added">working_directory</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">working_directory</span></strong> <code><i>directory</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>main</code></td></tr>
+</table></div>
+<p>Defines the current working directory for a worker process.
+It is primarily used when writing a core-file, in which case
+a worker process should have write permission for the
+specified directory.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From <cite>nginx documentation</cite>, by the nginx project. Repository: nginx.org, version 2022-10-19, the day of nginx 1.22.1 (commit <code>91bcd9a1e34e1741f261687dd66cca73c4badce3</code>).</p>
+<p>Copyright: (C) Igor Sysoev; (C) Nginx, Inc.</p>
+<p>Licence: <a class="licence" href="../licences/nginx.org-LICENSE.txt">BSD 2-Clause License</a> (SPDX: <code>BSD-2-Clause</code>), as stated in text/LICENSE of the repository.</p>
+<p>The licence, reproduced verbatim:</p>
+<pre class="notice-licence">/* 
+ * Copyright (C) 2002-2021 Igor Sysoev
+ * Copyright (C) 2011-2022 Nginx, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS&#x27;&#x27; AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+ * OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+ * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+ * SUCH DAMAGE.
+ */</pre>
+<p>The file's original header, reproduced verbatim:</p>
+<pre class="notice-header">  Copyright (C) Igor Sysoev
+  Copyright (C) Nginx, Inc.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/nginx.org-91bcd9a1e34e/xml/en/docs/ngx_core_module.xml">xml/en/docs/ngx_core_module.xml</a> (from https://github.com/nginx/nginx.org at commit <code>91bcd9a1e34e1741f261687dd66cca73c4badce3</code>). Online: <a href="https://github.com/nginx/nginx.org/blob/91bcd9a1e34e1741f261687dd66cca73c4badce3/xml/en/docs/ngx_core_module.xml">github.com/nginx/nginx.org/blob/91bcd9a1e34e/xml/en/docs/ngx_core_module.xml</a>.</p>
+<p class="notice-modified">Converted from the original XML document to HTML on 2026-12-28: anchors, links, and the headings and labels of the project&#x27;s own stylesheet added; text unchanged. Taken: the document &quot;Core functionality&quot;, whole. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>as on nginx.org, the page shows words that its stylesheets add to the document: the names of the document, its sections and its directives, the labels &quot;Syntax&quot;, &quot;Default&quot;, &quot;Context&quot; and &quot;This directive appeared in version&quot;, the signs around them, and quotation marks around header fields</li><li>a link to a document that is not in this set leads to nginx.org</li></ul>
+</footer>
+</article>

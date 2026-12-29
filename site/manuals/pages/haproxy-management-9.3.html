@@ -1,0 +1,1037 @@
+<article class="man-page doc-page" data-page="haproxy-management-9.3" lang="en">
+<h3 id="9.3">9.3. Unix Socket commands</h3>
+<p>The stats socket is not enabled by default. In order to enable it, it is
+necessary to add one line in the global section of the haproxy configuration.
+A second line is recommended to set a larger timeout, always appreciated when
+issuing commands by hand :</p>
+<pre>global
+    stats socket /var/run/haproxy.sock mode 600 level admin
+    stats timeout 2m</pre>
+<p>It is also possible to add multiple instances of the stats socket by repeating
+the line, and make them listen to a TCP port instead of a UNIX socket. This is
+never done by default because this is dangerous, but can be handy in some
+situations :</p>
+<pre>global
+    stats socket /var/run/haproxy.sock mode 600 level admin
+    stats socket ipv4@192.168.0.1:9999 level admin
+    stats timeout 2m</pre>
+<p>To access the socket, an external utility such as "socat" is required. Socat is
+a swiss-army knife to connect anything to anything. We use it to connect
+terminals to the socket, or a couple of stdin/stdout pipes to it for scripts.
+The two main syntaxes we'll use are the following :</p>
+<pre># socat /var/run/haproxy.sock stdio
+# socat /var/run/haproxy.sock readline</pre>
+<p>The first one is used with scripts. It is possible to send the output of a
+script to haproxy, and pass haproxy's output to another script. That's useful
+for retrieving counters or attack traces for example.</p>
+<p>The second one is only useful for issuing commands by hand. It has the benefit
+that the terminal is handled by the readline library which supports line
+editing and history, which is very convenient when issuing repeated commands
+(eg: watch a counter).</p>
+<p>The socket supports two operation modes :</p>
+<div class="manual-item">
+<p>- interactive</p>
+</div>
+<div class="manual-item">
+<p>- non-interactive</p>
+</div>
+<p>The non-interactive mode is the default when socat connects to the socket. In
+this mode, a single line may be sent. It is processed as a whole, responses are
+sent back, and the connection closes after the end of the response. This is the
+mode that scripts and monitoring tools use. It is possible to send multiple
+commands in this mode, they need to be delimited by a semi-colon (';'). For
+example :</p>
+<pre># echo "show info;show stat;show table" | socat /var/run/haproxy stdio</pre>
+<p>If a command needs to use a semi-colon or a backslash (eg: in a value), it
+must be preceded by a backslash ('\').</p>
+<p>The interactive mode displays a prompt ('&gt;') and waits for commands to be
+entered on the line, then processes them, and displays the prompt again to wait
+for a new command. This mode is entered via the "<a class="xr" href="#prompt">prompt</a>" command which must be
+sent on the first line in non-interactive mode. The mode is a flip switch, if
+"<a class="xr" href="#prompt">prompt</a>" is sent in interactive mode, it is disabled and the connection closes
+after processing the last command of the same line.</p>
+<p>For this reason, when debugging by hand, it's quite common to start with the
+"<a class="xr" href="#prompt">prompt</a>" command :</p>
+<pre># socat /var/run/haproxy readline
+prompt
+&gt; show info
+...
+&gt;</pre>
+<p>Since multiple commands may be issued at once, haproxy uses the empty line as a
+delimiter to mark an end of output for each command, and takes care of ensuring
+that no command can emit an empty line on output. A script can thus easily
+parse the output even when multiple commands were pipelined on a single line.</p>
+<p>Some commands may take an optional payload. To add one to a command, the first
+line needs to end with the "&lt;&lt;\n" pattern. The next lines will be treated as
+the payload and can contain as many lines as needed. To validate a command with
+a payload, it needs to end with an empty line.</p>
+<p>Limitations do exist: the length of the whole buffer passed to the CLI must
+not be greater than tune.bfsize and the pattern "&lt;&lt;" must not be glued to the
+last word of the line.</p>
+<p>When entering a paylod while in interactive mode, the prompt will change from
+"&gt; " to "+ ".</p>
+<p>It is important to understand that when multiple haproxy processes are started
+on the same sockets, any process may pick up the request and will output its
+own stats.</p>
+<p>The list of commands currently supported on the stats socket is provided below.
+If an unknown command is sent, haproxy displays the usage message which reminds
+all supported commands. Some commands support a more complex syntax, generally
+it will explain what part of the command is invalid when this happens.</p>
+<p>Some commands require a higher level of privilege to work. If you do not have
+enough privilege, you will get an error "Permission denied". Please check
+the "level" option of the "bind" keyword lines in the configuration manual
+for more information.</p>
+<h3 class="keyword" id="abort-ssl-ca-file">abort ssl ca-file &lt;cafile&gt;</h3>
+<p>Abort and destroy a temporary CA file update transaction.</p>
+<p>See also "<a class="xr" href="#set-ssl-ca-file">set ssl ca-file</a>" and "<a class="xr" href="#commit-ssl-ca-file">commit ssl ca-file</a>".</p>
+<h3 class="keyword" id="abort-ssl-cert">abort ssl cert &lt;filename&gt;</h3>
+<p>Abort and destroy a temporary SSL certificate update transaction.</p>
+<p>See also "<a class="xr" href="#set-ssl-cert">set ssl cert</a>" and "<a class="xr" href="#commit-ssl-cert">commit ssl cert</a>".</p>
+<h3 class="keyword" id="abort-ssl-crl-file">abort ssl crl-file &lt;crlfile&gt;</h3>
+<p>Abort and destroy a temporary CRL file update transaction.</p>
+<p>See also "<a class="xr" href="#set-ssl-crl-file">set ssl crl-file</a>" and "<a class="xr" href="#commit-ssl-crl-file">commit ssl crl-file</a>".</p>
+<h3 class="keyword" id="add-acl">add acl [@&lt;ver&gt;] &lt;acl&gt; &lt;pattern&gt;</h3>
+<p>Add an entry into the acl &lt;acl&gt;. &lt;acl&gt; is the #&lt;id&gt; or the &lt;file&gt; returned by
+"<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". This command does not verify if the entry already exists. Entries
+are added to the current version of the ACL, unless a specific version is
+specified with "@&lt;ver&gt;". This version number must have preliminary been
+allocated by "<a class="xr" href="#prepare-acl">prepare acl</a>", and it will be comprised between the versions
+reported in "curr_ver" and "next_ver" on the output of "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". Entries
+added with a specific version number will not match until a "commit acl"
+operation is performed on them. They may however be consulted using the
+"show acl @&lt;ver&gt;" command, and cleared using a "clear acl @&lt;ver&gt;" command.
+This command cannot be used if the reference &lt;acl&gt; is a file also used with
+a map. In this case, the "<a class="xr" href="#add-map">add map</a>" command must be used instead.</p>
+<h3 class="keyword" id="add-map">add map [@&lt;ver&gt;] &lt;map&gt; &lt;key&gt; &lt;value&gt;
+<br>add map [@&lt;ver&gt;] &lt;map&gt; &lt;payload&gt;</h3>
+<p>Add an entry into the map &lt;map&gt; to associate the value &lt;value&gt; to the key
+&lt;key&gt;. This command does not verify if the entry already exists. It is
+mainly used to fill a map after a "clear" or "prepare" operation. Entries
+are added to the current version of the ACL, unless a specific version is
+specified with "@&lt;ver&gt;". This version number must have preliminary been
+allocated by "<a class="xr" href="#prepare-acl">prepare acl</a>", and it will be comprised between the versions
+reported in "curr_ver" and "next_ver" on the output of "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". Entries
+added with a specific version number will not match until a "commit map"
+operation is performed on them. They may however be consulted using the
+"show map @&lt;ver&gt;" command, and cleared using a "clear acl @&lt;ver&gt;" command.
+If the designated map is also used as an ACL, the ACL will only match the
+&lt;key&gt; part and will ignore the &lt;value&gt; part. Using the payload syntax it is
+possible to add multiple key/value pairs by entering them on separate lines.
+On each new line, the first word is the key and the rest of the line is
+considered to be the value which can even contains spaces.</p>
+<p>Example:</p>
+<pre># socat /tmp/sock1 -
+prompt
+
+&gt; add map #-1 &lt;&lt;
++ key1 value1
++ key2 value2 with spaces
++ key3 value3 also with spaces
++ key4 value4
+
+&gt;</pre>
+<h3 class="keyword" id="add-server">add server &lt;backend&gt;/&lt;server&gt; [args]*</h3>
+<p>Instantiate a new server attached to the backend &lt;backend&gt;.</p>
+<p>The &lt;server&gt; name must not be already used in the backend. A special
+restriction is put on the backend which must used a dynamic load-balancing
+algorithm. A subset of keywords from the server config file statement can be
+used to configure the server behavior. Also note that no settings will be
+reused from an hypothetical 'default-server' statement in the same backend.</p>
+<p>Currently a dynamic server is statically initialized with the "none"
+init-addr method. This means that no resolution will be undertaken if a FQDN
+is specified as an address, even if the server creation will be validated.</p>
+<p>To support the reload operations, it is expected that the server created via
+the CLI is also manually inserted in the relevant haproxy configuration file.
+A dynamic server not present in the configuration won't be restored after a
+reload operation.</p>
+<p>A dynamic server may use the "track" keyword to follow the check status of
+another server from the configuration. However, it is not possible to track
+another dynamic server. This is to ensure that the tracking chain is kept
+consistent even in the case of dynamic servers deletion.</p>
+<p>Use the "check" keyword to enable health-check support. Note that the
+health-check is disabled by default and must be enabled independently from
+the server using the "<a class="xr" href="#enable-health">enable health</a>" command. For agent checks, use the
+"agent-check" keyword and the "<a class="xr" href="#enable-agent">enable agent</a>" command. Note that in this case
+the server may be activated via the agent depending on the status reported,
+without an explicit "<a class="xr" href="#enable-server">enable server</a>" command. This also means that extra care
+is required when removing a dynamic server with agent check. The agent should
+be first deactivated via "<a class="xr" href="#disable-agent">disable agent</a>" to be able to put the server in the
+required maintenance mode before removal.</p>
+<p>It may be possible to reach the fd limit when using a large number of dynamic
+servers. Please refer to the "u-limit" global keyword documentation in this
+case.</p>
+<p>Here is the list of the currently supported keywords :</p>
+<div class="manual-item">
+<p>- agent-addr</p>
+</div>
+<div class="manual-item">
+<p>- agent-check</p>
+</div>
+<div class="manual-item">
+<p>- agent-inter</p>
+</div>
+<div class="manual-item">
+<p>- agent-port</p>
+</div>
+<div class="manual-item">
+<p>- agent-send</p>
+</div>
+<div class="manual-item">
+<p>- allow-0rtt</p>
+</div>
+<div class="manual-item">
+<p>- alpn</p>
+</div>
+<div class="manual-item">
+<p>- addr</p>
+</div>
+<div class="manual-item">
+<p>- backup</p>
+</div>
+<div class="manual-item">
+<p>- ca-file</p>
+</div>
+<div class="manual-item">
+<p>- check</p>
+</div>
+<div class="manual-item">
+<p>- check-alpn</p>
+</div>
+<div class="manual-item">
+<p>- check-proto</p>
+</div>
+<div class="manual-item">
+<p>- check-send-proxy</p>
+</div>
+<div class="manual-item">
+<p>- check-sni</p>
+</div>
+<div class="manual-item">
+<p>- check-ssl</p>
+</div>
+<div class="manual-item">
+<p>- check-via-socks4</p>
+</div>
+<div class="manual-item">
+<p>- ciphers</p>
+</div>
+<div class="manual-item">
+<p>- ciphersuites</p>
+</div>
+<div class="manual-item">
+<p>- crl-file</p>
+</div>
+<div class="manual-item">
+<p>- crt</p>
+</div>
+<div class="manual-item">
+<p>- disabled</p>
+</div>
+<div class="manual-item">
+<p>- downinter</p>
+</div>
+<div class="manual-item">
+<p>- enabled</p>
+</div>
+<div class="manual-item">
+<p>- error-limit</p>
+</div>
+<div class="manual-item">
+<p>- fall</p>
+</div>
+<div class="manual-item">
+<p>- fastinter</p>
+</div>
+<div class="manual-item">
+<p>- force-sslv3/tlsv10/tlsv11/tlsv12/tlsv13</p>
+</div>
+<div class="manual-item">
+<p>- id</p>
+</div>
+<div class="manual-item">
+<p>- inter</p>
+</div>
+<div class="manual-item">
+<p>- maxconn</p>
+</div>
+<div class="manual-item">
+<p>- maxqueue</p>
+</div>
+<div class="manual-item">
+<p>- minconn</p>
+</div>
+<div class="manual-item">
+<p>- no-ssl-reuse</p>
+</div>
+<div class="manual-item">
+<p>- no-sslv3/tlsv10/tlsv11/tlsv12/tlsv13</p>
+</div>
+<div class="manual-item">
+<p>- no-tls-tickets</p>
+</div>
+<div class="manual-item">
+<p>- npn</p>
+</div>
+<div class="manual-item">
+<p>- observe</p>
+</div>
+<div class="manual-item">
+<p>- on-error</p>
+</div>
+<div class="manual-item">
+<p>- on-marked-down</p>
+</div>
+<div class="manual-item">
+<p>- on-marked-up</p>
+</div>
+<div class="manual-item">
+<p>- pool-low-conn</p>
+</div>
+<div class="manual-item">
+<p>- pool-max-conn</p>
+</div>
+<div class="manual-item">
+<p>- pool-purge-delay</p>
+</div>
+<div class="manual-item">
+<p>- port</p>
+</div>
+<div class="manual-item">
+<p>- proto</p>
+</div>
+<div class="manual-item">
+<p>- proxy-v2-options</p>
+</div>
+<div class="manual-item">
+<p>- rise</p>
+</div>
+<div class="manual-item">
+<p>- send-proxy</p>
+</div>
+<div class="manual-item">
+<p>- send-proxy-v2</p>
+</div>
+<div class="manual-item">
+<p>- send-proxy-v2-ssl</p>
+</div>
+<div class="manual-item">
+<p>- send-proxy-v2-ssl-cn</p>
+</div>
+<div class="manual-item">
+<p>- slowstart</p>
+</div>
+<div class="manual-item">
+<p>- sni</p>
+</div>
+<div class="manual-item">
+<p>- source</p>
+</div>
+<div class="manual-item">
+<p>- ssl</p>
+</div>
+<div class="manual-item">
+<p>- ssl-max-ver</p>
+</div>
+<div class="manual-item">
+<p>- ssl-min-ver</p>
+</div>
+<div class="manual-item">
+<p>- tfo</p>
+</div>
+<div class="manual-item">
+<p>- tls-tickets</p>
+</div>
+<div class="manual-item">
+<p>- track</p>
+</div>
+<div class="manual-item">
+<p>- usesrc</p>
+</div>
+<div class="manual-item">
+<p>- verify</p>
+</div>
+<div class="manual-item">
+<p>- verifyhost</p>
+</div>
+<div class="manual-item">
+<p>- weight</p>
+</div>
+<div class="manual-item">
+<p>- ws</p>
+</div>
+<p>Their syntax is similar to the server line from the configuration file,
+please refer to their individual documentation for details.</p>
+<h3 class="keyword" id="add-ssl-crt-list">add ssl crt-list &lt;crtlist&gt; &lt;certificate&gt;
+<br>add ssl crt-list &lt;crtlist&gt; &lt;payload&gt;</h3>
+<p>Add an certificate in a crt-list. It can also be used for directories since
+directories are now loaded the same way as the crt-lists. This command allow
+you to use a certificate name in parameter, to use SSL options or filters a
+crt-list line must sent as a payload instead. Only one crt-list line is
+supported in the payload. This command will load the certificate for every
+bind lines using the crt-list. To push a new certificate to HAProxy the
+commands "<a class="xr" href="#new-ssl-cert">new ssl cert</a>" and "<a class="xr" href="#set-ssl-cert">set ssl cert</a>" must be used.</p>
+<p>Example:</p>
+<pre>$ echo "new ssl cert foobar.pem" | socat /tmp/sock1 -
+$ echo -e "set ssl cert foobar.pem &lt;&lt;\n$(cat foobar.pem)\n" | socat
+/tmp/sock1 -
+$ echo "commit ssl cert foobar.pem" | socat /tmp/sock1 -
+$ echo "add ssl crt-list certlist1 foobar.pem" | socat /tmp/sock1 -
+
+$ echo -e 'add ssl crt-list certlist1 &lt;&lt;\nfoobar.pem [allow-0rtt] foo.bar.com
+!test1.com\n' | socat /tmp/sock1 -</pre>
+<h3 class="keyword" id="clear-counters">clear counters</h3>
+<p>Clear the max values of the statistics counters in each proxy (frontend &amp;
+backend) and in each server. The accumulated counters are not affected. The
+internal activity counters reported by "<a class="xr" href="haproxy-management-9.3-show.html#show-activity">show activity</a>" are also reset. This
+can be used to get clean counters after an incident, without having to
+restart nor to clear traffic counters. This command is restricted and can
+only be issued on sockets configured for levels "<a class="xr" href="haproxy-management-9.3-show.html#operator">operator</a>" or "admin".</p>
+<h3 class="keyword" id="clear-counters-all">clear counters all</h3>
+<p>Clear all statistics counters in each proxy (frontend &amp; backend) and in each
+server. This has the same effect as restarting. This command is restricted
+and can only be issued on sockets configured for level "admin".</p>
+<h3 class="keyword" id="clear-acl">clear acl [@&lt;ver&gt;] &lt;acl&gt;</h3>
+<p>Remove all entries from the acl &lt;acl&gt;. &lt;acl&gt; is the #&lt;id&gt; or the &lt;file&gt;
+returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". Note that if the reference &lt;acl&gt; is a file and is
+shared with a map, this map will be also cleared. By default only the current
+version of the ACL is cleared (the one being matched against). However it is
+possible to specify another version using '@' followed by this version.</p>
+<h3 class="keyword" id="clear-map">clear map [@&lt;ver&gt;] &lt;map&gt;</h3>
+<p>Remove all entries from the map &lt;map&gt;. &lt;map&gt; is the #&lt;id&gt; or the &lt;file&gt;
+returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". Note that if the reference &lt;map&gt; is a file and is
+shared with a acl, this acl will be also cleared. By default only the current
+version of the map is cleared (the one being matched against). However it is
+possible to specify another version using '@' followed by this version.</p>
+<h3 class="keyword" id="clear-table">clear table &lt;table&gt; [ data.&lt;type&gt; &lt;operator&gt; &lt;value&gt; ] | [ key &lt;key&gt; ]</h3>
+<p>Remove entries from the stick-table &lt;table&gt;.</p>
+<p>This is typically used to unblock some users complaining they have been
+abusively denied access to a service, but this can also be used to clear some
+stickiness entries matching a server that is going to be replaced (see "show
+table" below for details).  Note that sometimes, removal of an entry will be
+refused because it is currently tracked by a session. Retrying a few seconds
+later after the session ends is usual enough.</p>
+<p>In the case where no options arguments are given all entries will be removed.</p>
+<p>When the "data." form is used entries matching a filter applied using the
+stored data (see "stick-table" in section 4.2) are removed.  A stored data
+type must be specified in &lt;type&gt;, and this data type must be stored in the
+table otherwise an error is reported. The data is compared according to
+&lt;operator&gt; with the 64-bit integer &lt;value&gt;.  Operators are the same as with
+the ACLs :</p>
+<div class="manual-item">
+<p>- eq : match entries whose data is equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- ne : match entries whose data is not equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- le : match entries whose data is less than or equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- ge : match entries whose data is greater than or equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- lt : match entries whose data is less than this value</p>
+</div>
+<div class="manual-item">
+<p>- gt : match entries whose data is greater than this value</p>
+</div>
+<p>When the key form is used the entry &lt;key&gt; is removed.  The key must be of the
+same type as the table, which currently is limited to IPv4, IPv6, integer and
+string.</p>
+<p>Example :</p>
+<pre>    $ echo "show table http_proxy" | socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:2
+&gt;&gt;&gt; 0x80e6a4c: key=127.0.0.1 use=0 exp=3594729 gpc0=0 conn_rate(30000)=1 \
+      bytes_out_rate(60000)=187
+&gt;&gt;&gt; 0x80e6a80: key=127.0.0.2 use=0 exp=3594740 gpc0=1 conn_rate(30000)=10 \
+      bytes_out_rate(60000)=191</pre>
+<pre>$ echo "clear table http_proxy key 127.0.0.1" | socat stdio /tmp/sock1</pre>
+<pre>    $ echo "show table http_proxy" | socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:1
+&gt;&gt;&gt; 0x80e6a80: key=127.0.0.2 use=0 exp=3594740 gpc0=1 conn_rate(30000)=10 \
+      bytes_out_rate(60000)=191
+    $ echo "clear table http_proxy data.gpc0 eq 1" | socat stdio /tmp/sock1
+    $ echo "show table http_proxy" | socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:1</pre>
+<h3 class="keyword" id="commit-acl">commit acl @&lt;ver&gt; &lt;acl&gt;</h3>
+<p>Commit all changes made to version &lt;ver&gt; of ACL &lt;acl&gt;, and deletes all past
+versions. &lt;acl&gt; is the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". The
+version number must be between "curr_ver"+1 and "next_ver" as reported in
+"<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". The contents to be committed to the ACL can be consulted with
+"show acl @&lt;ver&gt; &lt;acl&gt;" if desired. The specified version number has normally
+been created with the "<a class="xr" href="#prepare-acl">prepare acl</a>" command. The replacement is atomic. It
+consists in atomically updating the current version to the specified version,
+which will instantly cause all entries in other versions to become invisible,
+and all entries in the new version to become visible. It is also possible to
+use this command to perform an atomic removal of all visible entries of an
+ACL by calling "<a class="xr" href="#prepare-acl">prepare acl</a>" first then committing without adding any
+entries. This command cannot be used if the reference &lt;acl&gt; is a file also
+used as a map. In this case, the "commit map" command must be used instead.</p>
+<h3 class="keyword" id="commit-map">commit map @&lt;ver&gt; &lt;map&gt;</h3>
+<p>Commit all changes made to version &lt;ver&gt; of map &lt;map&gt;, and deletes all past
+versions. &lt;map&gt; is the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". The
+version number must be between "curr_ver"+1 and "next_ver" as reported in
+"<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". The contents to be committed to the map can be consulted with
+"show map @&lt;ver&gt; &lt;map&gt;" if desired. The specified version number has normally
+been created with the "<a class="xr" href="#prepare-map">prepare map</a>" command. The replacement is atomic. It
+consists in atomically updating the current version to the specified version,
+which will instantly cause all entries in other versions to become invisible,
+and all entries in the new version to become visible. It is also possible to
+use this command to perform an atomic removal of all visible entries of an
+map by calling "<a class="xr" href="#prepare-map">prepare map</a>" first then committing without adding any
+entries.</p>
+<h3 class="keyword" id="commit-ssl-ca-file">commit ssl ca-file &lt;cafile&gt;</h3>
+<p>Commit a temporary SSL CA file update transaction.</p>
+<p>In the case of an existing CA file (in a "Used" state in "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-ca-file">show ssl ca-file</a>"),
+the new CA file tree entry is inserted in the CA file tree and every instance
+that used the CA file entry is rebuilt, along with the SSL contexts it needs.
+All the contexts previously used by the rebuilt instances are removed.
+Upon success, the previous CA file entry is removed from the tree.
+Upon failure, nothing is removed or deleted, and all the original SSL
+contexts are kept and used.
+Once the temporary transaction is committed, it is destroyed.</p>
+<p>In the case of a new CA file (after a "<a class="xr" href="#new-ssl-ca-file">new ssl ca-file</a>" and in a "Unused"
+state in "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-ca-file">show ssl ca-file</a>"), the CA file will be inserted in the CA file
+tree but it won't be used anywhere in HAProxy. To use it and generate SSL
+contexts that use it, you will need to add it to a crt-list with "add ssl
+crt-list".</p>
+<p>See also "<a class="xr" href="#new-ssl-ca-file">new ssl ca-file</a>", "<a class="xr" href="#set-ssl-ca-file">set ssl ca-file</a>", "<a class="xr" href="#abort-ssl-ca-file">abort ssl ca-file</a>" and
+"<a class="xr" href="#add-ssl-crt-list">add ssl crt-list</a>".</p>
+<h3 class="keyword" id="commit-ssl-cert">commit ssl cert &lt;filename&gt;</h3>
+<p>Commit a temporary SSL certificate update transaction.</p>
+<p>In the case of an existing certificate (in a "Used" state in "show ssl
+cert"), generate every SSL contextes and SNIs it need, insert them, and
+remove the previous ones. Replace in memory the previous SSL certificates
+everywhere the &lt;filename&gt; was used in the configuration. Upon failure it
+doesn't remove or insert anything. Once the temporary transaction is
+committed, it is destroyed.</p>
+<p>In the case of a new certificate (after a "<a class="xr" href="#new-ssl-cert">new ssl cert</a>" and in a "Unused"
+state in "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-cert">show ssl cert</a>"), the certificate will be committed in a certificate
+storage, but it won't be used anywhere in haproxy. To use it and generate
+its SNIs you will need to add it to a crt-list or a directory with "add ssl
+crt-list".</p>
+<p>See also "<a class="xr" href="#new-ssl-cert">new ssl cert</a>", "<a class="xr" href="#set-ssl-cert">set ssl cert</a>", "<a class="xr" href="#abort-ssl-cert">abort ssl cert</a>" and
+"<a class="xr" href="#add-ssl-crt-list">add ssl crt-list</a>".</p>
+<h3 class="keyword" id="commit-ssl-crl-file">commit ssl crl-file &lt;crlfile&gt;</h3>
+<p>Commit a temporary SSL CRL file update transaction.</p>
+<p>In the case of an existing CRL file (in a "Used" state in "show ssl
+crl-file"), the new CRL file entry is inserted in the CA file tree (which
+holds both the CA files and the CRL files) and every instance that used the
+CRL file entry is rebuilt, along with the SSL contexts it needs.
+All the contexts previously used by the rebuilt instances are removed.
+Upon success, the previous CRL file entry is removed from the tree.
+Upon failure, nothing is removed or deleted, and all the original SSL
+contexts are kept and used.
+Once the temporary transaction is committed, it is destroyed.</p>
+<p>In the case of a new CRL file (after a "<a class="xr" href="#new-ssl-crl-file">new ssl crl-file</a>" and in a "Unused"
+state in "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-crl-file">show ssl crl-file</a>"), the CRL file will be inserted in the CRL file
+tree but it won't be used anywhere in HAProxy. To use it and generate SSL
+contexts that use it, you will need to add it to a crt-list with "add ssl
+crt-list".</p>
+<p>See also "<a class="xr" href="#new-ssl-crl-file">new ssl crl-file</a>", "<a class="xr" href="#set-ssl-crl-file">set ssl crl-file</a>", "<a class="xr" href="#abort-ssl-crl-file">abort ssl crl-file</a>" and
+"<a class="xr" href="#add-ssl-crt-list">add ssl crt-list</a>".</p>
+<h3 class="keyword" id="debug-dev">debug dev &lt;command&gt; [args]*</h3>
+<p>Call a developer-specific command. Only supported on a CLI connection running
+in expert mode (see "expert-mode on"). Such commands are extremely dangerous
+and not forgiving, any misuse may result in a crash of the process. They are
+intended for experts only, and must really not be used unless told to do so.
+Some of them are only available when haproxy is built with DEBUG_DEV defined
+because they may have security implications. All of these commands require
+admin privileges, and are purposely not documented to avoid encouraging their
+use by people who are not at ease with the source code.</p>
+<h3 class="keyword" id="del-acl">del acl &lt;acl&gt; [&lt;key&gt;|#&lt;ref&gt;]</h3>
+<p>Delete all the acl entries from the acl &lt;acl&gt; corresponding to the key &lt;key&gt;.
+&lt;acl&gt; is the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". If the &lt;ref&gt; is used,
+this command delete only the listed reference. The reference can be found with
+listing the content of the acl. Note that if the reference &lt;acl&gt; is a file and
+is shared with a map, the entry will be also deleted in the map.</p>
+<h3 class="keyword" id="del-map">del map &lt;map&gt; [&lt;key&gt;|#&lt;ref&gt;]</h3>
+<p>Delete all the map entries from the map &lt;map&gt; corresponding to the key &lt;key&gt;.
+&lt;map&gt; is the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". If the &lt;ref&gt; is used,
+this command delete only the listed reference. The reference can be found with
+listing the content of the map. Note that if the reference &lt;map&gt; is a file and
+is shared with a acl, the entry will be also deleted in the map.</p>
+<h3 class="keyword" id="del-ssl-ca-file">del ssl ca-file &lt;cafile&gt;</h3>
+<p>Delete a CA file tree entry from HAProxy. The CA file must be unused and
+removed from any crt-list. "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-ca-file">show ssl ca-file</a>" displays the status of the CA
+files. The deletion doesn't work with a certificate referenced directly with
+the "ca-file" or "ca-verify-file" directives in the configuration.</p>
+<h3 class="keyword" id="del-ssl-cert">del ssl cert &lt;certfile&gt;</h3>
+<p>Delete a certificate store from HAProxy. The certificate must be unused and
+removed from any crt-list or directory. "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-cert">show ssl cert</a>" displays the status
+of the certificate. The deletion doesn't work with a certificate referenced
+directly with the "crt" directive in the configuration.</p>
+<h3 class="keyword" id="del-ssl-crl-file">del ssl crl-file &lt;crlfile&gt;</h3>
+<p>Delete a CRL file tree entry from HAProxy. The CRL file must be unused and
+removed from any crt-list. "<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-crl-file">show ssl crl-file</a>" displays the status of the CRL
+files. The deletion doesn't work with a certificate referenced directly with
+the "crl-file" directive in the configuration.</p>
+<h3 class="keyword" id="del-ssl-crt-list">del ssl crt-list &lt;filename&gt; &lt;certfile[:line]&gt;</h3>
+<p>Delete an entry in a crt-list. This will delete every SNIs used for this
+entry in the frontends. If a certificate is used several time in a crt-list,
+you will need to provide which line you want to delete. To display the line
+numbers, use "show ssl crt-list -n &lt;crtlist&gt;".</p>
+<h3 class="keyword" id="del-server">del server &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Remove a server attached to the backend &lt;backend&gt;. All servers are eligible,
+except servers which are referenced by other configuration elements. The
+server must be put in maintenance mode prior to its deletion.  The operation
+is cancelled if the serveur still has active or idle connection or its
+connection queue is not empty.</p>
+<h3 class="keyword" id="disable-agent">disable agent &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Mark the auxiliary agent check as temporarily stopped.</p>
+<p>In the case where an agent check is being run as a auxiliary check, due
+to the agent-check parameter of a server directive, new checks are only
+initialized when the agent is in the enabled. Thus, disable agent will
+prevent any new agent checks from begin initiated until the agent
+re-enabled using enable agent.</p>
+<p>When an agent is disabled the processing of an auxiliary agent check that
+was initiated while the agent was set as enabled is as follows: All
+results that would alter the weight, specifically "drain" or a weight
+returned by the agent, are ignored. The processing of agent check is
+otherwise unchanged.</p>
+<p>The motivation for this feature is to allow the weight changing effects
+of the agent checks to be paused to allow the weight of a server to be
+configured using set weight without being overridden by the agent.</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="disable-dynamic-cookie-backend">disable dynamic-cookie backend &lt;backend&gt;</h3>
+<p>Disable the generation of dynamic cookies for the backend &lt;backend&gt;</p>
+<h3 class="keyword" id="disable-frontend">disable frontend &lt;frontend&gt;</h3>
+<p>Mark the frontend as temporarily stopped. This corresponds to the mode which
+is used during a soft restart : the frontend releases the port but can be
+enabled again if needed. This should be used with care as some non-Linux OSes
+are unable to enable it back. This is intended to be used in environments
+where stopping a proxy is not even imaginable but a misconfigured proxy must
+be fixed. That way it's possible to release the port and bind it into another
+process to restore operations. The frontend will appear with status "STOP"
+on the stats page.</p>
+<p>The frontend may be specified either by its name or by its numeric ID,
+prefixed with a sharp ('#').</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="disable-health">disable health &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Mark the primary health check as temporarily stopped. This will disable
+sending of health checks, and the last health check result will be ignored.
+The server will be in unchecked state and considered UP unless an auxiliary
+agent check forces it down.</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="disable-server">disable server &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Mark the server DOWN for maintenance. In this mode, no more checks will be
+performed on the server until it leaves maintenance.
+If the server is tracked by other servers, those servers will be set to DOWN
+during the maintenance.</p>
+<p>In the statistics page, a server DOWN for maintenance will appear with a
+"MAINT" status, its tracking servers with the "MAINT(via)" one.</p>
+<p>Both the backend and the server may be specified either by their name or by
+their numeric ID, prefixed with a sharp ('#').</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="enable-agent">enable agent &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Resume auxiliary agent check that was temporarily stopped.</p>
+<p>See "<a class="xr" href="#disable-agent">disable agent</a>" for details of the effect of temporarily starting
+and stopping an auxiliary agent.</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="enable-dynamic-cookie-backend">enable dynamic-cookie backend &lt;backend&gt;</h3>
+<p>Enable the generation of dynamic cookies for the backend &lt;backend&gt;.
+A secret key must also be provided.</p>
+<h3 class="keyword" id="enable-frontend">enable frontend &lt;frontend&gt;</h3>
+<p>Resume a frontend which was temporarily stopped. It is possible that some of
+the listening ports won't be able to bind anymore (eg: if another process
+took them since the 'disable frontend' operation). If this happens, an error
+is displayed. Some operating systems might not be able to resume a frontend
+which was disabled.</p>
+<p>The frontend may be specified either by its name or by its numeric ID,
+prefixed with a sharp ('#').</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="enable-health">enable health &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Resume a primary health check that was temporarily stopped. This will enable
+sending of health checks again. Please see "<a class="xr" href="#disable-health">disable health</a>" for details.</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="enable-server">enable server &lt;backend&gt;/&lt;server&gt;</h3>
+<p>If the server was previously marked as DOWN for maintenance, this marks the
+server UP and checks are re-enabled.</p>
+<p>Both the backend and the server may be specified either by their name or by
+their numeric ID, prefixed with a sharp ('#').</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="experimental-mode">experimental-mode [on|off]</h3>
+<p>Without options, this indicates whether the experimental mode is enabled or
+disabled on the current connection. When passed "on", it turns the
+experimental mode on for the current CLI connection only. With "off" it turns
+it off.</p>
+<p>The experimental mode is used to access to extra features still in
+development. These features are currently not stable and should be used with
+care. They may be subject to breaking changes across versions.</p>
+<p>When used from the master CLI, this command shouldn't be prefixed, as it will
+set the mode for any worker when connecting to its CLI.</p>
+<p>Example:</p>
+<pre>echo "@1; experimental-mode on; &lt;experimental_cmd&gt;..." | socat /var/run/haproxy.master -
+echo "experimental-mode on; @1 &lt;experimental_cmd&gt;..." | socat /var/run/haproxy.master -</pre>
+<h3 class="keyword" id="expert-mode">expert-mode [on|off]</h3>
+<p>This command is similar to experimental-mode but is used to toggle the
+expert mode.</p>
+<p>The expert mode enables displaying of expert commands that can be extremely
+dangerous for the process and which may occasionally help developers collect
+important information about complex bugs. Any misuse of these features will
+likely lead to a process crash. Do not use this option without being invited
+to do so. Note that this command is purposely not listed in the help message.
+This command is only accessible in admin level. Changing to another level
+automatically resets the expert mode.</p>
+<p>When used from the master CLI, this command shouldn't be prefixed, as it will
+set the mode for any worker when connecting to its CLI.</p>
+<p>Example:</p>
+<pre>echo "@1; expert-mode on; debug dev exit 1" | socat /var/run/haproxy.master -
+echo "expert-mode on; @1 debug dev exit 1" | socat /var/run/haproxy.master -</pre>
+<h3 class="keyword" id="get-map">get map &lt;map&gt; &lt;value&gt;
+<br>get acl &lt;acl&gt; &lt;value&gt;</h3>
+<p>Lookup the value &lt;value&gt; in the map &lt;map&gt; or in the ACL &lt;acl&gt;. &lt;map&gt; or &lt;acl&gt;
+are the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>" or "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". This command
+returns all the matching patterns associated with this map. This is useful for
+debugging maps and ACLs. The output format is composed by one line par
+matching type. Each line is composed by space-delimited series of words.</p>
+<p>The first two words are:</p>
+<dl>
+<dt id="match"><code>&lt;match method&gt;:</code></dt>
+<dd>
+<p>The match method applied. It can be "found", "bool",
+"int", "ip", "bin", "len", "str", "beg", "sub", "dir",
+"dom", "end" or "reg".</p>
+</dd>
+</dl>
+<pre>&lt;match result&gt;:   The result. Can be "match" or "no-match".</pre>
+<p>The following words are returned only if the pattern matches an entry.</p>
+<pre>&lt;index type&gt;:     "tree" or "list". The internal lookup algorithm.</pre>
+<dl>
+<dt id="case"><code>&lt;case&gt;:</code></dt>
+<dd>
+<p>"case-insensitive" or "case-sensitive". The
+interpretation of the case.</p>
+</dd>
+</dl>
+<dl>
+<dt id="entry"><code>&lt;entry matched&gt;:</code></dt>
+<dd>
+<p>match="&lt;entry&gt;". Return the matched pattern. It is
+useful with regular expressions.</p>
+</dd>
+</dl>
+<p>The two last word are used to show the returned value and its type. With the
+"acl" case, the pattern doesn't exist.</p>
+<pre>return=nothing:        No return because there are no "map".
+return="&lt;value&gt;":      The value returned in the string format.
+return=cannot-display: The value cannot be converted as string.
+
+type="&lt;type&gt;":         The type of the returned sample.</pre>
+<h3 class="keyword" id="get-var">get var &lt;name&gt;</h3>
+<p>Show the existence, type and contents of the process-wide variable 'name'.
+Only process-wide variables are readable, so the name must begin with
+'proc.' otherwise no variable will be found. This command requires levels
+"<a class="xr" href="haproxy-management-9.3-show.html#operator">operator</a>" or "admin".</p>
+<h3 class="keyword" id="get-weight">get weight &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Report the current weight and the initial weight of server &lt;server&gt; in
+backend &lt;backend&gt; or an error if either doesn't exist. The initial weight is
+the one that appears in the configuration file. Both are normally equal
+unless the current weight has been changed. Both the backend and the server
+may be specified either by their name or by their numeric ID, prefixed with a
+sharp ('#').</p>
+<h3 class="keyword" id="help">help [&lt;command&gt;]</h3>
+<p>Print the list of known keywords and their basic usage, or commands matching
+the requested one. The same help screen is also displayed for unknown
+commands.</p>
+<h3 class="keyword" id="httpclient">httpclient &lt;method&gt; &lt;URI&gt;</h3>
+<p>Launch an HTTP client request and print the response on the CLI. Only
+supported on a CLI connection running in expert mode (see "expert-mode on").
+It's only meant for debugging. The httpclient is able to resolve a server
+name in the URL using the "default" resolvers section, which is populated
+with the DNS servers of your /etc/resolv.conf by default. However it won't be
+able to resolve an host from /etc/hosts if you don't use a local dns daemon
+which can resolve those.</p>
+<h3 class="keyword" id="new-ssl-ca-file">new ssl ca-file &lt;cafile&gt;</h3>
+<p>Create a new empty CA file tree entry to be filled with a set of CA
+certificates and added to a crt-list. This command should be used in
+combination with "<a class="xr" href="#set-ssl-ca-file">set ssl ca-file</a>" and "<a class="xr" href="#add-ssl-crt-list">add ssl crt-list</a>".</p>
+<h3 class="keyword" id="new-ssl-cert">new ssl cert &lt;filename&gt;</h3>
+<p>Create a new empty SSL certificate store to be filled with a certificate and
+added to a directory or a crt-list. This command should be used in
+combination with "<a class="xr" href="#set-ssl-cert">set ssl cert</a>" and "<a class="xr" href="#add-ssl-crt-list">add ssl crt-list</a>".</p>
+<h3 class="keyword" id="new-ssl-crl-file">new ssl crl-file &lt;crlfile&gt;</h3>
+<p>Create a new empty CRL file tree entry to be filled with a set of CRLs
+and added to a crt-list. This command should be used in combination with "set
+ssl crl-file" and "<a class="xr" href="#add-ssl-crt-list">add ssl crt-list</a>".</p>
+<h3 class="keyword" id="prepare-acl">prepare acl &lt;acl&gt;</h3>
+<p>Allocate a new version number in ACL &lt;acl&gt; for atomic replacement. &lt;acl&gt; is
+the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". The new version number is
+shown in response after "New version created:". This number will then be
+usable to prepare additions of new entries into the ACL which will then
+atomically replace the current ones once committed. It is reported as
+"next_ver" in "<a class="xr" href="haproxy-management-9.3-show.html#show-acl">show acl</a>". There is no impact of allocating new versions, as
+unused versions will automatically be removed once a more recent version is
+committed. Version numbers are unsigned 32-bit values which wrap at the end,
+so care must be taken when comparing them in an external program. This
+command cannot be used if the reference &lt;acl&gt; is a file also used as a map.
+In this case, the "<a class="xr" href="#prepare-map">prepare map</a>" command must be used instead.</p>
+<h3 class="keyword" id="prepare-map">prepare map &lt;map&gt;</h3>
+<p>Allocate a new version number in map &lt;map&gt; for atomic replacement. &lt;map&gt; is
+the #&lt;id&gt; or the &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". The new version number is
+shown in response after "New version created:". This number will then be
+usable to prepare additions of new entries into the map which will then
+atomically replace the current ones once committed. It is reported as
+"next_ver" in "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". There is no impact of allocating new versions, as
+unused versions will automatically be removed once a more recent version is
+committed. Version numbers are unsigned 32-bit values which wrap at the end,
+so care must be taken when comparing them in an external program.</p>
+<h3 class="keyword" id="prompt">prompt</h3>
+<p>Toggle the prompt at the beginning of the line and enter or leave interactive
+mode. In interactive mode, the connection is not closed after a command
+completes. Instead, the prompt will appear again, indicating the user that
+the interpreter is waiting for a new command. The prompt consists in a right
+angle bracket followed by a space "&gt; ". This mode is particularly convenient
+when one wants to periodically check information such as stats or errors.
+It is also a good idea to enter interactive mode before issuing a "<a class="xr" href="#help">help</a>"
+command.</p>
+<h3 class="keyword" id="quit">quit</h3>
+<p>Close the connection when in interactive mode.</p>
+<h3 class="keyword" id="set-dynamic-cookie-key-backend">set dynamic-cookie-key backend &lt;backend&gt; &lt;value&gt;</h3>
+<p>Modify the secret key used to generate the dynamic persistent cookies.
+This will break the existing sessions.</p>
+<h3 class="keyword" id="set-map">set map &lt;map&gt; [&lt;key&gt;|#&lt;ref&gt;] &lt;value&gt;</h3>
+<p>Modify the value corresponding to each key &lt;key&gt; in a map &lt;map&gt;. &lt;map&gt; is the
+#&lt;id&gt; or &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-map">show map</a>". If the &lt;ref&gt; is used in place of
+&lt;key&gt;, only the entry pointed by &lt;ref&gt; is changed. The new value is &lt;value&gt;.</p>
+<h3 class="keyword" id="set-maxconn-frontend">set maxconn frontend &lt;frontend&gt; &lt;value&gt;</h3>
+<p>Dynamically change the specified frontend's maxconn setting. Any positive
+value is allowed including zero, but setting values larger than the global
+maxconn does not make much sense. If the limit is increased and connections
+were pending, they will immediately be accepted. If it is lowered to a value
+below the current number of connections, new connections acceptation will be
+delayed until the threshold is reached. The frontend might be specified by
+either its name or its numeric ID prefixed with a sharp ('#').</p>
+<h3 class="keyword" id="set-maxconn-server">set maxconn server &lt;backend/server&gt; &lt;value&gt;</h3>
+<p>Dynamically change the specified server's maxconn setting. Any positive
+value is allowed including zero, but setting values larger than the global
+maxconn does not make much sense.</p>
+<h3 class="keyword" id="set-maxconn-global">set maxconn global &lt;maxconn&gt;</h3>
+<p>Dynamically change the global maxconn setting within the range defined by the
+initial global maxconn setting. If it is increased and connections were
+pending, they will immediately be accepted. If it is lowered to a value below
+the current number of connections, new connections acceptation will be
+delayed until the threshold is reached. A value of zero restores the initial
+setting.</p>
+<h3 class="keyword" id="set-profiling">set profiling { tasks | memory } { auto | on | off }</h3>
+<p>Enables or disables CPU or memory profiling for the indicated subsystem. This
+is equivalent to setting or clearing the "profiling" settings in the "global"
+section of the configuration file. Please also see "<a class="xr" href="haproxy-management-9.3-show.html#show-profiling">show profiling</a>". Note
+that manually setting the tasks profiling to "on" automatically resets the
+scheduler statistics, thus allows to check activity over a given interval.
+The memory profiling is limited to certain operating systems (known to work
+on the linux-glibc target), and requires USE_MEMORY_PROFILING to be set at
+compile time.</p>
+<h3 class="keyword" id="set-rate-limit-connections-global">set rate-limit connections global &lt;value&gt;</h3>
+<p>Change the process-wide connection rate limit, which is set by the global
+'maxconnrate' setting. A value of zero disables the limitation. This limit
+applies to all frontends and the change has an immediate effect. The value
+is passed in number of connections per second.</p>
+<h3 class="keyword" id="set-rate-limit-http-compression-global">set rate-limit http-compression global &lt;value&gt;</h3>
+<p>Change the maximum input compression rate, which is set by the global
+'maxcomprate' setting. A value of zero disables the limitation. The value is
+passed in number of kilobytes per second. The value is available in the "show
+info" on the line "CompressBpsRateLim" in bytes.</p>
+<h3 class="keyword" id="set-rate-limit-sessions-global">set rate-limit sessions global &lt;value&gt;</h3>
+<p>Change the process-wide session rate limit, which is set by the global
+'maxsessrate' setting. A value of zero disables the limitation. This limit
+applies to all frontends and the change has an immediate effect. The value
+is passed in number of sessions per second.</p>
+<h3 class="keyword" id="set-rate-limit-ssl-sessions-global">set rate-limit ssl-sessions global &lt;value&gt;</h3>
+<p>Change the process-wide SSL session rate limit, which is set by the global
+'maxsslrate' setting. A value of zero disables the limitation. This limit
+applies to all frontends and the change has an immediate effect. The value
+is passed in number of sessions per second sent to the SSL stack. It applies
+before the handshake in order to protect the stack against handshake abuses.</p>
+<h3 class="keyword" id="set-server">set server &lt;backend&gt;/&lt;server&gt; addr &lt;ip4 or ip6 address&gt; [port &lt;port&gt;]</h3>
+<p>Replace the current IP address of a server by the one provided.
+Optionally, the port can be changed using the 'port' parameter.
+Note that changing the port also support switching from/to port mapping
+(notation with +X or -Y), only if a port is configured for the health check.</p>
+<h3 class="keyword" id="set-server-2">set server &lt;backend&gt;/&lt;server&gt; agent [ up | down ]</h3>
+<p>Force a server's agent to a new state. This can be useful to immediately
+switch a server's state regardless of some slow agent checks for example.
+Note that the change is propagated to tracking servers if any.</p>
+<h3 class="keyword" id="set-server-3">set server &lt;backend&gt;/&lt;server&gt; agent-addr &lt;addr&gt; [port &lt;port&gt;]</h3>
+<p>Change addr for servers agent checks. Allows to migrate agent-checks to
+another address at runtime. You can specify both IP and hostname, it will be
+resolved.
+Optionally, change the port agent.</p>
+<h3 class="keyword" id="set-server-4">set server &lt;backend&gt;/&lt;server&gt; agent-port &lt;port&gt;</h3>
+<pre>Change the port used for agent checks.</pre>
+<h3 class="keyword" id="set-server-5">set server &lt;backend&gt;/&lt;server&gt; agent-send &lt;value&gt;</h3>
+<p>Change agent string sent to agent check target. Allows to update string while
+changing server address to keep those two matching.</p>
+<h3 class="keyword" id="set-server-6">set server &lt;backend&gt;/&lt;server&gt; health [ up | stopping | down ]</h3>
+<p>Force a server's health to a new state. This can be useful to immediately
+switch a server's state regardless of some slow health checks for example.
+Note that the change is propagated to tracking servers if any.</p>
+<h3 class="keyword" id="set-server-7">set server &lt;backend&gt;/&lt;server&gt; check-addr &lt;ip4 | ip6&gt; [port &lt;port&gt;]</h3>
+<p>Change the IP address used for server health checks.
+Optionally, change the port used for server health checks.</p>
+<h3 class="keyword" id="set-server-8">set server &lt;backend&gt;/&lt;server&gt; check-port &lt;port&gt;</h3>
+<pre>Change the port used for health checking to &lt;port&gt;</pre>
+<h3 class="keyword" id="set-server-9">set server &lt;backend&gt;/&lt;server&gt; state [ ready | drain | maint ]</h3>
+<p>Force a server's administrative state to a new state. This can be useful to
+disable load balancing and/or any traffic to a server. Setting the state to
+"ready" puts the server in normal mode, and the command is the equivalent of
+the "<a class="xr" href="#enable-server">enable server</a>" command. Setting the state to "maint" disables any traffic
+to the server as well as any health checks. This is the equivalent of the
+"<a class="xr" href="#disable-server">disable server</a>" command. Setting the mode to "drain" only removes the server
+from load balancing but still allows it to be checked and to accept new
+persistent connections. Changes are propagated to tracking servers if any.</p>
+<h3 class="keyword" id="set-server-10">set server &lt;backend&gt;/&lt;server&gt; weight &lt;weight&gt;[%]</h3>
+<p>Change a server's weight to the value passed in argument. This is the exact
+equivalent of the "<a class="xr" href="#set-weight">set weight</a>" command below.</p>
+<h3 class="keyword" id="set-server-11">set server &lt;backend&gt;/&lt;server&gt; fqdn &lt;FQDN&gt;</h3>
+<p>Change a server's FQDN to the value passed in argument. This requires the
+internal run-time DNS resolver to be configured and enabled for this server.</p>
+<h3 class="keyword" id="set-server-12">set server &lt;backend&gt;/&lt;server&gt; ssl [ on | off ]  (deprecated)</h3>
+<p>This option configures SSL ciphering on outgoing connections to the server.
+When switch off, all traffic becomes plain text; health check path is not
+changed.</p>
+<p>This command is deprecated, create a new server dynamically with or without
+SSL instead, using the "<a class="xr" href="#add-server">add server</a>" command.</p>
+<h3 class="keyword" id="set-severity-output">set severity-output [ none | number | string ]</h3>
+<p>Change the severity output format of the stats socket connected to for the
+duration of the current session.</p>
+<h3 class="keyword" id="set-ssl-ca-file">set ssl ca-file &lt;cafile&gt; &lt;payload&gt;</h3>
+<p>This command is part of a transaction system, the "<a class="xr" href="#commit-ssl-ca-file">commit ssl ca-file</a>" and
+"<a class="xr" href="#abort-ssl-ca-file">abort ssl ca-file</a>" commands could be required.
+If there is no on-going transaction, it will create a CA file tree entry into
+which the certificates contained in the payload will be stored. The CA file
+entry will not be stored in the CA file tree and will only be kept in a
+temporary transaction. If a transaction with the same filename already exists,
+the previous CA file entry will be deleted and replaced by the new one.
+Once the modifications are done, you have to commit the transaction through
+a "<a class="xr" href="#commit-ssl-ca-file">commit ssl ca-file</a>" call.</p>
+<p>Example:</p>
+<pre>echo -e "set ssl ca-file cafile.pem &lt;&lt;\n$(cat rootCA.crt)\n" | \
+socat /var/run/haproxy.stat -
+echo "commit ssl ca-file cafile.pem" | socat /var/run/haproxy.stat -</pre>
+<h3 class="keyword" id="set-ssl-cert">set ssl cert &lt;filename&gt; &lt;payload&gt;</h3>
+<p>This command is part of a transaction system, the "<a class="xr" href="#commit-ssl-cert">commit ssl cert</a>" and
+"<a class="xr" href="#abort-ssl-cert">abort ssl cert</a>" commands could be required.
+This whole transaction system works on any certificate displayed by the
+"<a class="xr" href="haproxy-management-9.3-show.html#show-ssl-cert">show ssl cert</a>" command, so on any frontend or backend certificate.
+If there is no on-going transaction, it will duplicate the certificate
+&lt;filename&gt; in memory to a temporary transaction, then update this
+transaction with the PEM file in the payload. If a transaction exists with
+the same filename, it will update this transaction. It's also possible to
+update the files linked to a certificate (.issuer, .sctl, .oscp etc.)
+Once the modification are done, you have to "<a class="xr" href="#commit-ssl-cert">commit ssl cert</a>" the
+transaction.</p>
+<p>Injection of files over the CLI must be done with caution since an empty line
+is used to notify the end of the payload. It is recommended to inject a PEM
+file which has been sanitized. A simple method would be to remove every empty
+line and only leave what are in the PEM sections. It could be achieved with a
+sed command.</p>
+<p>Example:</p>
+<pre># With some simple sanitizing
+ echo -e "set ssl cert localhost.pem &lt;&lt;\n$(sed -n '/^$/d;/-BEGIN/,/-END/p' 127.0.0.1.pem)\n" | \
+ socat /var/run/haproxy.stat -</pre>
+<pre># Complete example with commit
+echo -e "set ssl cert localhost.pem &lt;&lt;\n$(cat 127.0.0.1.pem)\n" | \
+socat /var/run/haproxy.stat -
+echo -e \
+"set ssl cert localhost.pem.issuer &lt;&lt;\n $(cat 127.0.0.1.pem.issuer)\n" | \
+socat /var/run/haproxy.stat -
+echo -e \
+"set ssl cert localhost.pem.ocsp &lt;&lt;\n$(base64 -w 1000 127.0.0.1.pem.ocsp)\n" | \
+socat /var/run/haproxy.stat -
+echo "commit ssl cert localhost.pem" | socat /var/run/haproxy.stat -</pre>
+<h3 class="keyword" id="set-ssl-crl-file">set ssl crl-file &lt;crlfile&gt; &lt;payload&gt;</h3>
+<p>This command is part of a transaction system, the "<a class="xr" href="#commit-ssl-crl-file">commit ssl crl-file</a>" and
+"<a class="xr" href="#abort-ssl-crl-file">abort ssl crl-file</a>" commands could be required.
+If there is no on-going transaction, it will create a CRL file tree entry into
+which the Revocation Lists contained in the payload will be stored. The CRL
+file entry will not be stored in the CRL file tree and will only be kept in a
+temporary transaction. If a transaction with the same filename already exists,
+the previous CRL file entry will be deleted and replaced by the new one.
+Once the modifications are done, you have to commit the transaction through
+a "<a class="xr" href="#commit-ssl-crl-file">commit ssl crl-file</a>" call.</p>
+<p>Example:</p>
+<pre>echo -e "set ssl crl-file crlfile.pem &lt;&lt;\n$(cat rootCRL.pem)\n" | \
+socat /var/run/haproxy.stat -
+echo "commit ssl crl-file crlfile.pem" | socat /var/run/haproxy.stat -</pre>
+<h3 class="keyword" id="set-ssl-ocsp-response">set ssl ocsp-response &lt;response | payload&gt;</h3>
+<p>This command is used to update an OCSP Response for a certificate (see "crt"
+on "bind" lines). Same controls are performed as during the initial loading of
+the response. The &lt;response&gt; must be passed as a base64 encoded string of the
+DER encoded response from the OCSP server. This command is not supported with
+BoringSSL.</p>
+<p>Example:</p>
+<pre>openssl ocsp -issuer issuer.pem -cert server.pem \
+             -host ocsp.issuer.com:80 -respout resp.der
+echo "set ssl ocsp-response $(base64 -w 10000 resp.der)" | \
+             socat stdio /var/run/haproxy.stat
+
+using the payload syntax:
+echo -e "set ssl ocsp-response &lt;&lt;\n$(base64 resp.der)\n" | \
+             socat stdio /var/run/haproxy.stat</pre>
+<h3 class="keyword" id="set-ssl-tls-key">set ssl tls-key &lt;id&gt; &lt;tlskey&gt;</h3>
+<p>Set the next TLS key for the &lt;id&gt; listener to &lt;tlskey&gt;. This key becomes the
+ultimate key, while the penultimate one is used for encryption (others just
+decrypt). The oldest TLS key present is overwritten. &lt;id&gt; is either a numeric
+#&lt;id&gt; or &lt;file&gt; returned by "<a class="xr" href="haproxy-management-9.3-show.html#show-tls-keys">show tls-keys</a>". &lt;tlskey&gt; is a base64 encoded 48
+or 80 bits TLS ticket key (ex. openssl rand 80 | openssl base64 -A).</p>
+<h3 class="keyword" id="set-table">set table &lt;table&gt; key &lt;key&gt; [data.&lt;data_type&gt; &lt;value&gt;]*</h3>
+<p>Create or update a stick-table entry in the table. If the key is not present,
+an entry is inserted. See stick-table in section 4.2 to find all possible
+values for &lt;data_type&gt;. The most likely use consists in dynamically entering
+entries for source IP addresses, with a flag in gpc0 to dynamically block an
+IP address or affect its quality of service. It is possible to pass multiple
+data_types in a single call.</p>
+<h3 class="keyword" id="set-timeout-cli">set timeout cli &lt;delay&gt;</h3>
+<p>Change the CLI interface timeout for current connection. This can be useful
+during long debugging sessions where the user needs to constantly inspect
+some indicators without being disconnected. The delay is passed in seconds.</p>
+<h3 class="keyword" id="set-var">set var &lt;name&gt; &lt;expression&gt;
+<br>set var &lt;name&gt; expr &lt;expression&gt;
+<br>set var &lt;name&gt; fmt &lt;format&gt;</h3>
+<p>Allows to set or overwrite the process-wide variable 'name' with the result
+of expression &lt;expression&gt; or format string &lt;format&gt;. Only process-wide
+variables may be used, so the name must begin with 'proc.' otherwise no
+variable will be set. The &lt;expression&gt; and &lt;format&gt; may only involve
+"internal" sample fetch keywords and converters even though the most likely
+useful ones will be str('something'), int(), simple strings or references to
+other variables. Note that the command line parser doesn't know about quotes,
+so any space in the expression must be preceded by a backslash. This command
+requires levels "<a class="xr" href="haproxy-management-9.3-show.html#operator">operator</a>" or "admin". This command is only supported on a
+CLI connection running in experimental mode (see "experimental-mode on").</p>
+<h3 class="keyword" id="set-weight">set weight &lt;backend&gt;/&lt;server&gt; &lt;weight&gt;[%]</h3>
+<p>Change a server's weight to the value passed in argument. If the value ends
+with the '%' sign, then the new weight will be relative to the initially
+configured weight.  Absolute weights are permitted between 0 and 256.
+Relative weights must be positive with the resulting absolute weight is
+capped at 256.  Servers which are part of a farm running a static
+load-balancing algorithm have stricter limitations because the weight
+cannot change once set. Thus for these servers, the only accepted values
+are 0 and 100% (or 0 and the initial weight). Changes take effect
+immediately, though certain LB algorithms require a certain amount of
+requests to consider changes. A typical usage of this command is to
+disable a server during an update by setting its weight to zero, then to
+enable it again after the update by setting it back to 100%. This command
+is restricted and can only be issued on sockets configured for level
+"admin". Both the backend and the server may be specified either by their
+name or by their numeric ID, prefixed with a sharp ('#').</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/management.txt">doc/management.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 9.3 as far as "set weight" of the HAProxy Management Guide. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 6 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

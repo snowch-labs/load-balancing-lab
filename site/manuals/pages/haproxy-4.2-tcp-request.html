@@ -1,0 +1,1000 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-tcp-request" lang="en">
+<h3 class="keyword" id="tcp-request-connection">tcp-request connection &lt;action&gt; &lt;options...&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>Perform an action on an incoming connection depending on a layer 4 condition</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="action"><code>&lt;action&gt;</code></dt>
+<dd>
+<p>defines the action to perform if the condition applies. See
+below.</p>
+</dd>
+</dl>
+<pre>&lt;condition&gt; is a standard layer4-only ACL-based condition (see section 7).</pre>
+<p>Immediately after acceptance of a new incoming connection, it is possible to
+evaluate some conditions to decide whether this connection must be accepted
+or dropped or have its counters tracked. Those conditions cannot make use of
+any data contents because the connection has not been read from yet, and the
+buffers are not yet allocated. This is used to selectively and very quickly
+accept or drop connections from various sources with a very low overhead. If
+some contents need to be inspected in order to take the decision, the
+"<a class="xr" href="#tcp-request-content">tcp-request content</a>" statements must be used instead.</p>
+<p>The "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>" rules are evaluated in their exact declaration
+order. If no rule matches or if there is no rule, the default action is to
+accept the incoming connection. There is no specific limit to the number of
+rules which may be inserted. Any rule may optionally be followed by an
+ACL-based condition, in which case it will only be evaluated if the condition
+is true.</p>
+<p>The first keyword is the rule's action. Several types of actions are
+supported:</p>
+<div class="manual-item">
+<p>- accept</p>
+</div>
+<div class="manual-item">
+<p>- expect-netscaler-cip layer4</p>
+</div>
+<div class="manual-item">
+<p>- expect-proxy layer4</p>
+</div>
+<div class="manual-item">
+<p>- reject</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc0(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc1(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- set-dst &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-dst-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-mark &lt;mark&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-tos &lt;tos&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- silent-drop</p>
+</div>
+<div class="manual-item">
+<p>- track-sc0 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc1 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc2 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- unset-var(&lt;var-name&gt;)</p>
+</div>
+<p>The supported actions are described below.</p>
+<p>There is no limit to the number of "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>" statements per
+instance.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Rules defined in the defaults section are evaluated before ones in the
+associated proxy section. To avoid ambiguities, in this case the same
+defaults section cannot be used by proxies with the frontend capability and
+by proxies with the backend capability. It means a listen section cannot use
+a defaults section defining such rules.</p>
+<p>Note that the "if/unless" condition is optional. If no condition is set on
+the action, it is simply performed unconditionally. That can be useful for
+"track-sc*" actions as well as for changing the default action to a reject.</p>
+<dl>
+<dt id="Example"><code>Example:</code></dt>
+<dd>
+<p>accept all connections from white-listed hosts, reject too fast
+connection without counting them, and track accepted connections.
+This results in connection rate being capped from abusive sources.</p>
+</dd>
+</dl>
+<pre>tcp-request connection accept if { src -f /etc/haproxy/whitelist.lst }
+tcp-request connection reject if { src_conn_rate gt 10 }
+tcp-request connection track-sc0 src</pre>
+<dl>
+<dt id="tcp-request-connection-Example"><code>Example:</code></dt>
+<dd>
+<p>accept all connections from white-listed hosts, count all other
+connections and reject too fast ones. This results in abusive ones
+being blocked as long as they don't slow down.</p>
+</dd>
+</dl>
+<pre>tcp-request connection accept if { src -f /etc/haproxy/whitelist.lst }
+tcp-request connection track-sc0 src
+tcp-request connection reject if { sc0_conn_rate gt 10 }</pre>
+<p>Example: enable the PROXY protocol for traffic coming from all known proxies.</p>
+<pre>tcp-request connection expect-proxy layer4 if { src -f proxies.lst }</pre>
+<p>See section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<p>See also : "<a class="xr" href="#tcp-request-session">tcp-request session</a>", "<a class="xr" href="#tcp-request-content">tcp-request content</a>", "<a class="xr" href="haproxy-4.2-stick-table.html#stick-table">stick-table</a>"</p>
+<h3 class="keyword" id="tcp-request-connection-accept">tcp-request connection accept [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to accept the connection. No further "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>"
+rules are evaluated.</p>
+<h3 class="keyword" id="tcp-request-connection-expect-netscaler-cip-layer4">tcp-request connection expect-netscaler-cip layer4
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This configures the client-facing connection to receive a NetScaler Client IP
+insertion protocol header before any byte is read from the socket.  This is
+equivalent to having the "<a class="xr" href="haproxy-5.1.html#accept-netscaler-cip">accept-netscaler-cip</a>" keyword on the "bind" line,
+except that using the TCP rule allows the PROXY protocol to be accepted only
+for certain IP address ranges using an ACL. This is convenient when multiple
+layers of load balancers are passed through by traffic coming from public
+hosts.</p>
+<h3 class="keyword" id="tcp-request-connection-expect-proxy-layer4">tcp-request connection expect-proxy layer4 [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This configures the client-facing connection to receive a PROXY protocol
+header before any byte is read from the socket. This is equivalent to having
+the "<a class="xr" href="haproxy-5.1.html#accept-proxy">accept-proxy</a>" keyword on the "bind" line, except that using the TCP rule
+allows the PROXY protocol to be accepted only for certain IP address ranges
+using an ACL. This is convenient when multiple layers of load balancers are
+passed through by traffic coming from public hosts.</p>
+<h3 class="keyword" id="tcp-request-connection-reject">tcp-request connection reject [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to reject the connection. No further "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>"
+rules are evaluated. Rejected connections do not even become a session, which
+is why they are accounted separately for in the stats, as "denied
+connections". They are not considered for the session rate-limit and are not
+logged either. The reason is that these rules should only be used to filter
+extremely high connection rates such as the ones encountered during a massive
+DDoS attack. Under these extreme conditions, the simple action of logging
+each event would make the system collapse and would considerably lower the
+filtering capacity. If logging is absolutely desired, then "tcp-request
+content" rules should be used instead, as "<a class="xr" href="#tcp-request-session">tcp-request session</a>" rules will
+not log either.</p>
+<h3 class="keyword" id="tcp-request-connection-sc-inc-gpc">tcp-request connection sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection sc-inc-gpc0(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection sc-inc-gpc1(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions increment the General Purppose Counters according to the sticky
+counter designated by &lt;sc-id&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc">http-request sc-inc-gpc</a>",
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc0</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc1</a>" for a complete
+description.</p>
+<h3 class="keyword" id="tcp-request-connection-sc-set-gpt">tcp-request connection sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions set the 32-bit unsigned General Purpose Tags according to the
+sticky counter designated by &lt;sc-id&gt;. Please refer to "http-request
+sc-inc-gpt" and "http-request sc-inc-gpt0" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-set-dst">tcp-request connection set-dst &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection set-dst-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions are used to set the destination IP/Port address to the value of
+specified expression. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-dst">http-request set-dst</a>" and
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-dst-port">http-request set-dst-port</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-set-mark">tcp-request connection set-mark &lt;mark&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the Netfilter/IPFW MARK in all packets sent to the
+client to the value passed in &lt;mark&gt; on platforms which support it. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-mark">http-request set-mark</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-set-src">tcp-request connection set-src &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection set-src-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions are used to set the source IP/Port address to the value of
+specified expression. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-src">http-request set-src</a>" and
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-src-port">http-request set-src-port</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-set-tos">tcp-request connection set-tos &lt;tos&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the TOS or DSCP field value of packets sent to the client
+to the value passed in &lt;tos&gt; on platforms which support this. Please refer to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-tos">http-request set-tos</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-set-var">tcp-request connection set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the contents of a variable. The variable is declared
+inline. "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>" can set variables in the "<a class="xr" href="haproxy-7.3.2.html#proc">proc</a>" and "sess"
+scopes. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var-fmt</a>"
+for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-silent-drop">tcp-request connection silent-drop [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and makes the client-facing connection
+suddenly disappear using a system-dependent way that tries to prevent the
+client from being notified. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-silent-drop">http-request silent-drop</a>" for a
+complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-track-sc0">tcp-request connection track-sc0 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection track-sc1 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request connection track-sc2  &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables tracking of sticky counters from current connection. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc0</a>", "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc1</a>" and "http-request
+track-sc2" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-connection-unset-var">tcp-request connection unset-var(&lt;var-name&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to unset a variable. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" for
+details about variables.</p>
+<h3 class="keyword" id="tcp-request-content">tcp-request content &lt;action&gt; [{if | unless} &lt;condition&gt;]</h3>
+<p>Perform an action on a new session depending on a layer 4-7 condition</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp-request-content-action"><code>&lt;action&gt;</code></dt>
+<dd>
+<p>defines the action to perform if the condition applies. See
+below.</p>
+</dd>
+</dl>
+<pre>&lt;condition&gt; is a standard layer 4-7 ACL-based condition (see section 7).</pre>
+<p>A request's contents can be analyzed at an early stage of request processing
+called "TCP content inspection". During this stage, ACL-based rules are
+evaluated every time the request contents are updated, until either an
+"accept", a "reject" or a "switch-mode" rule matches, or the TCP request
+inspection delay expires with no matching rule.</p>
+<p>The first difference between these rules and "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>" rules
+is that "<a class="xr" href="#tcp-request-content">tcp-request content</a>" rules can make use of contents to take a
+decision. Most often, these decisions will consider a protocol recognition or
+validity. The second difference is that content-based rules can be used in
+both frontends and backends. In case of HTTP keep-alive with the client, all
+tcp-request content rules are evaluated again, so HAProxy keeps a record of
+what sticky counters were assigned by a "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>" versus a
+"<a class="xr" href="#tcp-request-content">tcp-request content</a>" rule, and flushes all the content-related ones after
+processing an HTTP request, so that they may be evaluated again by the rules
+being evaluated again for the next request. This is of particular importance
+when the rule tracks some L7 information or when it is conditioned by an
+L7-based ACL, since tracking may change between requests.</p>
+<p>Content-based rules are evaluated in their exact declaration order. If no
+rule matches or if there is no rule, the default action is to accept the
+contents. There is no specific limit to the number of rules which may be
+inserted.</p>
+<p>The first keyword is the rule's action. Several types of actions are
+supported:</p>
+<div class="manual-item">
+<p>- accept</p>
+</div>
+<div class="manual-item">
+<p>- capture &lt;sample&gt; len &lt;length&gt;</p>
+</div>
+<div class="manual-item">
+<p>- do-resolve(&lt;var&gt;,&lt;resolvers&gt;,[ipv4,ipv6]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- reject</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc0(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc1(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-dst &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-dst-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-log-level &lt;level&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-mark &lt;mark&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-nice &lt;nice&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-priority-class &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-priority-offset &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-tos &lt;tos&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- silent-drop</p>
+</div>
+<div class="manual-item">
+<p>- switch-mode http [ proto &lt;name&gt; ]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc0 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc1 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc2 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- unset-var(&lt;var-name&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- use-service &lt;service-name&gt;</p>
+</div>
+<p>The supported actions are described below.</p>
+<p>While there is nothing mandatory about it, it is recommended to use the
+track-sc0 in "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>" rules, track-sc1 for "tcp-request
+content" rules in the frontend, and track-sc2 for "<a class="xr" href="#tcp-request-content">tcp-request content</a>"
+rules in the backend, because that makes the configuration more readable
+and easier to troubleshoot, but this is just a guideline and all counters
+may be used everywhere.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Rules defined in the defaults section are evaluated before ones in the
+associated proxy section. To avoid ambiguities, in this case the same
+defaults section cannot be used by proxies with the frontend capability and
+by proxies with the backend capability. It means a listen section cannot use
+a defaults section defining such rules.</p>
+<p>Note that the "if/unless" condition is optional. If no condition is set on
+the action, it is simply performed unconditionally. That can be useful for
+"track-sc*" actions as well as for changing the default action to a reject.</p>
+<p>Note also that it is recommended to use a "<a class="xr" href="#tcp-request-session">tcp-request session</a>" rule to track
+information that does *not* depend on Layer 7 contents, especially for HTTP
+frontends. Some HTTP processing are performed at the session level and may
+lead to an early rejection of the requests. Thus, the tracking at the content
+level may be disturbed in such case. A warning is emitted during startup to
+prevent, as far as possible, such unreliable usage.</p>
+<p>It is perfectly possible to match layer 7 contents with "<a class="xr" href="#tcp-request-content">tcp-request content</a>"
+rules from a TCP proxy, since HTTP-specific ACL matches are able to
+preliminarily parse the contents of a buffer before extracting the required
+data. If the buffered contents do not parse as a valid HTTP message, then the
+ACL does not match.  The parser which is involved there is exactly the same
+as for all other HTTP processing, so there is no risk of parsing something
+differently. In an HTTP frontend or an HTTP backend, it is guaranteed that
+HTTP contents will always be immediately present when the rule is evaluated
+first because the HTTP parsing is performed in the early stages of the
+connection processing, at the session level. But for such proxies, using
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" rules is much more natural and recommended.</p>
+<p>Tracking layer7 information is also possible provided that the information
+are present when the rule is processed. The rule processing engine is able to
+wait until the inspect delay expires when the data to be tracked is not yet
+available.</p>
+<p>Example:</p>
+<pre>tcp-request content use-service lua.deny if { src -f /etc/haproxy/blacklist.lst }</pre>
+<p>Example:</p>
+<pre>tcp-request content set-var(sess.my_var) src
+tcp-request content set-var-fmt(sess.from) %[src]:%[src_port]
+tcp-request content unset-var(sess.my_var2)</pre>
+<p>Example:</p>
+<pre># Accept HTTP requests containing a Host header saying "example.com"
+# and reject everything else. (Only works for HTTP/1 connections)
+acl is_host_com hdr(Host) -i example.com
+tcp-request inspect-delay 30s
+tcp-request content accept if is_host_com
+tcp-request content reject
+
+# Accept HTTP requests containing a Host header saying "example.com"
+# and reject everything else. (works for HTTP/1 and HTTP/2 connections)
+acl is_host_com hdr(Host) -i example.com
+tcp-request inspect-delay 5s
+tcp-request switch-mode http if HTTP
+tcp-request reject   # non-HTTP traffic is implicit here
+...
+http-request reject unless is_host_com</pre>
+<p>Example:</p>
+<pre># reject SMTP connection if client speaks first
+tcp-request inspect-delay 30s
+acl content_present req.len gt 0
+tcp-request content reject if content_present
+
+# Forward HTTPS connection only if client speaks
+tcp-request inspect-delay 30s
+acl content_present req.len gt 0
+tcp-request content accept if content_present
+tcp-request content reject</pre>
+<p>Example:</p>
+<pre># Track the last IP(stick-table type string) from X-Forwarded-For
+tcp-request inspect-delay 10s
+tcp-request content track-sc0 hdr(x-forwarded-for,-1)
+# Or track the last IP(stick-table type ip|ipv6) from X-Forwarded-For
+tcp-request content track-sc0 req.hdr_ip(x-forwarded-for,-1)</pre>
+<p>Example:</p>
+<pre># track request counts per "base" (concatenation of Host+URL)
+tcp-request inspect-delay 10s
+tcp-request content track-sc0 base table req-rate</pre>
+<dl>
+<dt id="tcp-request-content-Example"><code>Example:</code></dt>
+<dd>
+<p>track per-frontend and per-backend counters, block abusers at the
+frontend when the backend detects abuse(and marks gpc0).</p>
+</dd>
+</dl>
+<pre>frontend http
+    # Use General Purpose Counter 0 in SC0 as a global abuse counter
+    # protecting all our sites
+    stick-table type ip size 1m expire 5m store gpc0
+    tcp-request connection track-sc0 src
+    tcp-request connection reject if { sc0_get_gpc0 gt 0 }
+    ...
+    use_backend http_dynamic if { path_end .php }
+
+backend http_dynamic
+    # if a source makes too fast requests to this dynamic site (tracked
+    # by SC1), block it globally in the frontend.
+    stick-table type ip size 1m expire 5m store http_req_rate(10s)
+    acl click_too_fast sc1_http_req_rate gt 10
+    acl mark_as_abuser sc0_inc_gpc0(http) gt 0
+    tcp-request content track-sc1 src
+    tcp-request content reject if click_too_fast mark_as_abuser</pre>
+<p>See section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#tcp-request-connection">tcp-request connection</a>", "<a class="xr" href="#tcp-request-session">tcp-request session</a>",
+"<a class="xr" href="#tcp-request-inspect-delay">tcp-request inspect-delay</a>", and "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-request-content-accept">tcp-request content accept [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to accept the connection. No further "<a class="xr" href="#tcp-request-content">tcp-request content</a>"
+rules are evaluated for the current section.</p>
+<h3 class="keyword" id="tcp-request-content-capture">tcp-request content capture &lt;sample&gt; len &lt;length&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This captures sample expression &lt;sample&gt; from the request buffer, and
+converts it to a string of at most &lt;len&gt; characters. The resulting string is
+stored into the next request "capture" slot, so it will possibly appear next
+to some captured HTTP headers. It will then automatically appear in the logs,
+and it will be possible to extract it using sample fetch rules to feed it
+into headers or anything. The length should be limited given that this size
+will be allocated for each capture during the whole session life. Please
+check section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a> (Fetching samples) and "<a class="xr" href="haproxy-4.2-acl.html#capture-request-header">capture request header</a>" for more
+information.</p>
+<h3 class="keyword" id="tcp-request-content-do-resolve">tcp-request content do-resolve(&lt;var&gt;,&lt;resolvers&gt;,[ipv4,ipv6]) &lt;expr&gt;</h3>
+<p>This action performs a DNS resolution of the output of &lt;expr&gt; and stores the
+result in the variable &lt;var&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-do-resolve">http-request do-resolve</a>" for a
+complete description.</p>
+<h3 class="keyword" id="tcp-request-content-reject">tcp-request content reject [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to reject the connection. No further "<a class="xr" href="#tcp-request-content">tcp-request content</a>" rules
+are evaluated.</p>
+<h3 class="keyword" id="tcp-request-content-sc-inc-gpc">tcp-request content sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content sc-inc-gpc0(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content sc-inc-gpc1(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions increment the General Purppose Counters according to the sticky
+counter designated by &lt;sc-id&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc">http-request sc-inc-gpc</a>",
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc0</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc1</a>" for a complete
+description.</p>
+<h3 class="keyword" id="tcp-request-content-sc-set-gpt">tcp-request content sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions set the 32-bit unsigned General Purpose Tags according to the
+sticky counter designated by &lt;sc-id&gt;. Please refer to "http-request
+sc-inc-gpt" and "http-request sc-inc-gpt0" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-send-spoe-group">tcp-request content send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>Thaction is is used to trigger sending of a group of SPOE messages. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-send-spoe-group">http-request send-spoe-group</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-dst">tcp-request content set-dst &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content set-dst-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions are used to set the destination IP/Port address to the value of
+specified expression. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-dst">http-request set-dst</a>" and
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-dst-port">http-request set-dst-port</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-log-level">tcp-request content set-log-level &lt;level&gt;  [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the log level of the current session. Please refer
+to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-log-level">http-request set-log-level</a>". for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-mark">tcp-request content set-mark &lt;mark&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the Netfilter/IPFW MARK in all packets sent to the
+client to the value passed in &lt;mark&gt; on platforms which support it. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-mark">http-request set-mark</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-nice">tcp-request content set-nice &lt;nice&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This sets the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" factor of the current request being processed. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-nice">http-request set-nice</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-priority-class">tcp-request content set-priority-class &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the queue priority class of the current request. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-priority-class">http-request set-priority-class</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-priority-offset">tcp-request content set-priority-offset &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the queue priority timestamp offset of the current
+request. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-priority-offset">http-request set-priority-offset</a>" for a complete
+description.</p>
+<h3 class="keyword" id="tcp-request-content-set-src">tcp-request content set-src &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content set-src-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions are used to set the source IP/Port address to the value of
+specified expression. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-src">http-request set-src</a>" and
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-src-port">http-request set-src-port</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-tos">tcp-request content set-tos &lt;tos&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the TOS or DSCP field value of packets sent to the client
+to the value passed in &lt;tos&gt; on platforms which support this. Please refer to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-tos">http-request set-tos</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-set-var">tcp-request content set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the contents of a variable. The variable is declared
+inline. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var-fmt</a>"
+for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-silent-drop">tcp-request content silent-drop [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and makes the client-facing connection
+suddenly disappear using a system-dependent way that tries to prevent the
+client from being notified. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-silent-drop">http-request silent-drop</a>" for a
+complete description.</p>
+<h3 class="keyword" id="tcp-request-content-switch-mode-http">tcp-request content switch-mode http [ proto &lt;name&gt; ]
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to perform a connection upgrade. Only HTTP upgrades are
+supported for now. The protocol may optionally be specified. This action is
+only available for a proxy with the frontend capability. The connection
+upgrade is immediately performed, following "<a class="xr" href="#tcp-request-content">tcp-request content</a>" rules are
+not evaluated. This upgrade method should be preferred to the implicit one
+consisting to rely on the backend mode. When used, it is possible to set HTTP
+directives in a frontend without any warning. These directives will be
+conditionally evaluated if the HTTP upgrade is performed. However, an HTTP
+backend must still be selected. It remains unsupported to route an HTTP
+connection (upgraded or not) to a TCP server.</p>
+<p>See section <a class="xr" href="haproxy-4.1.html#4">4</a> about Proxies for more details on HTTP upgrades.</p>
+<h3 class="keyword" id="tcp-request-content-track-sc0">tcp-request content track-sc0 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content track-sc1 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request content track-sc2  &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables tracking of sticky counters from current connection. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc0</a>", "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc1</a>" and "http-request
+track-sc2" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-content-unset-var">tcp-request content unset-var(&lt;var-name&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to unset a variable. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" for
+details about variables.</p>
+<h3 class="keyword" id="tcp-request-content-use-service">tcp-request content use-service &lt;service-name&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to executes a TCP service which will reply to the request
+and stop the evaluation of the rules. This service may choose to reply by
+sending any valid response or it may immediately close the connection without
+sending anything. Outside natives services, it is possible to write your own
+services in Lua. No further "<a class="xr" href="#tcp-request-content">tcp-request content</a>" rules are evaluated.</p>
+<h3 class="keyword" id="tcp-request-inspect-delay">tcp-request inspect-delay &lt;timeout&gt;</h3>
+<p>Set the maximum allowed time to wait for data during content inspection</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>People using HAProxy primarily as a TCP relay are often worried about the
+risk of passing any type of protocol to a server without any analysis. In
+order to be able to analyze the request contents, we must first withhold
+the data then analyze them. This statement simply enables withholding of
+data for at most the specified amount of time.</p>
+<p>TCP content inspection applies very early when a connection reaches a
+frontend, then very early when the connection is forwarded to a backend. This
+means that a connection may experience a first delay in the frontend and a
+second delay in the backend if both have tcp-request rules.</p>
+<p>Note that when performing content inspection, HAProxy will evaluate the whole
+rules for every new chunk which gets in, taking into account the fact that
+those data are partial. If no rule matches before the aforementioned delay,
+a last check is performed upon expiration, this time considering that the
+contents are definitive. If no delay is set, HAProxy will not wait at all
+and will immediately apply a verdict based on the available information.
+Obviously this is unlikely to be very useful and might even be racy, so such
+setups are not recommended.</p>
+<p>As soon as a rule matches, the request is released and continues as usual. If
+the timeout is reached and no rule matches, the default policy will be to let
+it pass through unaffected.</p>
+<p>For most protocols, it is enough to set it to a few seconds, as most clients
+send the full request immediately upon connection. Add 3 or more seconds to
+cover TCP retransmits but that's all. For some protocols, it may make sense
+to use large values, for instance to ensure that the client never talks
+before the server (e.g. SMTP), or to wait for a client to talk before passing
+data to the server (e.g. SSL). Note that the client timeout must cover at
+least the inspection delay, otherwise it will expire first. If the client
+closes the connection or if the buffer is full, the delay immediately expires
+since the contents will not be able to change anymore.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Proxies inherit this value from their defaults section.</p>
+<dl>
+<dt id="tcp-request-inspect-delay-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#tcp-request-content-accept">tcp-request content accept</a>", "<a class="xr" href="#tcp-request-content-reject">tcp-request content reject</a>",
+"timeout client".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-request-session">tcp-request session &lt;action&gt; [{if | unless} &lt;condition&gt;]</h3>
+<p>Perform an action on a validated session depending on a layer 5 condition</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp-request-session-action"><code>&lt;action&gt;</code></dt>
+<dd>
+<p>defines the action to perform if the condition applies. See
+below.</p>
+</dd>
+</dl>
+<pre>&lt;condition&gt; is a standard layer5-only ACL-based condition (see section 7).</pre>
+<p>Once a session is validated, (i.e. after all handshakes have been completed),
+it is possible to evaluate some conditions to decide whether this session
+must be accepted or dropped or have its counters tracked. Those conditions
+cannot make use of any data contents because no buffers are allocated yet and
+the processing cannot wait at this stage. The main use case is to copy some
+early information into variables (since variables are accessible in the
+session), or to keep track of some information collected after the handshake,
+such as SSL-level elements (SNI, ciphers, client cert's CN) or information
+from the PROXY protocol header (e.g. track a source forwarded this way). The
+extracted information can thus be copied to a variable or tracked using
+"track-sc" rules. Of course it is also possible to decide to accept/reject as
+with other rulesets. Most operations performed here could also be performed
+in "<a class="xr" href="#tcp-request-content">tcp-request content</a>" rules, except that in HTTP these rules are evaluated
+for each new request, and that might not always be acceptable. For example a
+rule might increment a counter on each evaluation. It would also be possible
+that a country is resolved by geolocation from the source IP address,
+assigned to a session-wide variable, then the source address rewritten from
+an HTTP header for all requests. If some contents need to be inspected in
+order to take the decision, the "<a class="xr" href="#tcp-request-content">tcp-request content</a>" statements must be used
+instead.</p>
+<p>The "<a class="xr" href="#tcp-request-session">tcp-request session</a>" rules are evaluated in their exact declaration
+order. If no rule matches or if there is no rule, the default action is to
+accept the incoming session. There is no specific limit to the number of
+rules which may be inserted.</p>
+<p>The first keyword is the rule's action. Several types of actions are
+supported:</p>
+<div class="manual-item">
+<p>- accept</p>
+</div>
+<div class="manual-item">
+<p>- reject</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc0(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc1(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- set-dst &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-dst-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-mark &lt;mark&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-tos &lt;tos&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- silent-drop</p>
+</div>
+<div class="manual-item">
+<p>- track-sc0 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc1 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc2 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- unset-var(&lt;var-name&gt;)</p>
+</div>
+<p>The supported actions are described below.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Rules defined in the defaults section are evaluated before ones in the
+associated proxy section. To avoid ambiguities, in this case the same
+defaults section cannot be used by proxies with the frontend capability and
+by proxies with the backend capability. It means a listen section cannot use
+a defaults section defining such rules.</p>
+<p>Note that the "if/unless" condition is optional. If no condition is set on
+the action, it is simply performed unconditionally. That can be useful for
+"track-sc*" actions as well as for changing the default action to a reject.</p>
+<dl>
+<dt id="tcp-request-session-Example"><code>Example:</code></dt>
+<dd>
+<p>track the original source address by default, or the one advertised
+in the PROXY protocol header for connection coming from the local
+proxies. The first connection-level rule enables receipt of the
+PROXY protocol for these ones, the second rule tracks whatever
+address we decide to keep after optional decoding.</p>
+</dd>
+</dl>
+<pre>tcp-request connection expect-proxy layer4 if { src -f proxies.lst }
+tcp-request session track-sc0 src</pre>
+<dl>
+<dt id="tcp-request-session-Example-2"><code>Example:</code></dt>
+<dd>
+<p>accept all sessions from white-listed hosts, reject too fast
+sessions without counting them, and track accepted sessions.
+This results in session rate being capped from abusive sources.</p>
+</dd>
+</dl>
+<pre>tcp-request session accept if { src -f /etc/haproxy/whitelist.lst }
+tcp-request session reject if { src_sess_rate gt 10 }
+tcp-request session track-sc0 src</pre>
+<dl>
+<dt id="tcp-request-session-Example-3"><code>Example:</code></dt>
+<dd>
+<p>accept all sessions from white-listed hosts, count all other
+sessions and reject too fast ones. This results in abusive ones
+being blocked as long as they don't slow down.</p>
+</dd>
+</dl>
+<pre>tcp-request session accept if { src -f /etc/haproxy/whitelist.lst }
+tcp-request session track-sc0 src
+tcp-request session reject if { sc0_sess_rate gt 10 }</pre>
+<p>See section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<p>See also : "<a class="xr" href="#tcp-request-connection">tcp-request connection</a>", "<a class="xr" href="#tcp-request-content">tcp-request content</a>", "<a class="xr" href="haproxy-4.2-stick-table.html#stick-table">stick-table</a>"</p>
+<h3 class="keyword" id="tcp-request-session-accept">tcp-request session accept [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to accept the connection. No further "<a class="xr" href="#tcp-request-session">tcp-request session</a>"
+rules are evaluated.</p>
+<h3 class="keyword" id="tcp-request-session-reject">tcp-request session reject [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to reject the connection. No further "<a class="xr" href="#tcp-request-session">tcp-request session</a>" rules
+are evaluated.</p>
+<h3 class="keyword" id="tcp-request-session-sc-inc-gpc">tcp-request session sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session sc-inc-gpc0(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session sc-inc-gpc1(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions increment the General Purppose Counters according to the sticky
+counter designated by &lt;sc-id&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc">http-request sc-inc-gpc</a>",
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc0</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc1</a>" for a complete
+description.</p>
+<h3 class="keyword" id="tcp-request-session-sc-set-gpt">tcp-request session sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions set the 32-bit unsigned General Purpose Tags according to the
+sticky counter designated by &lt;sc-id&gt;. Please refer to "tcp-request connection
+sc-inc-gpt" and "tcp-request connection sc-inc-gpt0" for a complete
+description.</p>
+<h3 class="keyword" id="tcp-request-session-set-dst">tcp-request session set-dst &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session set-dst-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions are used to set the destination IP/Port address to the value of
+specified expression. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-dst">http-request set-dst</a>" and
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-dst-port">http-request set-dst-port</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-session-set-mark">tcp-request session set-mark &lt;mark&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the Netfilter/IPFW MARK in all packets sent to the
+client to the value passed in &lt;mark&gt; on platforms which support it. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-mark">http-request set-mark</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-session-set-src">tcp-request session set-src &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session set-src-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions are used to set the source IP/Port address to the value of
+specified expression. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-src">http-request set-src</a>" and
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-src-port">http-request set-src-port</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-session-set-tos">tcp-request session set-tos &lt;tos&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the TOS or DSCP field value of packets sent to the client
+to the value passed in &lt;tos&gt; on platforms which support this. Please refer to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-tos">http-request set-tos</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-session-set-var">tcp-request session set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the contents of a variable. The variable is declared
+inline. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var-fmt</a>"
+for a complete description.</p>
+<h3 class="keyword" id="tcp-request-session-silent-drop">tcp-request session silent-drop [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and makes the client-facing connection
+suddenly disappear using a system-dependent way that tries to prevent the
+client from being notified. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-silent-drop">http-request silent-drop</a>" for a
+complete description.</p>
+<h3 class="keyword" id="tcp-request-session-track-sc0">tcp-request session track-sc0 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session track-sc1 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>tcp-request session track-sc2  &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables tracking of sticky counters from current connection. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc0</a>", "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc1</a>" and "http-request
+track-sc2" for a complete description.</p>
+<h3 class="keyword" id="tcp-request-session-unset-var">tcp-request session unset-var(&lt;var-name&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to unset a variable. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" for
+details about variables.</p>
+<h3 class="keyword" id="tcp-response-content">tcp-response content &lt;action&gt; [{if | unless} &lt;condition&gt;]</h3>
+<p>Perform an action on a session response depending on a layer 4-7 condition</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp-response-content-action"><code>&lt;action&gt;</code></dt>
+<dd>
+<p>defines the action to perform if the condition applies. See
+below.</p>
+</dd>
+</dl>
+<pre>&lt;condition&gt; is a standard layer 4-7 ACL-based condition (see section 7).</pre>
+<p>Response contents can be analyzed at an early stage of response processing
+called "TCP content inspection". During this stage, ACL-based rules are
+evaluated every time the response contents are updated, until either an
+"accept", "close" or a "reject" rule matches, or a TCP response inspection
+delay is set and expires with no matching rule.</p>
+<p>Most often, these decisions will consider a protocol recognition or validity.</p>
+<p>Content-based rules are evaluated in their exact declaration order. If no
+rule matches or if there is no rule, the default action is to accept the
+contents. There is no specific limit to the number of rules which may be
+inserted.</p>
+<p>The first keyword is the rule's action. Several types of actions are
+supported:</p>
+<div class="manual-item">
+<p>- accept</p>
+</div>
+<div class="manual-item">
+<p>- close</p>
+</div>
+<div class="manual-item">
+<p>- reject</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc0(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc1(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-log-level &lt;level&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-mark &lt;mark&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-nice &lt;nice&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-tos &lt;tos&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- silent-drop</p>
+</div>
+<div class="manual-item">
+<p>- unset-var(&lt;var-name&gt;)</p>
+</div>
+<p>The supported actions are described below.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Rules defined in the defaults section are evaluated before ones in the
+associated proxy section. To avoid ambiguities, in this case the same
+defaults section cannot be used by proxies with the frontend capability and
+by proxies with the backend capability. It means a listen section cannot use
+a defaults section defining such rules.</p>
+<p>Note that the "if/unless" condition is optional. If no condition is set on
+the action, it is simply performed unconditionally. That can be useful for
+for changing the default action to a reject.</p>
+<p>Several types of actions are supported :</p>
+<p>It is perfectly possible to match layer 7 contents with "tcp-response
+content" rules, but then it is important to ensure that a full response has
+been buffered, otherwise no contents will match. In order to achieve this,
+the best solution involves detecting the HTTP protocol during the inspection
+period.</p>
+<p>See section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<p>See also : "<a class="xr" href="#tcp-request-content">tcp-request content</a>", "<a class="xr" href="#tcp-response-inspect-delay">tcp-response inspect-delay</a>"</p>
+<h3 class="keyword" id="tcp-response-content-accept">tcp-response content accept [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to accept the response. No further "<a class="xr" href="#tcp-response-content">tcp-response content</a>" rules
+are evaluated.</p>
+<h3 class="keyword" id="tcp-response-content-close">tcp-response content close [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to immediately closes the connection with the server. No further
+"<a class="xr" href="#tcp-response-content">tcp-response content</a>" rules are evaluated. The main purpose of this action
+is to force a connection to be finished between a client and a server after
+an exchange when the application protocol expects some long time outs to
+elapse first. The goal is to eliminate idle connections which take
+significant resources on servers with certain protocols.</p>
+<h3 class="keyword" id="tcp-response-content-reject">tcp-response content reject [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to reject the response. No further "<a class="xr" href="#tcp-response-content">tcp-response content</a>" rules
+are evaluated.</p>
+<h3 class="keyword" id="tcp-response-content-sc-inc-gpc">tcp-response content sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-response content sc-inc-gpc0(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>tcp-response content sc-inc-gpc1(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions increment the General Purppose Counters according to the sticky
+counter designated by &lt;sc-id&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc">http-request sc-inc-gpc</a>",
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc0</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc1</a>" for a complete
+description.</p>
+<h3 class="keyword" id="tcp-response-content-sc-set-gpt">tcp-response content sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]
+<br>tcp-resposne content sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions set the 32-bit unsigned General Purpose Tags according to the
+sticky counter designated by &lt;sc-id&gt;. Please refer to "http-request
+sc-inc-gpt" and "http-request sc-inc-gpt0" for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-send-spoe-group">tcp-response content send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>Thaction is is used to trigger sending of a group of SPOE messages. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-send-spoe-group">http-request send-spoe-group</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-set-log-level">tcp-response content set-log-level &lt;level&gt;  [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the log level of the current session. Please refer
+to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-log-level">http-request set-log-level</a>". for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-set-mark">tcp-response content set-mark &lt;mark&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the Netfilter/IPFW MARK in all packets sent to the
+client to the value passed in &lt;mark&gt; on platforms which support it. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-mark">http-request set-mark</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-set-nice">tcp-response content set-nice &lt;nice&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This sets the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" factor of the current request being processed. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-nice">http-request set-nice</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-set-tos">tcp-response content set-tos &lt;tos&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the TOS or DSCP field value of packets sent to the client
+to the value passed in &lt;tos&gt; on platforms which support this. Please refer to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-tos">http-request set-tos</a>" for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-set-var">tcp-response content set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>tcp-response content set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the contents of a variable. The variable is declared
+inline. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var-fmt</a>"
+for a complete description.</p>
+<h3 class="keyword" id="tcp-response-content-silent-drop">tcp-response content silent-drop [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and makes the client-facing connection
+suddenly disappear using a system-dependent way that tries to prevent the
+client from being notified. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-silent-drop">http-request silent-drop</a>" for a
+complete description.</p>
+<h3 class="keyword" id="tcp-response-content-unset-var">tcp-response content unset-var(&lt;var-name&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to unset a variable. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" for
+details about variables.</p>
+<h3 class="keyword" id="tcp-response-inspect-delay">tcp-response inspect-delay &lt;timeout&gt;</h3>
+<p>Set the maximum allowed time to wait for a response during content inspection</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+ yes(!)  |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp-response-inspect-delay-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Proxies inherit this value from their defaults section.</p>
+<p>See also : "<a class="xr" href="#tcp-response-content">tcp-response content</a>", "<a class="xr" href="#tcp-request-inspect-delay">tcp-request inspect-delay</a>".</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "tcp-request connection" to "tcp-response inspect-delay" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

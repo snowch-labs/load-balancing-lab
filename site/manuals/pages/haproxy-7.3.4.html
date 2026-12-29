@@ -1,0 +1,887 @@
+<article class="man-page doc-page" data-page="haproxy-7.3.4" lang="en">
+<h3 id="7.3.4">7.3.4. Fetching samples at Layer 5</h3>
+<p>The layer 5 usually describes just the session layer which in HAProxy is
+closest to the session once all the connection handshakes are finished, but
+when no content is yet made available. The fetch methods described here are
+usable as low as the "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-content">tcp-request content</a>" rule sets unless they require some
+future information. Those generally include the results of SSL negotiations.</p>
+<h3 class="keyword" id="51d.all">51d.all(&lt;prop&gt;[,&lt;prop&gt;*]) : string</h3>
+<p>Returns values for the properties requested as a string, where values are
+separated by the delimiter specified with "51degrees-property-separator".
+The device is identified using all the important HTTP headers from the
+request. The function can be passed up to five property names, and if a
+property name can't be found, the value "NoData" is returned.</p>
+<p>Example :</p>
+<pre># Here the header "X-51D-DeviceTypeMobileTablet" is added to the request
+# containing the three properties requested using all relevant headers from
+# the request.
+frontend http-in
+  bind *:8081
+  default_backend servers
+  http-request set-header X-51D-DeviceTypeMobileTablet \
+    %[51d.all(DeviceType,IsMobile,IsTablet)]</pre>
+<h3 class="keyword" id="ssl_bc">ssl_bc : boolean</h3>
+<p>Returns true when the back connection was made via an SSL/TLS transport
+layer and is locally deciphered. This means the outgoing connection was made
+other a server with the "ssl" option. It can be used in a tcp-check or an
+http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_alg_keysize">ssl_bc_alg_keysize : integer</h3>
+<p>Returns the symmetric cipher key size supported in bits when the outgoing
+connection was made over an SSL/TLS transport layer. It can be used in a
+tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_alpn">ssl_bc_alpn : string</h3>
+<p>This extracts the Application Layer Protocol Negotiation field from an
+outgoing connection made via a TLS transport layer.
+The result is a string containing the protocol name negotiated with the
+server. The SSL library must have been built with support for TLS
+extensions enabled (check haproxy -vv). Note that the TLS ALPN extension is
+not advertised unless the "alpn" keyword on the "server" line specifies a
+protocol list. Also, nothing forces the server to pick a protocol from this
+list, any other one may be requested. The TLS ALPN extension is meant to
+replace the TLS NPN extension. See also "<a class="xr" href="#ssl_bc_npn">ssl_bc_npn</a>". It can be used in a
+tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_cipher">ssl_bc_cipher : string</h3>
+<p>Returns the name of the used cipher when the outgoing connection was made
+over an SSL/TLS transport layer. It can be used in a tcp-check or an
+http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_client_random">ssl_bc_client_random : binary</h3>
+<p>Returns the client random of the back connection when the incoming connection
+was made over an SSL/TLS transport layer. It is useful to to decrypt traffic
+sent using ephemeral ciphers. This requires OpenSSL &gt;= 1.1.0, or BoringSSL.
+It can be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_err">ssl_bc_err : integer</h3>
+<p>When the outgoing connection was made over an SSL/TLS transport layer,
+returns the ID of the last error of the first error stack raised on the
+backend side. It can raise handshake errors as well as other read or write
+errors occurring during the connection's lifetime. In order to get a text
+description of this error code, you can either use the "<a class="xr" href="#ssl_bc_err_str">ssl_bc_err_str</a>"
+sample fetch or use the "openssl errstr" command (which takes an error code
+in hexadecimal representation as parameter). Please refer to your SSL
+library's documentation to find the exhaustive list of error codes.</p>
+<h3 class="keyword" id="ssl_bc_err_str">ssl_bc_err_str : string</h3>
+<p>When the outgoing connection was made over an SSL/TLS transport layer,
+returns a string representation of the last error of the first error stack
+that was raised on the connection from the backend's perspective. See also
+"<a class="xr" href="#ssl_fc_err">ssl_fc_err</a>".</p>
+<h3 class="keyword" id="ssl_bc_is_resumed">ssl_bc_is_resumed : boolean</h3>
+<p>Returns true when the back connection was made over an SSL/TLS transport
+layer and the newly created SSL session was resumed using a cached
+session or a TLS ticket. It can be used in a tcp-check or an http-check
+ruleset.</p>
+<h3 class="keyword" id="ssl_bc_npn">ssl_bc_npn : string</h3>
+<p>This extracts the Next Protocol Negotiation field from an outgoing connection
+made via a TLS transport layer. The result is a string containing the
+protocol name negotiated with the server . The SSL library must have been
+built with support for TLS extensions enabled (check haproxy -vv). Note that
+the TLS NPN extension is not advertised unless the "npn" keyword on the
+"server" line specifies a protocol list. Also, nothing forces the server to
+pick a protocol from this list, any other one may be used. Please note that
+the TLS NPN extension was replaced with ALPN. It can be used in a tcp-check
+or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_protocol">ssl_bc_protocol : string</h3>
+<p>Returns the name of the used protocol when the outgoing connection was made
+over an SSL/TLS transport layer. It can be used in a tcp-check or an
+http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_unique_id">ssl_bc_unique_id : binary</h3>
+<p>When the outgoing connection was made over an SSL/TLS transport layer,
+returns the TLS unique ID as defined in RFC5929 section <a class="xr" href="haproxy-3.1.html#3">3</a>. The unique id
+can be encoded to base64 using the converter: "ssl_bc_unique_id,base64". It
+can be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_server_random">ssl_bc_server_random : binary</h3>
+<p>Returns the server random of the back connection when the incoming connection
+was made over an SSL/TLS transport layer. It is useful to to decrypt traffic
+sent using ephemeral ciphers. This requires OpenSSL &gt;= 1.1.0, or BoringSSL.
+It can be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_session_id">ssl_bc_session_id : binary</h3>
+<p>Returns the SSL ID of the back connection when the outgoing connection was
+made over an SSL/TLS transport layer. It is useful to log if we want to know
+if session was reused or not. It can be used in a tcp-check or an http-check
+ruleset.</p>
+<h3 class="keyword" id="ssl_bc_session_key">ssl_bc_session_key : binary</h3>
+<p>Returns the SSL session master key of the back connection when the outgoing
+connection was made over an SSL/TLS transport layer. It is useful to decrypt
+traffic sent using ephemeral ciphers. This requires OpenSSL &gt;= 1.1.0, or
+BoringSSL. It can be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_bc_use_keysize">ssl_bc_use_keysize : integer</h3>
+<p>Returns the symmetric cipher key size used in bits when the outgoing
+connection was made over an SSL/TLS transport layer. It can be used in a
+tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="ssl_c_ca_err">ssl_c_ca_err : integer</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the ID of the first error detected during verification of the client
+certificate at depth &gt; 0, or 0 if no error was encountered during this
+verification process. Please refer to your SSL library's documentation to
+find the exhaustive list of error codes.</p>
+<h3 class="keyword" id="ssl_c_ca_err_depth">ssl_c_ca_err_depth : integer</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the depth in the CA chain of the first error detected during the
+verification of the client certificate. If no error is encountered, 0 is
+returned.</p>
+<h3 class="keyword" id="ssl_c_chain_der">ssl_c_chain_der : binary</h3>
+<p>Returns the DER formatted chain certificate presented by the client when the
+incoming connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form. One
+can parse the result with any lib accepting ASN.1 DER data. It currently
+does not support resumed sessions.</p>
+<h3 class="keyword" id="ssl_c_der">ssl_c_der : binary</h3>
+<p>Returns the DER formatted certificate presented by the client when the
+incoming connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form.</p>
+<h3 class="keyword" id="ssl_c_err">ssl_c_err : integer</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the ID of the first error detected during verification at depth 0, or
+0 if no error was encountered during this verification process. Please refer
+to your SSL library's documentation to find the exhaustive list of error
+codes.</p>
+<h3 class="keyword" id="ssl_c_i_dn">ssl_c_i_dn([&lt;entry&gt;[,&lt;occ&gt;[,&lt;format&gt;]]]) : string</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the full distinguished name of the issuer of the certificate
+presented by the client when no &lt;entry&gt; is specified, or the value of the
+first given entry found from the beginning of the DN. If a positive/negative
+occurrence number is specified as the optional second argument, it returns
+the value of the nth given entry value from the beginning/end of the DN.
+For instance, "ssl_c_i_dn(OU,2)" the second organization unit, and
+"ssl_c_i_dn(CN)" retrieves the common name.
+The &lt;format&gt; parameter allows you to receive the DN suitable for
+consumption by different protocols. Currently supported is rfc2253 for
+LDAP v3.
+If you'd like to modify the format only you can specify an empty string
+and zero for the first two parameters. Example: ssl_c_i_dn(,0,rfc2253)</p>
+<h3 class="keyword" id="ssl_c_key_alg">ssl_c_key_alg : string</h3>
+<p>Returns the name of the algorithm used to generate the key of the certificate
+presented by the client when the incoming connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_c_notafter">ssl_c_notafter : string</h3>
+<p>Returns the end date presented by the client as a formatted string
+YYMMDDhhmmss[Z] when the incoming connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_c_notbefore">ssl_c_notbefore : string</h3>
+<p>Returns the start date presented by the client as a formatted string
+YYMMDDhhmmss[Z] when the incoming connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_c_s_dn">ssl_c_s_dn([&lt;entry&gt;[,&lt;occ&gt;[,&lt;format&gt;]]]) : string</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the full distinguished name of the subject of the certificate
+presented by the client when no &lt;entry&gt; is specified, or the value of the
+first given entry found from the beginning of the DN. If a positive/negative
+occurrence number is specified as the optional second argument, it returns
+the value of the nth given entry value from the beginning/end of the DN.
+For instance, "ssl_c_s_dn(OU,2)" the second organization unit, and
+"ssl_c_s_dn(CN)" retrieves the common name.
+The &lt;format&gt; parameter allows you to receive the DN suitable for
+consumption by different protocols. Currently supported is rfc2253 for
+LDAP v3.
+If you'd like to modify the format only you can specify an empty string
+and zero for the first two parameters. Example: ssl_c_s_dn(,0,rfc2253)</p>
+<h3 class="keyword" id="ssl_c_serial">ssl_c_serial : binary</h3>
+<p>Returns the serial of the certificate presented by the client when the
+incoming connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form.</p>
+<h3 class="keyword" id="ssl_c_sha1">ssl_c_sha1 : binary</h3>
+<p>Returns the SHA-1 fingerprint of the certificate presented by the client when
+the incoming connection was made over an SSL/TLS transport layer. This can be
+used to stick a client to a server, or to pass this information to a server.
+Note that the output is binary, so if you want to pass that signature to the
+server, you need to encode it in hex or base64, such as in the example below:</p>
+<p>Example:</p>
+<pre>http-request set-header X-SSL-Client-SHA1 %[ssl_c_sha1,hex]</pre>
+<h3 class="keyword" id="ssl_c_sig_alg">ssl_c_sig_alg : string</h3>
+<p>Returns the name of the algorithm used to sign the certificate presented by
+the client when the incoming connection was made over an SSL/TLS transport
+layer.</p>
+<h3 class="keyword" id="ssl_c_used">ssl_c_used : boolean</h3>
+<p>Returns true if current SSL session uses a client certificate even if current
+connection uses SSL session resumption. See also "<a class="xr" href="#ssl_fc_has_crt">ssl_fc_has_crt</a>".</p>
+<h3 class="keyword" id="ssl_c_verify">ssl_c_verify : integer</h3>
+<p>Returns the verify result error ID when the incoming connection was made over
+an SSL/TLS transport layer, otherwise zero if no error is encountered. Please
+refer to your SSL library's documentation for an exhaustive list of error
+codes.</p>
+<h3 class="keyword" id="ssl_c_version">ssl_c_version : integer</h3>
+<p>Returns the version of the certificate presented by the client when the
+incoming connection was made over an SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_f_der">ssl_f_der : binary</h3>
+<p>Returns the DER formatted certificate presented by the frontend when the
+incoming connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form.</p>
+<h3 class="keyword" id="ssl_f_i_dn">ssl_f_i_dn([&lt;entry&gt;[,&lt;occ&gt;[,&lt;format&gt;]]]) : string</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the full distinguished name of the issuer of the certificate
+presented by the frontend when no &lt;entry&gt; is specified, or the value of the
+first given entry found from the beginning of the DN. If a positive/negative
+occurrence number is specified as the optional second argument, it returns
+the value of the nth given entry value from the beginning/end of the DN.
+For instance, "ssl_f_i_dn(OU,2)" the second organization unit, and
+"ssl_f_i_dn(CN)" retrieves the common name.
+The &lt;format&gt; parameter allows you to receive the DN suitable for
+consumption by different protocols. Currently supported is rfc2253 for
+LDAP v3.
+If you'd like to modify the format only you can specify an empty string
+and zero for the first two parameters. Example: ssl_f_i_dn(,0,rfc2253)</p>
+<h3 class="keyword" id="ssl_f_key_alg">ssl_f_key_alg : string</h3>
+<p>Returns the name of the algorithm used to generate the key of the certificate
+presented by the frontend when the incoming connection was made over an
+SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_f_notafter">ssl_f_notafter : string</h3>
+<p>Returns the end date presented by the frontend as a formatted string
+YYMMDDhhmmss[Z] when the incoming connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_f_notbefore">ssl_f_notbefore : string</h3>
+<p>Returns the start date presented by the frontend as a formatted string
+YYMMDDhhmmss[Z] when the incoming connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_f_s_dn">ssl_f_s_dn([&lt;entry&gt;[,&lt;occ&gt;[,&lt;format&gt;]]]) : string</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the full distinguished name of the subject of the certificate
+presented by the frontend when no &lt;entry&gt; is specified, or the value of the
+first given entry found from the beginning of the DN. If a positive/negative
+occurrence number is specified as the optional second argument, it returns
+the value of the nth given entry value from the beginning/end of the DN.
+For instance, "ssl_f_s_dn(OU,2)" the second organization unit, and
+"ssl_f_s_dn(CN)" retrieves the common name.
+The &lt;format&gt; parameter allows you to receive the DN suitable for
+consumption by different protocols. Currently supported is rfc2253 for
+LDAP v3.
+If you'd like to modify the format only you can specify an empty string
+and zero for the first two parameters. Example: ssl_f_s_dn(,0,rfc2253)</p>
+<h3 class="keyword" id="ssl_f_serial">ssl_f_serial : binary</h3>
+<p>Returns the serial of the certificate presented by the frontend when the
+incoming connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form.</p>
+<h3 class="keyword" id="ssl_f_sha1">ssl_f_sha1 : binary</h3>
+<p>Returns the SHA-1 fingerprint of the certificate presented by the frontend
+when the incoming connection was made over an SSL/TLS transport layer. This
+can be used to know which certificate was chosen using SNI.</p>
+<h3 class="keyword" id="ssl_f_sig_alg">ssl_f_sig_alg : string</h3>
+<p>Returns the name of the algorithm used to sign the certificate presented by
+the frontend when the incoming connection was made over an SSL/TLS transport
+layer.</p>
+<h3 class="keyword" id="ssl_f_version">ssl_f_version : integer</h3>
+<p>Returns the version of the certificate presented by the frontend when the
+incoming connection was made over an SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_fc">ssl_fc : boolean</h3>
+<p>Returns true when the front connection was made via an SSL/TLS transport
+layer and is locally deciphered. This means it has matched a socket declared
+with a "bind" line having the "ssl" option.</p>
+<p>Example :</p>
+<pre># This passes "X-Proto: https" to servers when client connects over SSL
+listen http-https
+    bind :80
+    bind :443 ssl crt /etc/haproxy.pem
+    http-request add-header X-Proto https if { ssl_fc }</pre>
+<h3 class="keyword" id="ssl_fc_alg_keysize">ssl_fc_alg_keysize : integer</h3>
+<p>Returns the symmetric cipher key size supported in bits when the incoming
+connection was made over an SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_fc_alpn">ssl_fc_alpn : string</h3>
+<p>This extracts the Application Layer Protocol Negotiation field from an
+incoming connection made via a TLS transport layer and locally deciphered by
+HAProxy. The result is a string containing the protocol name advertised by
+the client. The SSL library must have been built with support for TLS
+extensions enabled (check haproxy -vv). Note that the TLS ALPN extension is
+not advertised unless the "alpn" keyword on the "bind" line specifies a
+protocol list. Also, nothing forces the client to pick a protocol from this
+list, any other one may be requested. The TLS ALPN extension is meant to
+replace the TLS NPN extension. See also "<a class="xr" href="#ssl_fc_npn">ssl_fc_npn</a>".</p>
+<h3 class="keyword" id="ssl_fc_cipher">ssl_fc_cipher : string</h3>
+<p>Returns the name of the used cipher when the incoming connection was made
+over an SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_fc_cipherlist_bin">ssl_fc_cipherlist_bin([&lt;filter_option&gt;]) : binary</h3>
+<p>Returns the binary form of the client hello cipher list. The maximum
+returned value length is limited by the shared capture buffer size
+controlled by "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" setting. Setting
+&lt;filter_option&gt; allows to filter returned data. Accepted values:</p>
+<pre>0 : return the full list of ciphers (default)
+1 : exclude GREASE (RFC8701) values from the output</pre>
+<p>Example:</p>
+<pre>http-request set-header X-SSL-JA3 %[ssl_fc_protocol_hello_id],\
+    %[ssl_fc_cipherlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_extlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_eclist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_ecformats_bin,be2dec(-,1)]
+acl is_malware req.fhdr(x-ssl-ja3),digest(md5),hex \
+    -f /path/to/file/with/malware-ja3.lst
+http-request set-header X-Malware True if is_malware
+http-request set-header X-Malware False if !is_malware</pre>
+<h3 class="keyword" id="ssl_fc_cipherlist_hex">ssl_fc_cipherlist_hex([&lt;filter_option&gt;]) : string</h3>
+<p>Returns the binary form of the client hello cipher list encoded as
+hexadecimal. The maximum returned value length is limited by the shared
+capture buffer size controlled by "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" setting.
+Setting &lt;filter_option&gt; allows to filter returned data. Accepted values:</p>
+<pre>0 : return the full list of ciphers (default)
+1 : exclude GREASE (RFC8701) values from the output</pre>
+<h3 class="keyword" id="ssl_fc_cipherlist_str">ssl_fc_cipherlist_str([&lt;filter_option&gt;]) : string</h3>
+<p>Returns the decoded text form of the client hello cipher list. The maximum
+returned value length is limited by the shared capture buffer size
+controlled by "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" setting. Setting
+&lt;filter_option&gt; allows to filter returned data. Accepted values:</p>
+<pre>0 : return the full list of ciphers (default)
+1 : exclude GREASE (RFC8701) values from the output</pre>
+<p>Note that this sample-fetch is only available with OpenSSL &gt;= 1.0.2. If the
+function is not enabled, this sample-fetch returns the hash like
+"<a class="xr" href="#ssl_fc_cipherlist_xxh">ssl_fc_cipherlist_xxh</a>".</p>
+<h3 class="keyword" id="ssl_fc_cipherlist_xxh">ssl_fc_cipherlist_xxh : integer</h3>
+<p>Returns a xxh64 of the cipher list. This hash can return only if the value
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" is set greater than 0, however the hash take
+into account all the data of the cipher list.</p>
+<h3 class="keyword" id="ssl_fc_ecformats_bin">ssl_fc_ecformats_bin : binary</h3>
+<p>Return the binary form of the client hello supported elliptic curve point
+formats. The maximum returned value length is limited by the shared capture
+buffer size controlled by "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" setting.</p>
+<p>Example:</p>
+<pre>http-request set-header X-SSL-JA3 %[ssl_fc_protocol_hello_id],\
+    %[ssl_fc_cipherlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_extlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_eclist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_ecformats_bin,be2dec(-,1)]
+acl is_malware req.fhdr(x-ssl-ja3),digest(md5),hex \
+    -f /path/to/file/with/malware-ja3.lst
+http-request set-header X-Malware True if is_malware
+http-request set-header X-Malware False if !is_malware</pre>
+<h3 class="keyword" id="ssl_fc_eclist_bin">ssl_fc_eclist_bin([&lt;filter_option&gt;]) : binary</h3>
+<p>Returns the binary form of the client hello supported elliptic curves. The
+maximum returned value length is limited by the shared capture buffer size
+controlled by "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" setting. Setting
+&lt;filter_option&gt; allows to filter returned data. Accepted values:</p>
+<pre>0 : return the full list of supported elliptic curves (default)
+1 : exclude GREASE (RFC8701) values from the output</pre>
+<p>Example:</p>
+<pre>http-request set-header X-SSL-JA3 %[ssl_fc_protocol_hello_id],\
+    %[ssl_fc_cipherlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_extlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_eclist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_ecformats_bin,be2dec(-,1)]
+acl is_malware req.fhdr(x-ssl-ja3),digest(md5),hex \
+    -f /path/to/file/with/malware-ja3.lst
+http-request set-header X-Malware True if is_malware
+http-request set-header X-Malware False if !is_malware</pre>
+<h3 class="keyword" id="ssl_fc_extlist_bin">ssl_fc_extlist_bin([&lt;filter_option&gt;]) : binary</h3>
+<p>Returns the binary form of the client hello extension list. The maximum
+returned value length is limited by the shared capture buffer size
+controlled by "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" setting. Setting
+&lt;filter_option&gt; allows to filter returned data. Accepted values:</p>
+<pre>0 : return the full list of extensions (default)
+1 : exclude GREASE (RFC8701) values from the output</pre>
+<p>Example:</p>
+<pre>http-request set-header X-SSL-JA3 %[ssl_fc_protocol_hello_id],\
+    %[ssl_fc_cipherlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_extlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_eclist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_ecformats_bin,be2dec(-,1)]
+acl is_malware req.fhdr(x-ssl-ja3),digest(md5),hex \
+    -f /path/to/file/with/malware-ja3.lst
+http-request set-header X-Malware True if is_malware
+http-request set-header X-Malware False if !is_malware</pre>
+<h3 class="keyword" id="ssl_fc_client_random">ssl_fc_client_random : binary</h3>
+<p>Returns the client random of the front connection when the incoming connection
+was made over an SSL/TLS transport layer. It is useful to to decrypt traffic
+sent using ephemeral ciphers. This requires OpenSSL &gt;= 1.1.0, or BoringSSL.</p>
+<h3 class="keyword" id="ssl_fc_client_early_traffic_secret">ssl_fc_client_early_traffic_secret : string</h3>
+<p>Return the CLIENT_EARLY_TRAFFIC_SECRET as an hexadecimal string for the
+front connection when the incoming connection was made over a TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_client_handshake_traffic_secret">ssl_fc_client_handshake_traffic_secret : string</h3>
+<p>Return the CLIENT_HANDSHAKE_TRAFFIC_SECRET as an hexadecimal string for the
+front connection when the incoming connection was made over a TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_client_traffic_secret_0">ssl_fc_client_traffic_secret_0 : string</h3>
+<p>Return the CLIENT_TRAFFIC_SECRET_0 as an hexadecimal string for the
+front connection when the incoming connection was made over a TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_exporter_secret">ssl_fc_exporter_secret : string</h3>
+<p>Return the EXPORTER_SECRET as an hexadecimal string for the
+front connection when the incoming connection was made over a TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_early_exporter_secret">ssl_fc_early_exporter_secret : string</h3>
+<p>Return the EARLY_EXPORTER_SECRET as an hexadecimal string for the
+front connection when the incoming connection was made over an TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_err">ssl_fc_err : integer</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the ID of the last error of the first error stack raised on the
+frontend side, or 0 if no error was encountered. It can be used to identify
+handshake related errors other than verify ones (such as cipher mismatch), as
+well as other read or write errors occurring during the connection's
+lifetime.  Any error happening during the client's certificate verification
+process will not be raised through this fetch but via the existing
+"<a class="xr" href="#ssl_c_err">ssl_c_err</a>", "<a class="xr" href="#ssl_c_ca_err">ssl_c_ca_err</a>" and "<a class="xr" href="#ssl_c_ca_err_depth">ssl_c_ca_err_depth</a>" fetches. In order to get
+a text description of this error code, you can either use the
+"<a class="xr" href="#ssl_fc_err_str">ssl_fc_err_str</a>" sample fetch or use the "openssl errstr" command (which
+takes an error code in hexadecimal representation as parameter). Please refer
+to your SSL library's documentation to find the exhaustive list of error
+codes.</p>
+<h3 class="keyword" id="ssl_fc_err_str">ssl_fc_err_str : string</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns a string representation of the last error of the first error stack
+that was raised on the frontend side. Any error happening during the client's
+certificate verification process will not be raised through this fetch. See
+also "<a class="xr" href="#ssl_fc_err">ssl_fc_err</a>".</p>
+<h3 class="keyword" id="ssl_fc_has_crt">ssl_fc_has_crt : boolean</h3>
+<p>Returns true if a client certificate is present in an incoming connection over
+SSL/TLS transport layer. Useful if 'verify' statement is set to 'optional'.
+Note: on SSL session resumption with Session ID or TLS ticket, client
+certificate is not present in the current connection but may be retrieved
+from the cache or the ticket. So prefer "<a class="xr" href="#ssl_c_used">ssl_c_used</a>" if you want to check if
+current SSL session uses a client certificate.</p>
+<h3 class="keyword" id="ssl_fc_has_early">ssl_fc_has_early : boolean</h3>
+<p>Returns true if early data were sent, and the handshake didn't happen yet. As
+it has security implications, it is useful to be able to refuse those, or
+wait until the handshake happened.</p>
+<h3 class="keyword" id="ssl_fc_has_sni">ssl_fc_has_sni : boolean</h3>
+<p>This checks for the presence of a Server Name Indication TLS extension (SNI)
+in an incoming connection was made over an SSL/TLS transport layer. Returns
+true when the incoming connection presents a TLS SNI field. This requires
+that the SSL library is built with support for TLS extensions enabled (check
+haproxy -vv).</p>
+<h3 class="keyword" id="ssl_fc_is_resumed">ssl_fc_is_resumed : boolean</h3>
+<p>Returns true if the SSL/TLS session has been resumed through the use of
+SSL session cache or TLS tickets on an incoming connection over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_fc_npn">ssl_fc_npn : string</h3>
+<p>This extracts the Next Protocol Negotiation field from an incoming connection
+made via a TLS transport layer and locally deciphered by HAProxy. The result
+is a string containing the protocol name advertised by the client. The SSL
+library must have been built with support for TLS extensions enabled (check
+haproxy -vv). Note that the TLS NPN extension is not advertised unless the
+"npn" keyword on the "bind" line specifies a protocol list. Also, nothing
+forces the client to pick a protocol from this list, any other one may be
+requested. Please note that the TLS NPN extension was replaced with ALPN.</p>
+<h3 class="keyword" id="ssl_fc_protocol">ssl_fc_protocol : string</h3>
+<p>Returns the name of the used protocol when the incoming connection was made
+over an SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_fc_protocol_hello_id">ssl_fc_protocol_hello_id : integer</h3>
+<p>The version of the TLS protocol by which the client wishes to communicate
+during the session as indicated in client hello message. This value can
+return only if the value "<a class="xr" href="haproxy-3.2.html#tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size</a>" is set greater than
+0.</p>
+<p>Example:</p>
+<pre>http-request set-header X-SSL-JA3 %[ssl_fc_protocol_hello_id],\
+    %[ssl_fc_cipherlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_extlist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_eclist_bin(1),be2dec(-,2)],\
+    %[ssl_fc_ecformats_bin,be2dec(-,1)]
+acl is_malware req.fhdr(x-ssl-ja3),digest(md5),hex \
+    -f /path/to/file/with/malware-ja3.lst
+http-request set-header X-Malware True if is_malware
+http-request set-header X-Malware False if !is_malware</pre>
+<h3 class="keyword" id="ssl_fc_unique_id">ssl_fc_unique_id : binary</h3>
+<p>When the incoming connection was made over an SSL/TLS transport layer,
+returns the TLS unique ID as defined in RFC5929 section <a class="xr" href="haproxy-3.1.html#3">3</a>. The unique id
+can be encoded to base64 using the converter: "ssl_fc_unique_id,base64".</p>
+<h3 class="keyword" id="ssl_fc_server_handshake_traffic_secret">ssl_fc_server_handshake_traffic_secret : string</h3>
+<p>Return the SERVER_HANDSHAKE_TRAFFIC_SECRET as an hexadecimal string for the
+front connection when the incoming connection was made over a TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_server_traffic_secret_0">ssl_fc_server_traffic_secret_0 : string</h3>
+<p>Return the SERVER_TRAFFIC_SECRET_0 as an hexadecimal string for the
+front connection when the incoming connection was made over an TLS 1.3
+transport layer.
+Require OpenSSL &gt;= 1.1.1. This is one of the keys dumped by the OpenSSL
+keylog callback to generate the SSLKEYLOGFILE. The SSL Key logging must be
+activated with "tune.ssl.keylog on" in the global section. See also
+"<a class="xr" href="haproxy-3.2.html#tune.ssl.keylog">tune.ssl.keylog</a>"</p>
+<h3 class="keyword" id="ssl_fc_server_random">ssl_fc_server_random : binary</h3>
+<p>Returns the server random of the front connection when the incoming connection
+was made over an SSL/TLS transport layer. It is useful to to decrypt traffic
+sent using ephemeral ciphers. This requires OpenSSL &gt;= 1.1.0, or BoringSSL.</p>
+<h3 class="keyword" id="ssl_fc_session_id">ssl_fc_session_id : binary</h3>
+<p>Returns the SSL ID of the front connection when the incoming connection was
+made over an SSL/TLS transport layer. It is useful to stick a given client to
+a server. It is important to note that some browsers refresh their session ID
+every few minutes.</p>
+<h3 class="keyword" id="ssl_fc_session_key">ssl_fc_session_key : binary</h3>
+<p>Returns the SSL session master key of the front connection when the incoming
+connection was made over an SSL/TLS transport layer. It is useful to decrypt
+traffic sent using ephemeral ciphers. This requires OpenSSL &gt;= 1.1.0, or
+BoringSSL.</p>
+<h3 class="keyword" id="ssl_fc_sni">ssl_fc_sni : string</h3>
+<p>This extracts the Server Name Indication TLS extension (SNI) field from an
+incoming connection made via an SSL/TLS transport layer and locally
+deciphered by HAProxy. The result (when present) typically is a string
+matching the HTTPS host name (253 chars or less). The SSL library must have
+been built with support for TLS extensions enabled (check haproxy -vv).</p>
+<p>This fetch is different from "<a class="xr" href="#req.ssl_sni">req.ssl_sni</a>" above in that it applies to the
+connection being deciphered by HAProxy and not to SSL contents being blindly
+forwarded. See also "ssl_fc_sni_end" and "ssl_fc_sni_reg" below. This
+requires that the SSL library is built with support for TLS extensions
+enabled (check haproxy -vv).</p>
+<p>CAUTION! Except under very specific conditions, it is normally not correct to
+use this field as a substitute for the HTTP "Host" header field. For example,
+when forwarding an HTTPS connection to a server, the SNI field must be set
+from the HTTP Host header field using "req.hdr(host)" and not from the front
+SNI value. The reason is that SNI is solely used to select the certificate
+the server side will present, and that clients are then allowed to send
+requests with different Host values as long as they match the names in the
+certificate. As such, "<a class="xr" href="#ssl_fc_sni">ssl_fc_sni</a>" should normally not be used as an argument
+to the "<a class="xr" href="haproxy-5.2.html#sni">sni</a>" server keyword, unless the backend works in TCP mode.</p>
+<p>ACL derivatives :</p>
+<pre>ssl_fc_sni_end : suffix match
+ssl_fc_sni_reg : regex match</pre>
+<h3 class="keyword" id="ssl_fc_use_keysize">ssl_fc_use_keysize : integer</h3>
+<p>Returns the symmetric cipher key size used in bits when the incoming
+connection was made over an SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_s_der">ssl_s_der : binary</h3>
+<p>Returns the DER formatted certificate presented by the server when the
+outgoing connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form.</p>
+<h3 class="keyword" id="ssl_s_chain_der">ssl_s_chain_der : binary</h3>
+<p>Returns the DER formatted chain certificate presented by the server when the
+outgoing connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form. One
+can parse the result with any lib accepting ASN.1 DER data. It currently
+does not support resumed sessions.</p>
+<h3 class="keyword" id="ssl_s_key_alg">ssl_s_key_alg : string</h3>
+<p>Returns the name of the algorithm used to generate the key of the certificate
+presented by the server when the outgoing connection was made over an
+SSL/TLS transport layer.</p>
+<h3 class="keyword" id="ssl_s_notafter">ssl_s_notafter : string</h3>
+<p>Returns the end date presented by the server as a formatted string
+YYMMDDhhmmss[Z] when the outgoing connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_s_notbefore">ssl_s_notbefore : string</h3>
+<p>Returns the start date presented by the server as a formatted string
+YYMMDDhhmmss[Z] when the outgoing connection was made over an SSL/TLS
+transport layer.</p>
+<h3 class="keyword" id="ssl_s_i_dn">ssl_s_i_dn([&lt;entry&gt;[,&lt;occ&gt;[,&lt;format&gt;]]]) : string</h3>
+<p>When the outgoing connection was made over an SSL/TLS transport layer,
+returns the full distinguished name of the issuer of the certificate
+presented by the server when no &lt;entry&gt; is specified, or the value of the
+first given entry found from the beginning of the DN. If a positive/negative
+occurrence number is specified as the optional second argument, it returns
+the value of the nth given entry value from the beginning/end of the DN.
+For instance, "ssl_s_i_dn(OU,2)" the second organization unit, and
+"ssl_s_i_dn(CN)" retrieves the common name.
+The &lt;format&gt; parameter allows you to receive the DN suitable for
+consumption by different protocols. Currently supported is rfc2253 for
+LDAP v3.
+If you'd like to modify the format only you can specify an empty string
+and zero for the first two parameters. Example: ssl_s_i_dn(,0,rfc2253)</p>
+<h3 class="keyword" id="ssl_s_s_dn">ssl_s_s_dn([&lt;entry&gt;[,&lt;occ&gt;[,&lt;format&gt;]]]) : string</h3>
+<p>When the outgoing connection was made over an SSL/TLS transport layer,
+returns the full distinguished name of the subject of the certificate
+presented by the server when no &lt;entry&gt; is specified, or the value of the
+first given entry found from the beginning of the DN. If a positive/negative
+occurrence number is specified as the optional second argument, it returns
+the value of the nth given entry value from the beginning/end of the DN.
+For instance, "ssl_s_s_dn(OU,2)" the second organization unit, and
+"ssl_s_s_dn(CN)" retrieves the common name.
+The &lt;format&gt; parameter allows you to receive the DN suitable for
+consumption by different protocols. Currently supported is rfc2253 for
+LDAP v3.
+If you'd like to modify the format only you can specify an empty string
+and zero for the first two parameters. Example: ssl_s_s_dn(,0,rfc2253)</p>
+<h3 class="keyword" id="ssl_s_serial">ssl_s_serial : binary</h3>
+<p>Returns the serial of the certificate presented by the server when the
+outgoing connection was made over an SSL/TLS transport layer. When used for
+an ACL, the value(s) to match against can be passed in hexadecimal form.</p>
+<h3 class="keyword" id="ssl_s_sha1">ssl_s_sha1 : binary</h3>
+<p>Returns the SHA-1 fingerprint of the certificate presented by the server
+when the outgoing connection was made over an SSL/TLS transport layer. This
+can be used to know which certificate was chosen using SNI.</p>
+<h3 class="keyword" id="ssl_s_sig_alg">ssl_s_sig_alg : string</h3>
+<p>Returns the name of the algorithm used to sign the certificate presented by
+the server when the outgoing connection was made over an SSL/TLS transport
+layer.</p>
+<h3 class="keyword" id="ssl_s_version">ssl_s_version : integer</h3>
+<p>Returns the version of the certificate presented by the server when the
+outgoing connection was made over an SSL/TLS transport layer.</p>
+<h3 id="7.3.5">7.3.5. Fetching samples from buffer contents (Layer 6)</h3>
+<p>Fetching samples from buffer contents is a bit different from the previous
+sample fetches above because the sampled data are ephemeral. These data can
+only be used when they're available and will be lost when they're forwarded.
+For this reason, samples fetched from buffer contents during a request cannot
+be used in a response for example. Even while the data are being fetched, they
+can change. Sometimes it is necessary to set some delays or combine multiple
+sample fetch methods to ensure that the expected data are complete and usable,
+for example through TCP request content inspection. Please see the "tcp-request
+content" keyword for more detailed information on the subject.</p>
+<dl>
+<dt id="Warning"><code>Warning :</code></dt>
+<dd>
+<p>Following sample fetches are ignored if used from HTTP proxies. They
+only deal with raw contents found in the buffers. On their side,
+HTTP proxies use structured content. Thus raw representation of
+these data are meaningless. A warning is emitted if an ACL relies on
+one of the following sample fetches. But it is not possible to detect
+all invalid usage (for instance inside a log-format string or a
+sample expression). So be careful.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="distcc_body">distcc_body(&lt;token&gt;[,&lt;occ&gt;]) : binary</h3>
+<p>Parses a distcc message and returns the body associated to occurrence #&lt;occ&gt;
+of the token &lt;token&gt;. Occurrences start at 1, and when unspecified, any may
+match though in practice only the first one is checked for now. This can be
+used to extract file names or arguments in files built using distcc through
+HAProxy. Please refer to distcc's protocol documentation for the complete
+list of supported tokens.</p>
+<h3 class="keyword" id="distcc_param">distcc_param(&lt;token&gt;[,&lt;occ&gt;]) : integer</h3>
+<p>Parses a distcc message and returns the parameter associated to occurrence
+#&lt;occ&gt; of the token &lt;token&gt;. Occurrences start at 1, and when unspecified,
+any may match though in practice only the first one is checked for now. This
+can be used to extract certain information such as the protocol version, the
+file size or the argument in files built using distcc through HAProxy.
+Another use case consists in waiting for the start of the preprocessed file
+contents before connecting to the server to avoid keeping idle connections.
+Please refer to distcc's protocol documentation for the complete list of
+supported tokens.</p>
+<p>Example :</p>
+<pre># wait up to 20s for the pre-processed file to be uploaded
+tcp-request inspect-delay 20s
+tcp-request content accept if { distcc_param(DOTI) -m found }
+# send large files to the big farm
+use_backend big_farm if { distcc_param(DOTI) gt 1000000 }</pre>
+<h3 class="keyword" id="payload">payload(&lt;offset&gt;,&lt;length&gt;) : binary (deprecated)</h3>
+<p>This is an alias for "<a class="xr" href="#req.payload">req.payload</a>" when used in the context of a request (e.g.
+"<a class="xr" href="haproxy-4.2-stick-table.html#stick-on">stick on</a>", "<a class="xr" href="haproxy-4.2-stick-table.html#stick-match">stick match</a>"), and for "<a class="xr" href="#res.payload">res.payload</a>" when used in the context of
+a response such as in "stick store response".</p>
+<h3 class="keyword" id="payload_lv">payload_lv(&lt;offset1&gt;,&lt;length&gt;[,&lt;offset2&gt;]) : binary (deprecated)</h3>
+<p>This is an alias for "<a class="xr" href="#req.payload_lv">req.payload_lv</a>" when used in the context of a request
+(e.g. "<a class="xr" href="haproxy-4.2-stick-table.html#stick-on">stick on</a>", "<a class="xr" href="haproxy-4.2-stick-table.html#stick-match">stick match</a>"), and for "<a class="xr" href="#res.payload_lv">res.payload_lv</a>" when used in the
+context of a response such as in "stick store response".</p>
+<h3 class="keyword" id="req.len">req.len : integer
+<br>req_len : integer (deprecated)</h3>
+<p>Returns an integer value corresponding to the number of bytes present in the
+request buffer. This is mostly used in ACL. It is important to understand
+that this test does not return false as long as the buffer is changing. This
+means that a check with equality to zero will almost always immediately match
+at the beginning of the session, while a test for more data will wait for
+that data to come in and return false only when HAProxy is certain that no
+more data will come in. This test was designed to be used with TCP request
+content inspection.</p>
+<h3 class="keyword" id="req.payload">req.payload(&lt;offset&gt;,&lt;length&gt;) : binary</h3>
+<p>This extracts a binary block of &lt;length&gt; bytes and starting at byte &lt;offset&gt;
+in the request buffer. As a special case, if the &lt;length&gt; argument is zero,
+the the whole buffer from &lt;offset&gt; to the end is extracted. This can be used
+with ACLs in order to check for the presence of some content in a buffer at
+any location.</p>
+<p>ACL derivatives :</p>
+<pre>req.payload(&lt;offset&gt;,&lt;length&gt;) : hex binary match</pre>
+<h3 class="keyword" id="req.payload_lv">req.payload_lv(&lt;offset1&gt;,&lt;length&gt;[,&lt;offset2&gt;]) : binary</h3>
+<p>This extracts a binary block whose size is specified at &lt;offset1&gt; for &lt;length&gt;
+bytes, and which starts at &lt;offset2&gt; if specified or just after the length in
+the request buffer. The &lt;offset2&gt; parameter also supports relative offsets if
+prepended with a '+' or '-' sign.</p>
+<p>ACL derivatives :</p>
+<pre>req.payload_lv(&lt;offset1&gt;,&lt;length&gt;[,&lt;offset2&gt;]) : hex binary match</pre>
+<p>Example : please consult the example from the "<a class="xr" href="haproxy-4.2-stick-table.html#stick-store-response">stick store-response</a>" keyword.</p>
+<h3 class="keyword" id="req.proto_http">req.proto_http : boolean
+<br>req_proto_http : boolean (deprecated)</h3>
+<p>Returns true when data in the request buffer look like HTTP and correctly
+parses as such. It is the same parser as the common HTTP request parser which
+is used so there should be no surprises. The test does not match until the
+request is complete, failed or timed out. This test may be used to report the
+protocol in TCP logs, but the biggest use is to block TCP request analysis
+until a complete HTTP request is present in the buffer, for example to track
+a header.</p>
+<p>Example:</p>
+<pre># track request counts per "base" (concatenation of Host+URL)
+tcp-request inspect-delay 10s
+tcp-request content reject if !HTTP
+tcp-request content track-sc0 base table req-rate</pre>
+<h3 class="keyword" id="req.rdp_cookie">req.rdp_cookie([&lt;name&gt;]) : string
+<br>rdp_cookie([&lt;name&gt;]) : string (deprecated)</h3>
+<p>When the request buffer looks like the RDP protocol, extracts the RDP cookie
+&lt;name&gt;, or any cookie if unspecified. The parser only checks for the first
+cookie, as illustrated in the RDP protocol specification. The cookie name is
+case insensitive. Generally the "MSTS" cookie name will be used, as it can
+contain the user name of the client connecting to the server if properly
+configured on the client. The "MSTSHASH" cookie is often used as well for
+session stickiness to servers.</p>
+<p>This differs from "balance rdp-cookie" in that any balancing algorithm may be
+used and thus the distribution of clients to backend servers is not linked to
+a hash of the RDP cookie. It is envisaged that using a balancing algorithm
+such as "balance roundrobin" or "balance leastconn" will lead to a more even
+distribution of clients to backend servers than the hash used by "balance
+rdp-cookie".</p>
+<p>ACL derivatives :</p>
+<pre>req.rdp_cookie([&lt;name&gt;]) : exact string match</pre>
+<p>Example :</p>
+<pre>listen tse-farm
+    bind 0.0.0.0:3389
+    # wait up to 5s for an RDP cookie in the request
+    tcp-request inspect-delay 5s
+    tcp-request content accept if RDP_COOKIE
+    # apply RDP cookie persistence
+    persist rdp-cookie
+    # Persist based on the mstshash cookie
+    # This is only useful makes sense if
+    # balance rdp-cookie is not used
+    stick-table type string size 204800
+    stick on req.rdp_cookie(mstshash)
+    server srv1 1.1.1.1:3389
+    server srv1 1.1.1.2:3389</pre>
+<p>See also : "balance rdp-cookie", "<a class="xr" href="haproxy-4.2-server.html#persist-rdp-cookie">persist rdp-cookie</a>", "tcp-request" and the
+"<a class="xr" href="#req.rdp_cookie">req.rdp_cookie</a>" ACL.</p>
+<h3 class="keyword" id="req.rdp_cookie_cnt">req.rdp_cookie_cnt([name]) : integer
+<br>rdp_cookie_cnt([name]) : integer (deprecated)</h3>
+<p>Tries to parse the request buffer as RDP protocol, then returns an integer
+corresponding to the number of RDP cookies found. If an optional cookie name
+is passed, only cookies matching this name are considered. This is mostly
+used in ACL.</p>
+<p>ACL derivatives :</p>
+<pre>req.rdp_cookie_cnt([&lt;name&gt;]) : integer match</pre>
+<h3 class="keyword" id="req.ssl_alpn">req.ssl_alpn : string</h3>
+<p>Returns a string containing the values of the Application-Layer Protocol
+Negotiation (ALPN) TLS extension (RFC7301), sent by the client within the SSL
+ClientHello message. Note that this only applies to raw contents found in the
+request buffer and not to the contents deciphered via an SSL data layer, so
+this will not work with "bind" lines having the "ssl" option. This is useful
+in ACL to make a routing decision based upon the ALPN preferences of a TLS
+client, like in the example below. See also "<a class="xr" href="#ssl_fc_alpn">ssl_fc_alpn</a>".</p>
+<p>Examples :</p>
+<pre># Wait for a client hello for at most 5 seconds
+tcp-request inspect-delay 5s
+tcp-request content accept if { req.ssl_hello_type 1 }
+use_backend bk_acme if { req.ssl_alpn acme-tls/1 }
+default_backend bk_default</pre>
+<h3 class="keyword" id="req.ssl_ec_ext">req.ssl_ec_ext : boolean</h3>
+<p>Returns a boolean identifying if client sent the Supported Elliptic Curves
+Extension as defined in RFC4492, section <a class="xr" href="haproxy-5.1.html#5.1">5.1</a>. within the SSL ClientHello
+message. This can be used to present ECC compatible clients with EC
+certificate and to use RSA for all others, on the same IP address. Note that
+this only applies to raw contents found in the request buffer and not to
+contents deciphered via an SSL data layer, so this will not work with "bind"
+lines having the "ssl" option.</p>
+<h3 class="keyword" id="req.ssl_hello_type">req.ssl_hello_type : integer
+<br>req_ssl_hello_type : integer (deprecated)</h3>
+<p>Returns an integer value containing the type of the SSL hello message found
+in the request buffer if the buffer contains data that parse as a complete
+SSL (v3 or superior) client hello message. Note that this only applies to raw
+contents found in the request buffer and not to contents deciphered via an
+SSL data layer, so this will not work with "bind" lines having the "ssl"
+option. This is mostly used in ACL to detect presence of an SSL hello message
+that is supposed to contain an SSL session ID usable for stickiness.</p>
+<h3 class="keyword" id="req.ssl_sni">req.ssl_sni : string
+<br>req_ssl_sni : string (deprecated)</h3>
+<p>Returns a string containing the value of the Server Name TLS extension sent
+by a client in a TLS stream passing through the request buffer if the buffer
+contains data that parse as a complete SSL (v3 or superior) client hello
+message. Note that this only applies to raw contents found in the request
+buffer and not to contents deciphered via an SSL data layer, so this will not
+work with "bind" lines having the "ssl" option. This will only work for actual
+implicit TLS based protocols like HTTPS (443), IMAPS (993), SMTPS (465),
+however it will not work for explicit TLS based protocols, like SMTP (25/587)
+or IMAP (143). SNI normally contains the name of the host the client tries to
+connect to (for recent browsers). SNI is useful for allowing or denying access
+to certain hosts when SSL/TLS is used by the client. This test was designed to
+be used with TCP request content inspection. If content switching is needed,
+it is recommended to first wait for a complete client hello (type 1), like in
+the example below. See also "<a class="xr" href="#ssl_fc_sni">ssl_fc_sni</a>".</p>
+<p>ACL derivatives :</p>
+<pre>req.ssl_sni : exact string match</pre>
+<p>Examples :</p>
+<pre># Wait for a client hello for at most 5 seconds
+tcp-request inspect-delay 5s
+tcp-request content accept if { req.ssl_hello_type 1 }
+use_backend bk_allow if { req.ssl_sni -f allowed_sites }
+default_backend bk_sorry_page</pre>
+<h3 class="keyword" id="req.ssl_st_ext">req.ssl_st_ext : integer</h3>
+<p>Returns 0 if the client didn't send a SessionTicket TLS Extension (RFC5077)
+Returns 1 if the client sent SessionTicket TLS Extension
+Returns 2 if the client also sent non-zero length TLS SessionTicket
+Note that this only applies to raw contents found in the request buffer and
+not to contents deciphered via an SSL data layer, so this will not work with
+"bind" lines having the "ssl" option. This can for example be used to detect
+whether the client sent a SessionTicket or not and stick it accordingly, if
+no SessionTicket then stick on SessionID or don't stick as there's no server
+side state is there when SessionTickets are in use.</p>
+<h3 class="keyword" id="req.ssl_ver">req.ssl_ver : integer
+<br>req_ssl_ver : integer (deprecated)</h3>
+<p>Returns an integer value containing the version of the SSL/TLS protocol of a
+stream present in the request buffer. Both SSLv2 hello messages and SSLv3
+messages are supported. TLSv1 is announced as SSL version 3.1. The value is
+composed of the major version multiplied by 65536, added to the minor
+version. Note that this only applies to raw contents found in the request
+buffer and not to contents deciphered via an SSL data layer, so this will not
+work with "bind" lines having the "ssl" option. The ACL version of the test
+matches against a decimal notation in the form MAJOR.MINOR (e.g. 3.1). This
+fetch is mostly used in ACL.</p>
+<p>ACL derivatives :</p>
+<pre>req.ssl_ver : decimal match</pre>
+<h3 class="keyword" id="res.len">res.len : integer</h3>
+<p>Returns an integer value corresponding to the number of bytes present in the
+response buffer. This is mostly used in ACL. It is important to understand
+that this test does not return false as long as the buffer is changing. This
+means that a check with equality to zero will almost always immediately match
+at the beginning of the session, while a test for more data will wait for
+that data to come in and return false only when HAProxy is certain that no
+more data will come in. This test was designed to be used with TCP response
+content inspection. But it may also be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.payload">res.payload(&lt;offset&gt;,&lt;length&gt;) : binary</h3>
+<p>This extracts a binary block of &lt;length&gt; bytes and starting at byte &lt;offset&gt;
+in the response buffer. As a special case, if the &lt;length&gt; argument is zero,
+the whole buffer from &lt;offset&gt; to the end is extracted. This can be used
+with ACLs in order to check for the presence of some content in a buffer at
+any location. It may also be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.payload_lv">res.payload_lv(&lt;offset1&gt;,&lt;length&gt;[,&lt;offset2&gt;]) : binary</h3>
+<p>This extracts a binary block whose size is specified at &lt;offset1&gt; for &lt;length&gt;
+bytes, and which starts at &lt;offset2&gt; if specified or just after the length in
+the response buffer. The &lt;offset2&gt; parameter also supports relative offsets
+if prepended with a '+' or '-' sign. It may also be used in tcp-check based
+expect rules.</p>
+<p>Example : please consult the example from the "<a class="xr" href="haproxy-4.2-stick-table.html#stick-store-response">stick store-response</a>" keyword.</p>
+<h3 class="keyword" id="res.ssl_hello_type">res.ssl_hello_type : integer
+<br>rep_ssl_hello_type : integer (deprecated)</h3>
+<p>Returns an integer value containing the type of the SSL hello message found
+in the response buffer if the buffer contains data that parses as a complete
+SSL (v3 or superior) hello message. Note that this only applies to raw
+contents found in the response buffer and not to contents deciphered via an
+SSL data layer, so this will not work with "server" lines having the "ssl"
+option. This is mostly used in ACL to detect presence of an SSL hello message
+that is supposed to contain an SSL session ID usable for stickiness.</p>
+<h3 class="keyword" id="wait_end">wait_end : boolean</h3>
+<p>This fetch either returns true when the inspection period is over, or does
+not fetch. It is only used in ACLs, in conjunction with content analysis to
+avoid returning a wrong verdict early. It may also be used to delay some
+actions, such as a delayed reject for some special addresses. Since it either
+stops the rules evaluation or immediately returns true, it is recommended to
+use this acl as the last one in a rule. Please note that the default ACL
+"WAIT_END" is always usable without prior declaration. This test was designed
+to be used with TCP request content inspection.</p>
+<p>Examples :</p>
+<pre># delay every incoming request by 2 seconds
+tcp-request inspect-delay 2s
+tcp-request content accept if WAIT_END
+
+# don't immediately tell bad guys they are rejected
+tcp-request inspect-delay 10s
+acl goodguys src 10.0.0.0/24
+acl badguys  src 10.0.1.0/24
+tcp-request content accept if goodguys
+tcp-request content reject if badguys WAIT_END
+tcp-request content reject</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 7.3.4 and 7.3.5 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

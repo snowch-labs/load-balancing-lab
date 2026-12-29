@@ -7,11 +7,12 @@ Nothing that this makes is committed, so chapters that are written at the same t
 is online when chapters/NN-FOLDER/chapter.json exists: see docs/writing-a-chapter.md. The shared shell comes from
 .work/shared at the commit in SHARED_REVISION (tests/setup.sh fetches it)."""
 from pathlib import Path
+from urllib.parse import quote
 import hashlib, html, json, re, shutil, subprocess, sys
 
 ROOT = Path(__file__).parent
 SHARED, OUT = ROOT/'.work/shared', ROOT/'.work/web/load-balancing-lab'
-SHELL = ['header-controls.mjs', 'settings-choice.mjs', 'course-reset.mjs', 'chapter-end.mjs', 'manuals.mjs', 'manual-reader.mjs', 'manuals.css',
+SHELL = ['code-runner.css', 'header-controls.mjs', 'settings-choice.mjs', 'course-reset.mjs', 'chapter-end.mjs', 'manuals.mjs', 'manual-reader.mjs', 'manuals.css',
          'manual-reader.css', 'course-parts.css', 'app-status.css', 'editor.mjs', 'editor.css', 'header-controls.LICENSE.txt']
 NAME, TAGLINE = 'Load Balancing Lab', 'Load balancing on real Linux in your browser'
 REPO = 'https://github.com/snowch-labs/load-balancing-lab'
@@ -66,7 +67,7 @@ def page(title, body, depth, main='', head='', scripts=''):
 <title>{esc(title)} · {NAME}</title>
 <meta name="course-base" content="{base}">
 {manual}<link rel="icon" type="image/svg+xml" href="{base}icon.svg">
-{''.join(f'<link rel="stylesheet" href="{base}{name}">' + chr(10) for name in ['shell/course-parts.css', 'shell/app-status.css', 'shell/manuals.css', 'shell/manual-reader.css', 'shell/editor.css', 'course.css'])}<script src="{base}theme.js"></script>
+{''.join(f'<link rel="stylesheet" href="{base}{name}">' + chr(10) for name in ['shell/course-parts.css', 'shell/app-status.css', 'shell/code-runner.css', 'shell/manuals.css', 'shell/manual-reader.css', 'shell/editor.css', 'course.css'])}<script src="{base}theme.js"></script>
 {head}{scripts}<script type="module" src="{base}app.mjs"></script>
 <header class="site-header"><a class="brand" href="{base}" data-home><span aria-hidden="true">&gt;_</span> {NAME}</a><small class="header-subtitle" data-subtitle>{TAGLINE}</small><div class="header-actions"></div></header>
 <main{main}>
@@ -78,7 +79,7 @@ def page(title, body, depth, main='', head='', scripts=''):
 <section id="source-and-licences" class="source-block" tabindex="-1" aria-labelledby="source-and-licences-title">
 <p>Use trusted code only. Keep secrets out of the guest.</p>
 <p>The servers run in this browser tab: Debian 12's Linux kernel and packages in the v86 emulator. Each host is a set of Linux namespaces. Nothing is sent anywhere; the network exists only in this tab.</p>
-<p class="source-links"><a href="{base}machine/NOTICE.txt">Licences of the software in the lessons</a> <a href="{base}machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a></p>
+<p class="source-links"><a href="{base}machine/NOTICE.txt">Licences of the software in the lessons</a> <a href="{base}machine/LICENSE-v86.txt">v86 licence (BSD-2-Clause)</a> <a href="{base}manuals/NOTICE.md">Licences of the manuals</a></p>
 <p class="source-links"><span>This course:</span> <a href="{base}LICENSE.txt">MIT licence</a> <a href="{base}shell/LICENSE.txt">App shell licence (MIT)</a> <a href="{base}shell/header-controls.LICENSE.txt">Material Symbols licence (Apache-2.0)</a> <a href="{REPO}">Course repository</a> <a href="https://github.com/snowch-labs/course-and-lab-shared/tree/{revision()}">App shell source</a></p>
 </section>
 </details>
@@ -296,10 +297,18 @@ def home(parts):
     return page('Learn load balancing by breaking and mending it', main, 0, main=' class="home-main" data-course-contents'), {'chapters': {'ready': len(online), 'planned': total}}
 
 
+MANUALS = '''<p class="place"><a href="../">Contents</a></p>
+<h1>Manuals</h1>
+<p class="lead">These are the official manuals of the programs in the lessons, in the versions that run there. No page is shortened.</p>
+<p>In a lesson, they are under Manuals at the top of the page. In its terminal, <code>man</code> and a name open a page, for example:</p>
+<pre class="code-block">man curl</pre>
+<div data-manual-reader><p>The manuals need JavaScript.</p></div>'''
+
+
 def build():
     need(SHARED.exists() and subprocess.check_output(['git', '-C', SHARED, 'rev-parse', 'HEAD'], text=True).strip() == revision(), '.work/shared is not at SHARED_REVISION: run tests/setup.sh')
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(ROOT/'site', OUT)
+    shutil.copytree(ROOT/'site', OUT, ignore=shutil.ignore_patterns('out'))
     (OUT/'shell').mkdir()
     for name in SHELL:
         shutil.copyfile(SHARED/'platform/shell/src'/name, OUT/'shell'/name)
@@ -326,6 +335,7 @@ def build():
     put('course.json', json.dumps(facts) + '\n')
     how = (ROOT/'site/how-it-works/index.html').read_text()
     put('how-it-works/index.html', page('How can a browser tab run a balancer and its servers?', how, 1, main=' data-how'))
+    put('manuals/index.html', page('Manuals', MANUALS, 1))
     # Every style and script is named with one version, so that no browser mixes an old one with a new one.
     mark = hashlib.sha256(b''.join(p.read_bytes() for p in sorted(OUT.rglob('*')) if p.suffix in ('.css', '.js', '.mjs'))).hexdigest()[:12]
     for path in OUT.rglob('*.html'):
@@ -335,17 +345,41 @@ def build():
     print(len(online), 'chapters,', sum(len(c['pages']) for c in online), 'pages,', sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) >> 20, 'MB in', OUT.relative_to(ROOT))
 
 
+def manual_links(text):
+    """What is wrong with the pages of the manual set that a page names: in its part `manuals`, and in links in its text."""
+    entries = re.search(r'<script type="application/json" data-lesson-manuals>(.*?)</script>', text, re.S)
+    named = [(e['page'], e.get('anchor')) for e in json.loads(entries[1]) if e.get('page')] if entries else []
+    problems = [f'the manual "{e["tool"]}" has an anchor and no page' for e in (json.loads(entries[1]) if entries else []) if e.get('anchor') and not e.get('page')]
+    for tag in re.findall(r'<a\s[^>]*(?:data-manual-page|[?&;]manual=)[^>]*>', text):
+        value = {name: html.unescape(v) for name, v in re.findall(r'([\w-]+)="([^"]*)"', tag)}
+        name, anchor = value.get('data-manual-page'), value.get('data-manual-anchor')
+        if value.get('href') != '?manual=' + quote(name or '') + (f'&manual-at={quote(anchor)}' if anchor else ''):
+            problems.append(f'a link to a manual needs the same page and anchor in its href and in its data-manual- attributes: {tag}')
+        named.append((name, anchor))
+    for name, anchor in named:
+        file = OUT/'manuals/pages'/f'{name}.html'
+        if not file.is_file():
+            problems.append(f'the manual set has no page {name}: site/manuals/index.json lists them')
+        elif anchor and f' id="{html.escape(anchor)}"' not in file.read_text():
+            problems.append(f'the manual page {name} has no anchor {anchor}')
+    return problems
+
+
 def check():
-    """Links lead somewhere, and inline code follows the shared rule (no space or operator in it)."""
+    """Links lead somewhere, also those to the manual set, and inline code follows the shared rule (no space or operator in it)."""
     bad = []
     for path in OUT.rglob('*.html'):
         text = path.read_text()
+        shipped = path.parent == OUT/'manuals/pages'  # Other people's pages: tools/manuals/tool.py checks them.
         for link in re.findall(r'(?:href|src)="([^"#:?]+)', text):
-            if link in ('http', 'https'):
+            if link in ('http', 'https', 'mailto'):
                 continue
             target = (path.parent/link).resolve()
             if not (target.is_file() or (target/'index.html').is_file()):
                 bad.append(f'{path.relative_to(OUT)}: {link} leads nowhere')
+        if shipped:
+            continue
+        bad += [f'{path.relative_to(OUT)}: {problem}' for problem in manual_links(text)]
         prose = re.sub(r'<(pre|script|svg|template)\b.*?</\1>', '', text, flags=re.S)
         for code in re.findall(r'<code>(.*?)</code>', prose, re.S):
             if re.search(r'[ |=]', html.unescape(code)):

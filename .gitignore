@@ -1,5 +1,6 @@
 .work/
 guest/out/
+site/manuals/out/
 node_modules/
 __pycache__/
 shots/
