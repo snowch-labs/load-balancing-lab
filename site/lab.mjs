@@ -66,7 +66,8 @@ export function createLab({base, status, noun = 'servers'}) {
         else if (byte === 0x1f) {
           const [, code, server, ms] = frame.split(' ');
           frame = null;
-          if (ms) dispatchEvent(new CustomEvent('visitor', {detail: {code, server, ms: +ms}}));
+          // A connection that was cut off has no status: the script then sends another word in its place.
+          if (ms) dispatchEvent(new CustomEvent('visitor', {detail: {code: /^\d{3}$/.test(code) ? code : '000', server, ms: +ms}}));
         // A frame that was cut off, by Ctrl+C for example: what follows is the terminal's.
         } else if (byte < 0x20 || frame.length > 60) { frame = null; print(byte); } else frame += String.fromCharCode(byte);
       });

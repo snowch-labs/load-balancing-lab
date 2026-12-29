@@ -10,7 +10,7 @@ export async function mountCourseManuals() {
   const data = document.querySelector('[data-lesson-manuals]'), entries = data ? JSON.parse(data.textContent) : [];
   const set = document.querySelector('meta[name=manual-set]') ? SET : null;
   if (!entries.length && !set) return;
-  mounted = mountManuals({appId: 'load-balancing', references: {page: entries}, getRoute: () => 'page', ...(set ? {set: {url: set, pageUrl: set}} : {})});
+  mounted = mountManuals({appId: 'load-balancing', headerTargets: ['.header-actions'], references: {page: entries}, getRoute: () => 'page', ...(set ? {set: {url: set, pageUrl: set}} : {})});
 }
 
 // What the terminal prints for a `man` command, or null for any other command.
