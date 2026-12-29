@@ -1,0 +1,223 @@
+<article class="man-page doc-page" data-page="haproxy-1" lang="en">
+<h1 id="1">1. Quick reminder about HTTP</h1>
+<p>When HAProxy is running in HTTP mode, both the request and the response are
+fully analyzed and indexed, thus it becomes possible to build matching criteria
+on almost anything found in the contents.</p>
+<p>However, it is important to understand how HTTP requests and responses are
+formed, and how HAProxy decomposes them. It will then become easier to write
+correct rules and to debug existing configurations.</p>
+<h3 id="1.1">1.1. The HTTP transaction model</h3>
+<p>The HTTP protocol is transaction-driven. This means that each request will lead
+to one and only one response. Traditionally, a TCP connection is established
+from the client to the server, a request is sent by the client through the
+connection, the server responds, and the connection is closed. A new request
+will involve a new connection :</p>
+<pre>[CON1] [REQ1] ... [RESP1] [CLO1] [CON2] [REQ2] ... [RESP2] [CLO2] ...</pre>
+<p>In this mode, called the "HTTP close" mode, there are as many connection
+establishments as there are HTTP transactions. Since the connection is closed
+by the server after the response, the client does not need to know the content
+length.</p>
+<p>Due to the transactional nature of the protocol, it was possible to improve it
+to avoid closing a connection between two subsequent transactions. In this mode
+however, it is mandatory that the server indicates the content length for each
+response so that the client does not wait indefinitely. For this, a special
+header is used: "Content-length". This mode is called the "keep-alive" mode :</p>
+<pre>[CON] [REQ1] ... [RESP1] [REQ2] ... [RESP2] [CLO] ...</pre>
+<p>Its advantages are a reduced latency between transactions, and less processing
+power required on the server side. It is generally better than the close mode,
+but not always because the clients often limit their concurrent connections to
+a smaller value.</p>
+<p>Another improvement in the communications is the pipelining mode. It still uses
+keep-alive, but the client does not wait for the first response to send the
+second request. This is useful for fetching large number of images composing a
+page :</p>
+<pre>[CON] [REQ1] [REQ2] ... [RESP1] [RESP2] [CLO] ...</pre>
+<p>This can obviously have a tremendous benefit on performance because the network
+latency is eliminated between subsequent requests. Many HTTP agents do not
+correctly support pipelining since there is no way to associate a response with
+the corresponding request in HTTP. For this reason, it is mandatory for the
+server to reply in the exact same order as the requests were received.</p>
+<p>The next improvement is the multiplexed mode, as implemented in HTTP/2 and HTTP/3.
+This time, each transaction is assigned a single stream identifier, and all
+streams are multiplexed over an existing connection. Many requests can be sent in
+parallel by the client, and responses can arrive in any order since they also
+carry the stream identifier.</p>
+<p>HTTP/3 is implemented over QUIC, itself implemented over UDP. QUIC solves the
+head of line blocking at transport level by means of independently treated
+streams. Indeed, when experiencing loss, an impacted stream does not affect the
+other streams.</p>
+<p>By default HAProxy operates in keep-alive mode with regards to persistent
+connections: for each connection it processes each request and response, and
+leaves the connection idle on both sides between the end of a response and the
+start of a new request. When it receives HTTP/2 connections from a client, it
+processes all the requests in parallel and leaves the connection idling,
+waiting for new requests, just as if it was a keep-alive HTTP connection.</p>
+<p>HAProxy supports 4 connection modes :</p>
+<pre>- keep alive    : all requests and responses are processed (default)
+- tunnel        : only the first request and response are processed,
+                  everything else is forwarded with no analysis (deprecated).
+- server close  : the server-facing connection is closed after the response.
+- close         : the connection is actively closed after end of response.</pre>
+<h3 id="1.2">1.2. HTTP request</h3>
+<p>First, let's consider this HTTP request :</p>
+<pre>Line     Contents
+number
+   1     GET /serv/login.php?lang=en&amp;profile=2 HTTP/1.1
+   2     Host: www.mydomain.com
+   3     User-agent: my small browser
+   4     Accept: image/jpeg, image/gif
+   5     Accept: image/png</pre>
+<h3 id="1.2.1">1.2.1. The Request line</h3>
+<p>Line 1 is the "request line". It is always composed of 3 fields :</p>
+<pre>- a METHOD      : GET
+- a URI         : /serv/login.php?lang=en&amp;profile=2
+- a version tag : HTTP/1.1</pre>
+<p>All of them are delimited by what the standard calls LWS (linear white spaces),
+which are commonly spaces, but can also be tabs or line feeds/carriage returns
+followed by spaces/tabs. The method itself cannot contain any colon (':') and
+is limited to alphabetic letters. All those various combinations make it
+desirable that HAProxy performs the splitting itself rather than leaving it to
+the user to write a complex or inaccurate regular expression.</p>
+<p>The URI itself can have several forms :</p>
+<div class="manual-item">
+<p>- A "relative URI" :</p>
+<pre>/serv/login.php?lang=en&amp;profile=2</pre>
+<p>It is a complete URL without the host part. This is generally what is
+received by servers, reverse proxies and transparent proxies.</p>
+</div>
+<div class="manual-item">
+<p>- An "absolute URI", also called a "URL" :</p>
+<pre>http://192.168.0.12:8080/serv/login.php?lang=en&amp;profile=2</pre>
+<p>It is composed of a "scheme" (the protocol name followed by '://'), a host
+name or address, optionally a colon (':') followed by a port number, then
+a relative URI beginning at the first slash ('/') after the address part.
+This is generally what proxies receive, but a server supporting HTTP/1.1
+must accept this form too.</p>
+</div>
+<div class="manual-item">
+<p>- a star ('*') : this form is only accepted in association with the OPTIONS
+method and is not relayable. It is used to inquiry a next hop's
+capabilities.</p>
+</div>
+<div class="manual-item">
+<p>- an address:port combination : 192.168.0.12:80
+This is used with the CONNECT method, which is used to establish TCP
+tunnels through HTTP proxies, generally for HTTPS, but sometimes for
+other protocols too.</p>
+</div>
+<p>In a relative URI, two sub-parts are identified. The part before the question
+mark is called the "<a class="xr" href="haproxy-7.3.6.html#path">path</a>". It is typically the relative path to static objects
+on the server. The part after the question mark is called the "query string".
+It is mostly used with GET requests sent to dynamic scripts and is very
+specific to the language, framework or application in use.</p>
+<p>HTTP/2 doesn't convey a version information with the request, so the version is
+assumed to be the same as the one of the underlying protocol (i.e. "HTTP/2").</p>
+<h3 id="1.2.2">1.2.2. The request headers</h3>
+<p>The headers start at the second line. They are composed of a name at the
+beginning of the line, immediately followed by a colon (':'). Traditionally,
+an LWS is added after the colon but that's not required. Then come the values.
+Multiple identical headers may be folded into one single line, delimiting the
+values with commas, provided that their order is respected. This is commonly
+encountered in the "Cookie:" field. A header may span over multiple lines if
+the subsequent lines begin with an LWS. In the example in 1.2, lines 4 and 5
+define a total of 3 values for the "Accept:" header.</p>
+<p>Contrary to a common misconception, header names are not case-sensitive, and
+their values are not either if they refer to other header names (such as the
+"Connection:" header). In HTTP/2, header names are always sent in lower case,
+as can be seen when running in debug mode. Internally, all header names are
+normalized to lower case so that HTTP/1.x and HTTP/2 use the exact same
+representation, and they are sent as-is on the other side. This explains why an
+HTTP/1.x request typed with camel case is delivered in lower case.</p>
+<p>The end of the headers is indicated by the first empty line. People often say
+that it's a double line feed, which is not exact, even if a double line feed
+is one valid form of empty line.</p>
+<p>Fortunately, HAProxy takes care of all these complex combinations when indexing
+headers, checking values and counting them, so there is no reason to worry
+about the way they could be written, but it is important not to accuse an
+application of being buggy if it does unusual, valid things.</p>
+<p>Important note:</p>
+<p>As suggested by RFC7231, HAProxy normalizes headers by replacing line breaks
+in the middle of headers by LWS in order to join multi-line headers. This
+is necessary for proper analysis and helps less capable HTTP parsers to work
+correctly and not to be fooled by such complex constructs.</p>
+<h3 id="1.3">1.3. HTTP response</h3>
+<p>An HTTP response looks very much like an HTTP request. Both are called HTTP
+messages. Let's consider this HTTP response :</p>
+<pre>Line     Contents
+number
+   1     HTTP/1.1 200 OK
+   2     Content-length: 350
+   3     Content-Type: text/html</pre>
+<p>As a special case, HTTP supports so called "Informational responses" as status
+codes 1xx. These messages are special in that they don't convey any part of the
+response, they're just used as sort of a signaling message to ask a client to
+continue to post its request for instance. In the case of a status 100 response
+the requested information will be carried by the next non-100 response message
+following the informational one. This implies that multiple responses may be
+sent to a single request, and that this only works when keep-alive is enabled
+(1xx messages are HTTP/1.1 only). HAProxy handles these messages and is able to
+correctly forward and skip them, and only process the next non-100 response. As
+such, these messages are neither logged nor transformed, unless explicitly
+state otherwise. Status 101 messages indicate that the protocol is changing
+over the same connection and that HAProxy must switch to tunnel mode, just as
+if a CONNECT had occurred. Then the Upgrade header would contain additional
+information about the type of protocol the connection is switching to.</p>
+<h3 id="1.3.1">1.3.1. The response line</h3>
+<p>Line 1 is the "response line". It is always composed of 3 fields :</p>
+<pre>- a version tag : HTTP/1.1
+- a status code : 200
+- a reason      : OK</pre>
+<p>The status code is always 3-digit. The first digit indicates a general status :</p>
+<pre>- 1xx = informational message to be skipped (e.g. 100, 101)
+- 2xx = OK, content is following   (e.g. 200, 206)
+- 3xx = OK, no content following   (e.g. 302, 304)
+- 4xx = error caused by the client (e.g. 401, 403, 404)
+- 5xx = error caused by the server (e.g. 500, 502, 503)</pre>
+<p>Please refer to RFC7231 for the detailed meaning of all such codes. The
+"reason" field is just a hint, but is not parsed by clients. Anything can be
+found there, but it's a common practice to respect the well-established
+messages. It can be composed of one or multiple words, such as "OK", "Found",
+or "Authentication Required".</p>
+<p>HAProxy may emit the following status codes by itself :</p>
+<pre>Code  When / reason
+ 200  access to stats page, and when replying to monitoring requests
+ 301  when performing a redirection, depending on the configured code
+ 302  when performing a redirection, depending on the configured code
+ 303  when performing a redirection, depending on the configured code
+ 307  when performing a redirection, depending on the configured code
+ 308  when performing a redirection, depending on the configured code
+ 400  for an invalid or too large request
+ 401  when an authentication is required to perform the action (when
+      accessing the stats page)
+ 403  when a request is forbidden by a "http-request deny" rule
+ 404  when the requested resource could not be found
+ 408  when the request timeout strikes before the request is complete
+ 410  when the requested resource is no longer available and will not
+      be available again
+ 500  when HAProxy encounters an unrecoverable internal error, such as a
+      memory allocation failure, which should never happen
+ 501 when HAProxy is unable to satisfy a client request because of an
+     unsupported feature
+ 502  when the server returns an empty, invalid or incomplete response, or
+      when an "http-response deny" rule blocks the response.
+ 503  when no server was available to handle the request, or in response to
+      monitoring requests which match the "monitor fail" condition
+ 504  when the response timeout strikes before the server responds</pre>
+<p>The error 4xx and 5xx codes above may be customized (see "<a class="xr" href="haproxy-4.2-cookie.html#errorloc">errorloc</a>" in section
+<a class="xr" href="haproxy-4.2-acl.html#4.2">4.2</a>).</p>
+<h3 id="1.3.2">1.3.2. The response headers</h3>
+<p>Response headers work exactly like request headers, and as such, HAProxy uses
+the same parsing function for both. Please refer to paragraph 1.2.2 for more
+details.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 1 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

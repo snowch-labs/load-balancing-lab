@@ -1,0 +1,1189 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-http-request" lang="en">
+<h3 class="keyword" id="http-request">http-request &lt;action&gt; [options...] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>Access control for Layer 7 requests</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   yes</pre>
+<p>The http-request statement defines a set of rules which apply to layer 7
+processing. The rules are evaluated in their declaration order when they are
+met in a frontend, listen or backend section. Any rule may optionally be
+followed by an ACL-based condition, in which case it will only be evaluated
+if the condition is true.</p>
+<p>The first keyword is the rule's action. Several types of actions are
+supported:</p>
+<div class="manual-item">
+<p>- add-acl(&lt;file-name&gt;) &lt;key fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- add-header &lt;name&gt; &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- allow</p>
+</div>
+<div class="manual-item">
+<p>- auth [realm &lt;realm&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- cache-use &lt;name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- capture &lt;sample&gt; [ len &lt;length&gt; | id &lt;id&gt; ]</p>
+</div>
+<div class="manual-item">
+<p>- del-acl(&lt;file-name&gt;) &lt;key fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- del-header &lt;name&gt; [ -m &lt;meth&gt; ]</p>
+</div>
+<div class="manual-item">
+<p>- del-map(&lt;file-name&gt;) &lt;key fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- deny [ { status | deny_status } &lt;code&gt;]  ...</p>
+</div>
+<div class="manual-item">
+<p>- disable-l7-retry</p>
+</div>
+<div class="manual-item">
+<p>- do-resolve(&lt;var&gt;,&lt;resolvers&gt;,[ipv4,ipv6]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- early-hint &lt;name&gt; &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- normalize-uri &lt;normalizer&gt;</p>
+</div>
+<div class="manual-item">
+<p>- redirect &lt;rule&gt;</p>
+</div>
+<div class="manual-item">
+<p>- reject</p>
+</div>
+<div class="manual-item">
+<p>- replace-header &lt;name&gt; &lt;match-regex&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- replace-path &lt;match-regex&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- replace-pathq &lt;match-regex&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- replace-uri &lt;match-regex&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- replace-value &lt;name&gt; &lt;match-regex&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- return [status &lt;code&gt;] [content-type &lt;type&gt;] ...</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc0(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc1(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- set-dst &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-dst-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-header &lt;name&gt; &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-log-level &lt;level&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-map(&lt;file-name&gt;) &lt;key fmt&gt; &lt;value fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-mark &lt;mark&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-method &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-nice &lt;nice&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-path &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-pathq &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-priority-class &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-priority-offset &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-query &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-src-port &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-timeout { server | tunnel } { &lt;timeout&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- set-tos &lt;tos&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-uri &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- silent-drop</p>
+</div>
+<div class="manual-item">
+<p>- strict-mode { on | off }</p>
+</div>
+<div class="manual-item">
+<p>- tarpit [ { status | deny_status } &lt;code&gt;] ...</p>
+</div>
+<div class="manual-item">
+<p>- track-sc0 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc1 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc2 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- unset-var(&lt;var-name&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- use-service &lt;service-name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- wait-for-body time &lt;time&gt; [ at-least &lt;bytes&gt; ]</p>
+</div>
+<div class="manual-item">
+<p>- wait-for-handshake</p>
+</div>
+<div class="manual-item">
+<p>- cache-use &lt;name&gt;</p>
+</div>
+<p>The supported actions are described below.</p>
+<p>There is no limit to the number of http-request statements per instance.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Rules defined in the defaults section are evaluated before ones in the
+associated proxy section. To avoid ambiguities, in this case the same
+defaults section cannot be used by proxies with the frontend capability and
+by proxies with the backend capability. It means a listen section cannot use
+a defaults section defining such rules.</p>
+<p>Example:</p>
+<pre>acl nagios src 192.168.129.3
+acl local_net src 192.168.0.0/16
+acl auth_ok http_auth(L1)
+
+http-request allow if nagios
+http-request allow if local_net auth_ok
+http-request auth realm Gimme if local_net auth_ok
+http-request deny</pre>
+<p>Example:</p>
+<pre>acl key req.hdr(X-Add-Acl-Key) -m found
+acl add path /addacl
+acl del path /delacl
+
+acl myhost hdr(Host) -f myhost.lst
+
+http-request add-acl(myhost.lst) %[req.hdr(X-Add-Acl-Key)] if key add
+http-request del-acl(myhost.lst) %[req.hdr(X-Add-Acl-Key)] if key del</pre>
+<p>Example:</p>
+<pre>acl value  req.hdr(X-Value) -m found
+acl setmap path /setmap
+acl delmap path /delmap
+
+use_backend bk_appli if { hdr(Host),map_str(map.lst) -m found }
+
+http-request set-map(map.lst) %[src] %[req.hdr(X-Value)] if setmap value
+http-request del-map(map.lst) %[src]                     if delmap</pre>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-server.html#stats-http-request">stats http-request</a>", section <a class="xr" href="haproxy-3.3.html#3.4">3.4</a> about userlists and section <a class="xr" href="haproxy-7.1.html#7">7</a>
+about ACL usage.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="http-request-add-acl">http-request add-acl(&lt;file-name&gt;) &lt;key fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to add a new entry into an ACL. The ACL must be loaded from a
+file (even a dummy empty file). The file name of the ACL to be updated is
+passed between parentheses. It takes one argument: &lt;key fmt&gt;, which follows
+log-format rules, to collect content of the new entry. It performs a lookup
+in the ACL before insertion, to avoid duplicated (or more) values. This
+lookup is done by a linear search and can be expensive with large lists!
+It is the equivalent of the "add acl" command from the stats socket, but can
+be triggered by an HTTP request.</p>
+<h3 class="keyword" id="http-request-add-header">http-request add-header &lt;name&gt; &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This appends an HTTP header field whose name is specified in &lt;name&gt; and
+whose value is defined by &lt;fmt&gt; which follows the log-format rules (see
+Custom Log Format in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>). This is particularly useful to pass
+connection-specific information to the server (e.g. the client's SSL
+certificate), or to combine several headers into one. This rule is not
+final, so it is possible to add other similar rules. Note that header
+addition is performed immediately, so one rule might reuse the resulting
+header from a previous rule.</p>
+<h3 class="keyword" id="http-request-allow">http-request allow [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and lets the request pass the check.
+No further "<a class="xr" href="#http-request">http-request</a>" rules are evaluated for the current section.</p>
+<h3 class="keyword" id="http-request-auth">http-request auth [realm &lt;realm&gt;] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately responds with an
+HTTP 401 or 407 error code to invite the user to present a valid user name
+and password. No further "<a class="xr" href="#http-request">http-request</a>" rules are evaluated. An optional
+"realm" parameter is supported, it sets the authentication realm that is
+returned with the response (typically the application's name).</p>
+<p>The corresponding proxy's error message is used. It may be customized using
+an "errorfile" or an "<a class="xr" href="haproxy-4.2-http-check.html#http-error">http-error</a>" directive. For 401 responses, all
+occurrences of the WWW-Authenticate header are removed and replaced by a new
+one with a basic authentication challenge for realm "&lt;realm&gt;". For 407
+responses, the same is done on the Proxy-Authenticate header. If the error
+message must not be altered, consider to use "<a class="xr" href="#http-request-return">http-request return</a>" rule
+instead.</p>
+<p>Example:</p>
+<pre>acl auth_ok http_auth_group(L1) G1
+http-request auth unless auth_ok</pre>
+<h3 class="keyword" id="http-request-cache-use">http-request cache-use &lt;name&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>See section <a class="xr" href="haproxy-6.html#6.2">6.2</a> about cache setup.</p>
+<h3 class="keyword" id="http-request-capture">http-request capture &lt;sample&gt; [ len &lt;length&gt; | id &lt;id&gt; ]
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This captures sample expression &lt;sample&gt; from the request buffer, and
+converts it to a string of at most &lt;len&gt; characters. The resulting string is
+stored into the next request "capture" slot, so it will possibly appear next
+to some captured HTTP headers. It will then automatically appear in the logs,
+and it will be possible to extract it using sample fetch rules to feed it
+into headers or anything. The length should be limited given that this size
+will be allocated for each capture during the whole session life.
+Please check section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a> (Fetching samples) and "<a class="xr" href="haproxy-4.2-acl.html#capture-request-header">capture request header</a>" for
+more information.</p>
+<p>If the keyword "id" is used instead of "len", the action tries to store the
+captured string in a previously declared capture slot. This is useful to run
+captures in backends. The slot id can be declared by a previous directive
+"<a class="xr" href="#http-request-capture">http-request capture</a>" or with the "<a class="xr" href="haproxy-4.2-cookie.html#declare-capture">declare capture</a>" keyword.</p>
+<p>When using this action in a backend, double check that the relevant
+frontend(s) have the required capture slots otherwise, this rule will be
+ignored at run time. This can't be detected at configuration parsing time
+due to HAProxy's ability to dynamically resolve backend name at runtime.</p>
+<h3 class="keyword" id="http-request-del-acl">http-request del-acl(&lt;file-name&gt;) &lt;key fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to delete an entry from an ACL. The ACL must be loaded from a
+file (even a dummy empty file). The file name of the ACL to be updated is
+passed between parentheses. It takes one argument: &lt;key fmt&gt;, which follows
+log-format rules, to collect content of the entry to delete.
+It is the equivalent of the "del acl" command from the stats socket, but can
+be triggered by an HTTP request.</p>
+<h3 class="keyword" id="http-request-del-header">http-request del-header &lt;name&gt; [ -m &lt;meth&gt; ] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This removes all HTTP header fields whose name is specified in &lt;name&gt;. &lt;meth&gt;
+is the matching method, applied on the header name. Supported matching methods
+are "<a class="xr" href="haproxy-7.3.2.html#str">str</a>" (exact match), "beg" (prefix match), "end" (suffix match), "<a class="xr" href="haproxy-7.3.1.html#sub">sub</a>"
+(substring match) and "reg" (regex match). If not specified, exact matching
+method is used.</p>
+<h3 class="keyword" id="http-request-del-map">http-request del-map(&lt;file-name&gt;) &lt;key fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to delete an entry from a MAP. The MAP must be loaded from a
+file (even a dummy empty file). The file name of the MAP to be updated is
+passed between parentheses. It takes one argument: &lt;key fmt&gt;, which follows
+log-format rules, to collect content of the entry to delete.
+It takes one argument: "file name" It is the equivalent of the "del map"
+command from the stats socket, but can be triggered by an HTTP request.</p>
+<h3 class="keyword" id="http-request-deny">http-request deny [deny_status &lt;status&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-request deny [ { status | deny_status } &lt;code&gt;] [content-type &lt;type&gt;]
+<br>[ { default-errorfiles | errorfile &lt;file&gt; | errorfiles &lt;name&gt; |
+<br>file &lt;file&gt; | lf-file &lt;file&gt; | string &lt;str&gt; | lf-string &lt;fmt&gt; } ]
+<br>[ hdr &lt;name&gt; &lt;fmt&gt; ]*
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately rejects the request.
+By default an HTTP 403 error is returned. But the response may be customized
+using same syntax than "<a class="xr" href="#http-request-return">http-request return</a>" rules. Thus, see "http-request
+return" for details. For compatibility purpose, when no argument is defined,
+or only "deny_status", the argument "default-errorfiles" is implied. It means
+"http-request deny [deny_status &lt;status&gt;]" is an alias of
+"http-request deny [status &lt;status&gt;] default-errorfiles".
+No further "<a class="xr" href="#http-request">http-request</a>" rules are evaluated.
+See also "<a class="xr" href="#http-request-return">http-request return</a>".</p>
+<h3 class="keyword" id="http-request-disable-l7-retry">http-request disable-l7-retry [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This disables any attempt to retry the request if it fails for any other
+reason than a connection failure. This can be useful for example to make
+sure POST requests aren't retried on failure.</p>
+<h3 class="keyword" id="http-request-do-resolve">http-request do-resolve(&lt;var&gt;,&lt;resolvers&gt;,[ipv4,ipv6]) &lt;expr&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action performs a DNS resolution of the output of &lt;expr&gt; and stores
+the result in the variable &lt;var&gt;. It uses the DNS resolvers section
+pointed by &lt;resolvers&gt;.
+It is possible to choose a resolution preference using the optional
+arguments 'ipv4' or 'ipv6'.
+When performing the DNS resolution, the client side connection is on
+pause waiting till the end of the resolution.
+If an IP address can be found, it is stored into &lt;var&gt;. If any kind of
+error occurs, then &lt;var&gt; is not set.
+One can use this action to discover a server IP address at run time and
+based on information found in the request (IE a Host header).
+If this action is used to find the server's IP address (using the
+"set-dst" action), then the server IP address in the backend must be set
+to 0.0.0.0. The do-resolve action takes an host-only parameter, any port must
+be removed from the string.</p>
+<p>Example:</p>
+<pre>resolvers mydns
+  nameserver local 127.0.0.53:53
+  nameserver google 8.8.8.8:53
+  timeout retry   1s
+  hold valid 10s
+  hold nx 3s
+  hold other 3s
+  hold obsolete 0s
+  accepted_payload_size 8192
+
+frontend fe
+  bind 10.42.0.1:80
+  http-request do-resolve(txn.myip,mydns,ipv4) hdr(Host),host_only
+  http-request capture var(txn.myip) len 40</pre>
+<pre># return 503 when the variable is not set,
+# which mean DNS resolution error
+use_backend b_503 unless { var(txn.myip) -m found }
+
+default_backend be</pre>
+<pre>backend b_503
+  # dummy backend used to return 503.
+  # one can use the errorfile directive to send a nice
+  # 503 error page to end users
+
+backend be
+  # rule to prevent HAProxy from reconnecting to services
+  # on the local network (forged DNS name used to scan the network)
+  http-request deny if { var(txn.myip) -m ip 127.0.0.0/8 10.0.0.0/8 }
+  http-request set-dst var(txn.myip)
+  server clear 0.0.0.0:0</pre>
+<dl>
+<dt id="NOTE"><code>NOTE:</code></dt>
+<dd>
+<p>Don't forget to set the "protection" rules to ensure HAProxy won't
+be used to scan the network or worst won't loop over itself...</p>
+</dd>
+</dl>
+<h3 class="keyword" id="http-request-early-hint">http-request early-hint &lt;name&gt; &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to build an HTTP 103 Early Hints response prior to any other one.
+This appends an HTTP header field to this response whose name is specified in
+&lt;name&gt; and whose value is defined by &lt;fmt&gt; which follows the log-format rules
+(see Custom Log Format in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>). This is particularly useful to pass
+to the client some Link headers to preload resources required to render the
+HTML documents.</p>
+<p>See RFC 8297 for more information.</p>
+<h3 class="keyword" id="http-request-normalize-uri">http-request normalize-uri &lt;normalizer&gt; [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri fragment-encode [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri fragment-strip [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri path-merge-slashes [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri path-strip-dot [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri path-strip-dotdot [ full ] [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri percent-decode-unreserved [ strict ] [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri percent-to-uppercase [ strict ] [ { if | unless } &lt;condition&gt; ]
+<br>http-request normalize-uri query-sort-by-name [ { if | unless } &lt;condition&gt; ]</h3>
+<p>Performs normalization of the request's URI.</p>
+<p>URI normalization in HAProxy 2.4 is currently available as an experimental
+technical preview. As such, it requires the global directive
+'expose-experimental-directives' first to be able to invoke it. You should be
+prepared that the behavior of normalizers might change to fix possible
+issues, possibly breaking proper request processing in your infrastructure.</p>
+<p>Each normalizer handles a single type of normalization to allow for a
+fine-grained selection of the level of normalization that is appropriate for
+the supported backend.</p>
+<p>As an example the "path-strip-dotdot" normalizer might be useful for a static
+fileserver that directly maps the requested URI to the path within the local
+filesystem. However it might break routing of an API that expects a specific
+number of segments in the path.</p>
+<p>It is important to note that some normalizers might result in unsafe
+transformations for broken URIs. It might also be possible that a combination
+of normalizers that are safe by themselves results in unsafe transformations
+when improperly combined.</p>
+<p>As an example the "percent-decode-unreserved" normalizer might result in
+unexpected results when a broken URI includes bare percent characters. One
+such a broken URI is "/%%36%36" which would be decoded to "/%66" which in
+turn is equivalent to "/f". By specifying the "strict" option requests to
+such a broken URI would safely be rejected.</p>
+<p>The following normalizers are available:</p>
+<div class="manual-item">
+<p>- fragment-encode: Encodes "#" as "%23".</p>
+<p>The "fragment-strip" normalizer should be preferred, unless it is known
+that broken clients do not correctly encode '#' within the path component.</p>
+<p>Example:</p>
+<div class="manual-item">
+<p>- /#foo  -&gt; /%23foo</p>
+</div>
+</div>
+<div class="manual-item">
+<p>- fragment-strip: Removes the URI's "fragment" component.</p>
+<p>According to RFC 3986#3.5 the "fragment" component of an URI should not
+be sent, but handled by the User Agent after retrieving a resource.</p>
+<p>This normalizer should be applied first to ensure that the fragment is
+not interpreted as part of the request's path component.</p>
+<p>Example:</p>
+<div class="manual-item">
+<p>- /#foo  -&gt; /</p>
+</div>
+</div>
+<div class="manual-item">
+<p>- path-strip-dot: Removes "/./" segments within the "<a class="xr" href="haproxy-7.3.6.html#path">path</a>" component
+(RFC 3986#6.2.2.3).</p>
+<p>Segments including percent encoded dots ("%2E") will not be detected. Use
+the "percent-decode-unreserved" normalizer first if this is undesired.</p>
+<p>Example:</p>
+<pre>- /.            -&gt; /
+- /./bar/       -&gt; /bar/
+- /a/./a        -&gt; /a/a
+- /.well-known/ -&gt; /.well-known/ (no change)</pre>
+</div>
+<div class="manual-item">
+<p>- path-strip-dotdot: Normalizes "/../" segments within the "<a class="xr" href="haproxy-7.3.6.html#path">path</a>" component
+(RFC 3986#6.2.2.3).</p>
+<p>This merges segments that attempt to access the parent directory with
+their preceding segment.</p>
+<p>Empty segments do not receive special treatment. Use the "merge-slashes"
+normalizer first if this is undesired.</p>
+<p>Segments including percent encoded dots ("%2E") will not be detected. Use
+the "percent-decode-unreserved" normalizer first if this is undesired.</p>
+<p>Example:</p>
+<pre>- /foo/../     -&gt; /
+- /foo/../bar/ -&gt; /bar/
+- /foo/bar/../ -&gt; /foo/
+- /../bar/     -&gt; /../bar/
+- /bar/../../  -&gt; /../
+- /foo//../    -&gt; /foo/
+- /foo/%2E%2E/ -&gt; /foo/%2E%2E/</pre>
+<p>If the "full" option is specified then "../" at the beginning will be
+removed as well:</p>
+<p>Example:</p>
+<pre>- /../bar/     -&gt; /bar/
+- /bar/../../  -&gt; /</pre>
+</div>
+<div class="manual-item">
+<p>- path-merge-slashes: Merges adjacent slashes within the "<a class="xr" href="haproxy-7.3.6.html#path">path</a>" component
+into a single slash.</p>
+<p>Example:</p>
+<pre>- //        -&gt; /
+- /foo//bar -&gt; /foo/bar</pre>
+</div>
+<div class="manual-item">
+<p>- percent-decode-unreserved: Decodes unreserved percent encoded characters to
+their representation as a regular character (RFC 3986#6.2.2.2).</p>
+<p>The set of unreserved characters includes all letters, all digits, "-",
+".", "_", and "~".</p>
+<p>Example:</p>
+<pre>- /%61dmin       -&gt; /admin
+- /foo%3Fbar=baz -&gt; /foo%3Fbar=baz (no change)
+- /%%36%36       -&gt; /%66           (unsafe)
+- /%ZZ           -&gt; /%ZZ</pre>
+<p>If the "strict" option is specified then invalid sequences will result
+in a HTTP 400 Bad Request being returned.</p>
+<p>Example:</p>
+<pre>- /%%36%36 -&gt; HTTP 400
+- /%ZZ     -&gt; HTTP 400</pre>
+</div>
+<div class="manual-item">
+<p>- percent-to-uppercase: Uppercases letters within percent-encoded sequences
+(RFC 3986#6.2.2.1).</p>
+<p>Example:</p>
+<div class="manual-item">
+<p>- /%6f -&gt; /%6F</p>
+</div>
+<div class="manual-item">
+<p>- /%zz -&gt; /%zz</p>
+</div>
+<p>If the "strict" option is specified then invalid sequences will result
+in a HTTP 400 Bad Request being returned.</p>
+<p>Example:</p>
+<div class="manual-item">
+<p>- /%zz -&gt; HTTP 400</p>
+</div>
+</div>
+<div class="manual-item">
+<p>- query-sort-by-name: Sorts the query string parameters by parameter name.
+Parameters are assumed to be delimited by '&amp;'. Shorter names sort before
+longer names and identical parameter names maintain their relative order.</p>
+<p>Example:</p>
+<pre>- /?c=3&amp;a=1&amp;b=2         -&gt; /?a=1&amp;b=2&amp;c=3
+- /?aaa=3&amp;a=1&amp;aa=2      -&gt; /?a=1&amp;aa=2&amp;aaa=3
+- /?a=3&amp;b=4&amp;a=1&amp;b=5&amp;a=2 -&gt; /?a=3&amp;a=1&amp;a=2&amp;b=4&amp;b=5</pre>
+</div>
+<h3 class="keyword" id="http-request-redirect">http-request redirect &lt;rule&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This performs an HTTP redirection based on a redirect rule. This is exactly
+the same as the "<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>" statement except that it inserts a redirect rule
+which can be processed in the middle of other "<a class="xr" href="#http-request">http-request</a>" rules and that
+these rules use the "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" strings. See the "<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>" keyword for the
+rule's syntax.</p>
+<h3 class="keyword" id="http-request-reject">http-request reject [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately closes the connection
+without sending any response. It acts similarly to the
+"<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-content-reject">tcp-request content reject</a>" rules. It can be useful to force an immediate
+connection closure on HTTP/2 connections.</p>
+<h3 class="keyword" id="http-request-replace-header">http-request replace-header &lt;name&gt; &lt;match-regex&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This matches the value of all occurrences of header field &lt;name&gt; against
+&lt;match-regex&gt;. Matching is performed case-sensitively. Matching values are
+completely replaced by &lt;replace-fmt&gt;. Format characters are allowed in
+&lt;replace-fmt&gt; and work like &lt;fmt&gt; arguments in "<a class="xr" href="#http-request-add-header">http-request add-header</a>".
+Standard back-references using the backslash ('\') followed by a number are
+supported.</p>
+<p>This action acts on whole header lines, regardless of the number of values
+they may contain. Thus it is well-suited to process headers naturally
+containing commas in their value, such as If-Modified-Since. Headers that
+contain a comma-separated list of values, such as Accept, should be processed
+using "<a class="xr" href="#http-request-replace-value">http-request replace-value</a>".</p>
+<p>Example:</p>
+<pre>http-request replace-header Cookie foo=([^;]*);(.*) foo=\1;ip=%bi;\2
+
+# applied to:
+Cookie: foo=foobar; expires=Tue, 14-Jun-2016 01:40:45 GMT;
+
+# outputs:
+Cookie: foo=foobar;ip=192.168.1.20; expires=Tue, 14-Jun-2016 01:40:45 GMT;
+
+# assuming the backend IP is 192.168.1.20
+
+http-request replace-header User-Agent curl foo
+
+# applied to:
+User-Agent: curl/7.47.0
+
+# outputs:
+User-Agent: foo</pre>
+<h3 class="keyword" id="http-request-replace-path">http-request replace-path &lt;match-regex&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This works like "replace-header" except that it works on the request's path
+component instead of a header. The path component starts at the first '/'
+after an optional scheme+authority and ends before the question mark. Thus,
+the replacement does not modify the scheme, the authority and the
+query-string.</p>
+<p>It is worth noting that regular expressions may be more expensive to evaluate
+than certain ACLs, so rare replacements may benefit from a condition to avoid
+performing the evaluation at all if it does not match.</p>
+<p>Example:</p>
+<pre># prefix /foo : turn /bar?q=1 into /foo/bar?q=1 :
+http-request replace-path (.*) /foo\1
+
+# strip /foo : turn /foo/bar?q=1 into /bar?q=1
+http-request replace-path /foo/(.*) /\1
+# or more efficient if only some requests match :
+http-request replace-path /foo/(.*) /\1 if { url_beg /foo/ }</pre>
+<h3 class="keyword" id="http-request-replace-pathq">http-request replace-pathq &lt;match-regex&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This does the same as "<a class="xr" href="#http-request-replace-path">http-request replace-path</a>" except that the path
+contains the query-string if any is present. Thus, the path and the
+query-string are replaced.</p>
+<p>Example:</p>
+<pre># suffix /foo : turn /bar?q=1 into /bar/foo?q=1 :
+http-request replace-pathq ([^?]*)(\?(.*))? \1/foo\2</pre>
+<h3 class="keyword" id="http-request-replace-uri">http-request replace-uri &lt;match-regex&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This works like "replace-header" except that it works on the request's URI part
+instead of a header. The URI part may contain an optional scheme, authority or
+query string. These are considered to be part of the value that is matched
+against.</p>
+<p>It is worth noting that regular expressions may be more expensive to evaluate
+than certain ACLs, so rare replacements may benefit from a condition to avoid
+performing the evaluation at all if it does not match.</p>
+<p>IMPORTANT NOTE: historically in HTTP/1.x, the vast majority of requests sent
+by browsers use the "origin form", which differs from the "absolute form" in
+that they do not contain a scheme nor authority in the URI portion. Mostly
+only requests sent to proxies, those forged by hand and some emitted by
+certain applications use the absolute form. As such, "replace-uri" usually
+works fine most of the time in HTTP/1.x with rules starting with a "/". But
+with HTTP/2, clients are encouraged to send absolute URIs only, which look
+like the ones HTTP/1 clients use to talk to proxies. Such partial replace-uri
+rules may then fail in HTTP/2 when they work in HTTP/1. Either the rules need
+to be adapted to optionally match a scheme and authority, or replace-path
+should be used.</p>
+<p>Example:</p>
+<pre># rewrite all "http" absolute requests to "https":
+http-request replace-uri ^http://(.*) https://\1
+
+# prefix /foo : turn /bar?q=1 into /foo/bar?q=1 :
+http-request replace-uri ([^/:]*://[^/]*)?(.*) \1/foo\2</pre>
+<h3 class="keyword" id="http-request-replace-value">http-request replace-value &lt;name&gt; &lt;match-regex&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This works like "replace-header" except that it matches the regex against
+every comma-delimited value of the header field &lt;name&gt; instead of the
+entire header. This is suited for all headers which are allowed to carry
+more than one value. An example could be the Accept header.</p>
+<p>Example:</p>
+<pre>http-request replace-value X-Forwarded-For ^192\.168\.(.*)$ 172.16.\1
+
+# applied to:
+X-Forwarded-For: 192.168.10.1, 192.168.13.24, 10.0.0.37
+
+# outputs:
+X-Forwarded-For: 172.16.10.1, 172.16.13.24, 10.0.0.37</pre>
+<h3 class="keyword" id="http-request-return">http-request return [status &lt;code&gt;] [content-type &lt;type&gt;]
+<br>[ { default-errorfiles | errorfile &lt;file&gt; | errorfiles &lt;name&gt; |
+<br>file &lt;file&gt; | lf-file &lt;file&gt; | string &lt;str&gt; | lf-string &lt;fmt&gt; } ]
+<br>[ hdr &lt;name&gt; &lt;fmt&gt; ]*
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately returns a response. The
+default status code used for the response is 200. It can be optionally
+specified as an arguments to "<a class="xr" href="haproxy-7.3.6.html#status">status</a>". The response content-type may also be
+specified as an argument to "content-type". Finally the response itself may
+be defined. It can be a full HTTP response specifying the errorfile to use,
+or the response payload specifying the file or the string to use. These rules
+are followed to create the response :</p>
+<div class="manual-item">
+<p>* If neither the errorfile nor the payload to use is defined, a dummy
+response is returned. Only the "<a class="xr" href="haproxy-7.3.6.html#status">status</a>" argument is considered. It can be
+any code in the range [200, 599]. The "content-type" argument, if any, is
+ignored.</p>
+</div>
+<div class="manual-item">
+<p>* If "default-errorfiles" argument is set, the proxy's errorfiles are
+considered.  If the "<a class="xr" href="haproxy-7.3.6.html#status">status</a>" argument is defined, it must be one of the
+status code handled by HAProxy (200, 400, 403, 404, 405, 408, 410, 413,
+425, 429, 500, 501, 502, 503, and 504). The "content-type" argument, if
+any, is ignored.</p>
+</div>
+<div class="manual-item">
+<p>* If a specific errorfile is defined, with an "errorfile" argument, the
+corresponding file, containing a full HTTP response, is returned. Only the
+"<a class="xr" href="haproxy-7.3.6.html#status">status</a>" argument is considered. It must be one of the status code handled
+by HAProxy (200, 400, 403, 404, 405, 408, 410, 413, 425, 429, 500, 501,
+502, 503, and 504). The "content-type" argument, if any, is ignored.</p>
+</div>
+<div class="manual-item">
+<p>* If an http-errors section is defined, with an "<a class="xr" href="haproxy-4.2-cookie.html#errorfiles">errorfiles</a>" argument, the
+corresponding file in the specified http-errors section, containing a full
+HTTP response, is returned. Only the "<a class="xr" href="haproxy-7.3.6.html#status">status</a>" argument is considered. It
+must be one of the status code handled by HAProxy (200, 400, 403, 404, 405,
+408, 410, 413, 425, 429, 500, 501, 502, 503, and 504). The "content-type"
+argument, if any, is ignored.</p>
+</div>
+<div class="manual-item">
+<p>* If a "<a class="xr" href="#http-request-deny">file</a>" or a "lf-file" argument is specified, the file's content is
+used as the response payload. If the file is not empty, its content-type
+must be set as argument to "content-type". Otherwise, any "content-type"
+argument is ignored. With a "lf-file" argument, the file's content is
+evaluated as a log-format string. With a "<a class="xr" href="#http-request-deny">file</a>" argument, it is considered
+as a raw content.</p>
+</div>
+<div class="manual-item">
+<p>* If a "string" or "lf-string" argument is specified, the defined string is
+used as the response payload. The content-type must always be set as
+argument to "content-type". With a "lf-string" argument, the string is
+evaluated as a log-format string. With a "string" argument, it is
+considered as a raw string.</p>
+</div>
+<p>When the response is not based on an errorfile, it is possible to append HTTP
+header fields to the response using "<a class="xr" href="haproxy-7.3.6.html#hdr">hdr</a>" arguments. Otherwise, all "<a class="xr" href="haproxy-7.3.6.html#hdr">hdr</a>"
+arguments are ignored. For each one, the header name is specified in &lt;name&gt;
+and its value is defined by &lt;fmt&gt; which follows the log-format rules.</p>
+<p>Note that the generated response must be smaller than a buffer. And to avoid
+any warning, when an errorfile or a raw file is loaded, the buffer space
+reserved for the headers rewriting should also be free.</p>
+<p>No further "<a class="xr" href="#http-request">http-request</a>" rules are evaluated.</p>
+<p>Example:</p>
+<pre>http-request return errorfile /etc/haproxy/errorfiles/200.http \
+    if { path /ping }
+
+http-request return content-type image/x-icon file /var/www/favicon.ico  \
+    if { path /favicon.ico }
+
+http-request return status 403 content-type text/plain    \
+    lf-string "Access denied. IP %[src] is blacklisted."  \
+    if { src -f /etc/haproxy/blacklist.lst }</pre>
+<h3 class="keyword" id="http-request-sc-inc-gpc">http-request sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This actions increments the General Purpose Counter at the index &lt;idx&gt;
+of the array associated to the sticky counter designated by &lt;sc-id&gt;.
+If an error occurs, this action silently fails and the actions evaluation
+continues. &lt;idx&gt; is an integer between 0 and 99 and &lt;sc-id&gt; is an integer
+between 0 and 2. It also silently fails if the there is no GPC stored
+at this index.
+This action applies only to the 'gpc' and 'gpc_rate' array data_types (and
+not to the legacy 'gpc0', 'gpc1', 'gpc0_rate' nor 'gpc1_rate' data_types).</p>
+<h3 class="keyword" id="http-request-sc-inc-gpc0">http-request sc-inc-gpc0(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>http-request sc-inc-gpc1(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This actions increments the GPC0 or GPC1 counter according with the sticky
+counter designated by &lt;sc-id&gt;. If an error occurs, this action silently fails
+and the actions evaluation continues.</p>
+<h3 class="keyword" id="http-request-sc-set-gpt">http-request sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action sets the 32-bit unsigned GPT at the index &lt;idx&gt; of the array
+associated to the sticky counter designated by &lt;sc-id&gt; at the value of
+&lt;int&gt;/&lt;expr&gt;. The expected result is a boolean.
+If an error occurs, this action silently fails and the actions evaluation
+continues. &lt;idx&gt; is an integer between 0 and 99 and &lt;sc-id&gt; is an integer
+between 0 and 2. It also silently fails if the there is no GPT stored
+at this index.
+This action applies only to the 'gpt' array data_type (and not to the
+legacy 'gpt0' data-type).</p>
+<h3 class="keyword" id="http-request-sc-set-gpt0">http-request sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action sets the 32-bit unsigned GPT0 tag according to the sticky counter
+designated by &lt;sc-id&gt; and the value of &lt;int&gt;/&lt;expr&gt;. The expected result is a
+boolean. If an error occurs, this action silently fails and the actions
+evaluation continues.</p>
+<h3 class="keyword" id="http-request-send-spoe-group">http-request send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to trigger sending of a group of SPOE messages. To do so,
+the SPOE engine used to send messages must be defined, as well as the SPOE
+group to send. Of course, the SPOE engine must refer to an existing SPOE
+filter. If not engine name is provided on the SPOE filter line, the SPOE
+agent name must be used.</p>
+<p>Arguments:</p>
+<pre>&lt;engine-name&gt;  The SPOE engine name.</pre>
+<dl>
+<dt id="group-name"><code>&lt;group-name&gt;</code></dt>
+<dd>
+<p>The SPOE group name as specified in the engine
+configuration.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="http-request-set-dst">http-request set-dst &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the destination IP address to the value of specified
+expression. Useful when a proxy in front of HAProxy rewrites destination IP,
+but provides the correct IP in a HTTP header; or you want to mask the IP for
+privacy. If you want to connect to the new address/port, use '0.0.0.0:0' as a
+server address in the backend.</p>
+<p>Arguments:</p>
+<dl>
+<dt id="expr"><code>&lt;expr&gt;</code></dt>
+<dd>
+<p>Is a standard HAProxy expression formed by a sample-fetch followed
+by some converters.</p>
+</dd>
+</dl>
+<p>Example:</p>
+<pre>http-request set-dst hdr(x-dst)
+http-request set-dst dst,ipmask(24)</pre>
+<p>When possible, set-dst preserves the original destination port as long as the
+address family allows it, otherwise the destination port is set to 0.</p>
+<h3 class="keyword" id="http-request-set-dst-port">http-request set-dst-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the destination port address to the value of specified
+expression. If you want to connect to the new address/port, use '0.0.0.0:0'
+as a server address in the backend.</p>
+<p>Arguments:</p>
+<dl>
+<dt id="http-request-set-dst-port-expr"><code>&lt;expr&gt;</code></dt>
+<dd>
+<p>Is a standard HAProxy expression formed by a sample-fetch
+followed by some converters.</p>
+</dd>
+</dl>
+<p>Example:</p>
+<pre>http-request set-dst-port hdr(x-port)
+http-request set-dst-port int(4000)</pre>
+<p>When possible, set-dst-port preserves the original destination address as
+long as the address family supports a port, otherwise it forces the
+destination address to IPv4 "0.0.0.0" before rewriting the port.</p>
+<h3 class="keyword" id="http-request-set-header">http-request set-header &lt;name&gt; &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This does the same as "<a class="xr" href="#http-request-add-header">http-request add-header</a>" except that the header name
+is first removed if it existed. This is useful when passing security
+information to the server, where the header must not be manipulated by
+external users. Note that the new value is computed before the removal so it
+is possible to concatenate a value to an existing header.</p>
+<p>Example:</p>
+<pre>http-request set-header X-Haproxy-Current-Date %T
+http-request set-header X-SSL                  %[ssl_fc]
+http-request set-header X-SSL-Session_ID       %[ssl_fc_session_id,hex]
+http-request set-header X-SSL-Client-Verify    %[ssl_c_verify]
+http-request set-header X-SSL-Client-DN        %{+Q}[ssl_c_s_dn]
+http-request set-header X-SSL-Client-CN        %{+Q}[ssl_c_s_dn(cn)]
+http-request set-header X-SSL-Issuer           %{+Q}[ssl_c_i_dn]
+http-request set-header X-SSL-Client-NotBefore %{+Q}[ssl_c_notbefore]
+http-request set-header X-SSL-Client-NotAfter  %{+Q}[ssl_c_notafter]</pre>
+<h3 class="keyword" id="http-request-set-log-level">http-request set-log-level &lt;level&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to change the log level of the current request when a certain
+condition is met. Valid levels are the 8 syslog levels (see the "log"
+keyword) plus the special level "silent" which disables logging for this
+request. This rule is not final so the last matching rule wins. This rule
+can be useful to disable health checks coming from another equipment.</p>
+<h3 class="keyword" id="http-request-set-map">http-request set-map(&lt;file-name&gt;) &lt;key fmt&gt; &lt;value fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to add a new entry into a MAP. The MAP must be loaded from a
+file (even a dummy empty file). The file name of the MAP to be updated is
+passed between parentheses. It takes 2 arguments: &lt;key fmt&gt;, which follows
+log-format rules, used to collect MAP key, and &lt;value fmt&gt;, which follows
+log-format rules, used to collect content for the new entry.
+It performs a lookup in the MAP before insertion, to avoid duplicated (or
+more) values. This lookup is done by a linear search and can be expensive
+with large lists! It is the equivalent of the "set map" command from the
+stats socket, but can be triggered by an HTTP request.</p>
+<h3 class="keyword" id="http-request-set-mark">http-request set-mark &lt;mark&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the Netfilter/IPFW MARK on all packets sent to the client
+to the value passed in &lt;mark&gt; on platforms which support it. This value is an
+unsigned 32 bit value which can be matched by netfilter/ipfw and by the
+routing table or monitoring the packets through DTrace. It can be expressed
+both in decimal or hexadecimal format (prefixed by "0x").
+This can be useful to force certain packets to take a different route (for
+example a cheaper network path for bulk downloads). This works on Linux
+kernels 2.6.32 and above and requires admin privileges, as well on FreeBSD
+and OpenBSD.</p>
+<h3 class="keyword" id="http-request-set-method">http-request set-method &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This rewrites the request method with the result of the evaluation of format
+string &lt;fmt&gt;. There should be very few valid reasons for having to do so as
+this is more likely to break something than to fix it.</p>
+<h3 class="keyword" id="http-request-set-nice">http-request set-nice &lt;nice&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This sets the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" factor of the current request being processed. It only
+has effect against the other requests being processed at the same time.
+The default value is 0, unless altered by the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" setting on the "bind"
+line. The accepted range is -1024..1024. The higher the value, the nicest
+the request will be. Lower values will make the request more important than
+other ones. This can be useful to improve the speed of some requests, or
+lower the priority of non-important requests. Using this setting without
+prior experimentation can cause some major slowdown.</p>
+<pre>http-request set-path &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</pre>
+<p>This rewrites the request path with the result of the evaluation of format
+string &lt;fmt&gt;. The query string, if any, is left intact. If a scheme and
+authority is found before the path, they are left intact as well. If the
+request doesn't have a path ("*"), this one is replaced with the format.
+This can be used to prepend a directory component in front of a path for
+example. See also "<a class="xr" href="#http-request-set-query">http-request set-query</a>" and "<a class="xr" href="#http-request-set-uri">http-request set-uri</a>".</p>
+<p>Example :</p>
+<pre># prepend the host name before the path
+http-request set-path /%[hdr(host)]%[path]</pre>
+<h3 class="keyword" id="http-request-set-pathq">http-request set-pathq &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This does the same as "http-request set-path" except that the query-string is
+also rewritten. It may be used to remove the query-string, including the
+question mark (it is not possible using "<a class="xr" href="#http-request-set-query">http-request set-query</a>").</p>
+<h3 class="keyword" id="http-request-set-priority-class">http-request set-priority-class &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the queue priority class of the current request.
+The value must be a sample expression which converts to an integer in the
+range -2047..2047. Results outside this range will be truncated.
+The priority class determines the order in which queued requests are
+processed. Lower values have higher priority.</p>
+<h3 class="keyword" id="http-request-set-priority-offset">http-request set-priority-offset &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the queue priority timestamp offset of the current
+request. The value must be a sample expression which converts to an integer
+in the range -524287..524287. Results outside this range will be truncated.
+When a request is queued, it is ordered first by the priority class, then by
+the current timestamp adjusted by the given offset in milliseconds. Lower
+values have higher priority.
+Note that the resulting timestamp is is only tracked with enough precision
+for 524,287ms (8m44s287ms). If the request is queued long enough to where the
+adjusted timestamp exceeds this value, it will be misidentified as highest
+priority. Thus it is important to set "<a class="xr" href="haproxy-4.2-timeout.html#timeout-queue">timeout queue</a>" to a value, where when
+combined with the offset, does not exceed this limit.</p>
+<h3 class="keyword" id="http-request-set-query">http-request set-query &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This rewrites the request's query string which appears after the first
+question mark ("?") with the result of the evaluation of format string &lt;fmt&gt;.
+The part prior to the question mark is left intact. If the request doesn't
+contain a question mark and the new value is not empty, then one is added at
+the end of the URI, followed by the new value. If a question mark was
+present, it will never be removed even if the value is empty. This can be
+used to add or remove parameters from the query string.</p>
+<p>See also "<a class="xr" href="#http-request-set-query">http-request set-query</a>" and "<a class="xr" href="#http-request-set-uri">http-request set-uri</a>".</p>
+<p>Example:</p>
+<pre># replace "%3D" with "=" in the query string
+http-request set-query %[query,regsub(%3D,=,g)]</pre>
+<h3 class="keyword" id="http-request-set-src">http-request set-src &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the source IP address to the value of specified
+expression. Useful when a proxy in front of HAProxy rewrites source IP, but
+provides the correct IP in a HTTP header; or you want to mask source IP for
+privacy. All subsequent calls to "<a class="xr" href="haproxy-7.3.3.html#src">src</a>" fetch will return this value
+(see example).</p>
+<p>Arguments :</p>
+<dl>
+<dt id="http-request-set-src-expr"><code>&lt;expr&gt;</code></dt>
+<dd>
+<p>Is a standard HAProxy expression formed by a sample-fetch followed
+by some converters.</p>
+</dd>
+</dl>
+<p>See also "<a class="xr" href="haproxy-4.2-option.html#option-forwardfor">option forwardfor</a>".</p>
+<p>Example:</p>
+<pre>http-request set-src hdr(x-forwarded-for)
+http-request set-src src,ipmask(24)
+
+# After the masking this will track connections
+# based on the IP address with the last byte zeroed out.
+http-request track-sc0 src</pre>
+<p>When possible, set-src preserves the original source port as long as the
+address family allows it, otherwise the source port is set to 0.</p>
+<h3 class="keyword" id="http-request-set-src-port">http-request set-src-port &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the source port address to the value of specified
+expression.</p>
+<p>Arguments:</p>
+<dl>
+<dt id="http-request-set-src-port-expr"><code>&lt;expr&gt;</code></dt>
+<dd>
+<p>Is a standard HAProxy expression formed by a sample-fetch followed
+by some converters.</p>
+</dd>
+</dl>
+<p>Example:</p>
+<pre>http-request set-src-port hdr(x-port)
+http-request set-src-port int(4000)</pre>
+<p>When possible, set-src-port preserves the original source address as long as
+the address family supports a port, otherwise it forces the source address to
+IPv4 "0.0.0.0" before rewriting the port.</p>
+<h3 class="keyword" id="http-request-set-timeout">http-request set-timeout { server | tunnel } { &lt;timeout&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action overrides the specified "server" or "tunnel" timeout for the
+current stream only. The timeout can be specified in millisecond or with any
+other unit if the number is suffixed by the unit as explained at the top of
+this document. It is also possible to write an expression which must returns
+a number interpreted as a timeout in millisecond.</p>
+<p>Note that the server/tunnel timeouts are only relevant on the backend side
+and thus this rule is only available for the proxies with backend
+capabilities. Also the timeout value must be non-null to obtain the expected
+results.</p>
+<p>Example:</p>
+<pre>http-request set-timeout tunnel 5s
+http-request set-timeout server req.hdr(host),map_int(host.lst)</pre>
+<h3 class="keyword" id="http-request-set-tos">http-request set-tos &lt;tos&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the TOS or DSCP field value of packets sent to the client
+to the value passed in &lt;tos&gt; on platforms which support this. This value
+represents the whole 8 bits of the IP TOS field, and can be expressed both in
+decimal or hexadecimal format (prefixed by "0x"). Note that only the 6 higher
+bits are used in DSCP or TOS, and the two lower bits are always 0. This can
+be used to adjust some routing behavior on border routers based on some
+information from the request.</p>
+<p>See RFC 2474, 2597, 3260 and 4594 for more information.</p>
+<h3 class="keyword" id="http-request-set-uri">http-request set-uri &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This rewrites the request URI with the result of the evaluation of format
+string &lt;fmt&gt;. The scheme, authority, path and query string are all replaced
+at once. This can be used to rewrite hosts in front of proxies, or to perform
+complex modifications to the URI such as moving parts between the path and
+the query string. If an absolute URI is set, it will be sent as is to
+HTTP/1.1 servers. If it is not the desired behavior, the host, the path
+and/or the query string should be set separately.
+See also "http-request set-path" and "<a class="xr" href="#http-request-set-query">http-request set-query</a>".</p>
+<h3 class="keyword" id="http-request-set-var">http-request set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>http-request set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the contents of a variable. The variable is declared
+inline.</p>
+<p>Arguments:</p>
+<dl>
+<dt id="var-name"><code>&lt;var-name&gt;</code></dt>
+<dd>
+<p>The name of the variable starts with an indication about its
+scope. The scopes allowed are:</p>
+<dl>
+<dt id="proc"><code>"proc" : the variable is shared with the whole process</code></dt>
+<dt id="sess"><code>"sess" : the variable is shared with the whole session</code></dt>
+<dt id="txn"><code>"txn"  :</code></dt>
+<dd>
+<p>the variable is shared with the transaction
+(request and response)</p>
+</dd>
+</dl>
+<dl>
+<dt id="req"><code>"req"  :</code></dt>
+<dd>
+<p>the variable is shared only during request
+processing</p>
+</dd>
+</dl>
+<dl>
+<dt id="res"><code>"res"  :</code></dt>
+<dd>
+<p>the variable is shared only during response
+processing</p>
+</dd>
+</dl>
+<p>This prefix is followed by a name. The separator is a '.'.
+The name may only contain characters 'a-z', 'A-Z', '0-9'
+and '_'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="cond"><code>&lt;cond&gt;</code></dt>
+<dd>
+<p>A set of conditions that must all be true for the variable to
+actually be set (such as "ifnotempty", "ifgt" ...). See the
+set-var converter's description for a full list of possible
+conditions.</p>
+</dd>
+</dl>
+<dl>
+<dt id="http-request-set-var-expr"><code>&lt;expr&gt;</code></dt>
+<dd>
+<p>Is a standard HAProxy expression formed by a sample-fetch
+followed by some converters.</p>
+</dd>
+</dl>
+<dl>
+<dt id="fmt"><code>&lt;fmt&gt;</code></dt>
+<dd>
+<p>This is the value expressed using log-format rules (see Custom
+Log Format in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>).</p>
+</dd>
+</dl>
+<p>Example:</p>
+<pre>http-request set-var(req.my_var) req.fhdr(user-agent),lower
+http-request set-var-fmt(txn.from) %[src]:%[src_port]</pre>
+<h3 class="keyword" id="http-request-silent-drop">http-request silent-drop [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and makes the client-facing connection
+suddenly disappear using a system-dependent way that tries to prevent the
+client from being notified. The effect it then that the client still sees an
+established connection while there's none on HAProxy. The purpose is to
+achieve a comparable effect to "tarpit" except that it doesn't use any local
+resource at all on the machine running HAProxy. It can resist much higher
+loads than "tarpit", and slow down stronger attackers. It is important to
+understand the impact of using this mechanism. All stateful equipment placed
+between the client and HAProxy (firewalls, proxies, load balancers) will also
+keep the established connection for a long time and may suffer from this
+action.
+On modern Linux systems running with enough privileges, the TCP_REPAIR socket
+option is used to block the emission of a TCP reset. On other systems, the
+socket's TTL is reduced to 1 so that the TCP reset doesn't pass the first
+router, though it's still delivered to local networks. Do not use it unless
+you fully understand how it works.</p>
+<h3 class="keyword" id="http-request-strict-mode">http-request strict-mode { on | off } [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables or disables the strict rewriting mode for following rules. It
+does not affect rules declared before it and it is only applicable on rules
+performing a rewrite on the requests. When the strict mode is enabled, any
+rewrite failure triggers an internal error. Otherwise, such errors are
+silently ignored. The purpose of the strict rewriting mode is to make some
+rewrites optional while others must be performed to continue the request
+processing.</p>
+<p>By default, the strict rewriting mode is enabled. Its value is also reset
+when a ruleset evaluation ends. So, for instance, if you change the mode on
+the frontend, the default mode is restored when HAProxy starts the backend
+rules evaluation.</p>
+<h3 class="keyword" id="http-request-tarpit">http-request tarpit [deny_status &lt;status&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-request tarpit [ { status | deny_status } &lt;code&gt;] [content-type &lt;type&gt;]
+<br>[ { default-errorfiles | errorfile &lt;file&gt; | errorfiles &lt;name&gt; |
+<br>file &lt;file&gt; | lf-file &lt;file&gt; | string &lt;str&gt; | lf-string &lt;fmt&gt; } ]
+<br>[ hdr &lt;name&gt; &lt;fmt&gt; ]*
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately blocks the request
+without responding for a delay specified by "<a class="xr" href="haproxy-4.2-timeout.html#timeout-tarpit">timeout tarpit</a>" or
+"timeout connect" if the former is not set. After that delay, if the client
+is still connected, a response is returned so that the client does not
+suspect it has been tarpitted. Logs will report the flags "PT". The goal of
+the tarpit rule is to slow down robots during an attack when they're limited
+on the number of concurrent requests. It can be very efficient against very
+dumb robots, and will significantly reduce the load on firewalls compared to
+a "deny" rule. But when facing "correctly" developed robots, it can make
+things worse by forcing HAProxy and the front firewall to support insane
+number of concurrent connections. By default an HTTP error 500 is returned.
+But the response may be customized using same syntax than
+"<a class="xr" href="#http-request-return">http-request return</a>" rules. Thus, see "<a class="xr" href="#http-request-return">http-request return</a>" for details.
+For compatibility purpose, when no argument is defined, or only "deny_status",
+the argument "default-errorfiles" is implied. It means
+"http-request tarpit [deny_status &lt;status&gt;]" is an alias of
+"http-request tarpit [status &lt;status&gt;] default-errorfiles".
+No further "<a class="xr" href="#http-request">http-request</a>" rules are evaluated.
+See also "<a class="xr" href="#http-request-return">http-request return</a>" and "<a class="xr" href="#http-request-silent-drop">http-request silent-drop</a>".</p>
+<h3 class="keyword" id="http-request-track-sc0">http-request track-sc0 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-request track-sc1 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-request track-sc2 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables tracking of sticky counters from current request. These rules do
+not stop evaluation and do not change default action. The number of counters
+that may be simultaneously tracked by the same connection is set in
+MAX_SESS_STKCTR at build time (reported in haproxy -vv) which defaults to 3,
+so the track-sc number is between 0 and (MAX_SESS_STKCTR-1). The first
+"track-sc0" rule executed enables tracking of the counters of the specified
+table as the first set. The first "track-sc1" rule executed enables tracking
+of the counters of the specified table as the second set. The first
+"track-sc2" rule executed enables tracking of the counters of the specified
+table as the third set. It is a recommended practice to use the first set of
+counters for the per-frontend counters and the second set for the per-backend
+ones. But this is just a guideline, all may be used everywhere.</p>
+<p>Arguments :</p>
+<dl>
+<dt id="key"><code>&lt;key&gt;</code></dt>
+<dd>
+<p>is mandatory, and is a sample expression rule as described in
+section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a>. It describes what elements of the incoming request or
+connection will be analyzed, extracted, combined, and used to
+select which table entry to update the counters.</p>
+</dd>
+</dl>
+<dl>
+<dt id="table"><code>&lt;table&gt;</code></dt>
+<dd>
+<p>is an optional table to be used instead of the default one, which
+is the stick-table declared in the current proxy. All the counters
+for the matches and updates for the key will then be performed in
+that table until the session ends.</p>
+</dd>
+</dl>
+<p>Once a "track-sc*" rule is executed, the key is looked up in the table and if
+it is not found, an entry is allocated for it. Then a pointer to that entry
+is kept during all the session's life, and this entry's counters are updated
+as often as possible, every time the session's counters are updated, and also
+systematically when the session ends. Counters are only updated for events
+that happen after the tracking has been started. As an exception, connection
+counters and request counters are systematically updated so that they reflect
+useful information.</p>
+<p>If the entry tracks concurrent connection counters, one connection is counted
+for as long as the entry is tracked, and the entry will not expire during
+that time. Tracking counters also provides a performance advantage over just
+checking the keys, because only one table lookup is performed for all ACL
+checks that make use of it.</p>
+<h3 class="keyword" id="http-request-unset-var">http-request unset-var(&lt;var-name&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to unset a variable. See above for details about &lt;var-name&gt;.</p>
+<p>Example:</p>
+<pre>http-request unset-var(req.my_var)</pre>
+<h3 class="keyword" id="http-request-use-service">http-request use-service &lt;service-name&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This directive executes the configured HTTP service to reply to the request
+and stops the evaluation of the rules. An HTTP service may choose to reply by
+sending any valid HTTP response or it may immediately close the connection
+without sending any response. Outside natives services, for instance the
+Prometheus exporter, it is possible to write your own services in Lua. No
+further "<a class="xr" href="#http-request">http-request</a>" rules are evaluated.</p>
+<p>Arguments :</p>
+<pre>&lt;service-name&gt;  is mandatory. It is the service to call</pre>
+<p>Example:</p>
+<pre>http-request use-service prometheus-exporter if { path /metrics }</pre>
+<h3 class="keyword" id="http-request-wait-for-body">http-request wait-for-body time &lt;time&gt; [ at-least &lt;bytes&gt; ]
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This will delay the processing of the request waiting for the payload for at
+most &lt;time&gt; milliseconds. if "at-least" argument is specified, HAProxy stops
+to wait the payload when the first &lt;bytes&gt; bytes are received. 0 means no
+limit, it is the default value. Regardless the "at-least" argument value,
+HAProxy stops to wait if the whole payload is received or if the request
+buffer is full.  This action may be used as a replacement to "option
+http-buffer-request".</p>
+<p>Arguments :</p>
+<dl>
+<dt id="time"><code>&lt;time&gt;</code></dt>
+<dd>
+<p>is mandatory. It is the maximum time to wait for the body. It
+follows the HAProxy time format and is expressed in milliseconds.</p>
+</dd>
+</dl>
+<dl>
+<dt id="bytes"><code>&lt;bytes&gt;</code></dt>
+<dd>
+<p>is optional. It is the minimum payload size to receive to stop to
+wait. It follows the HAProxy size format and is expressed in
+bytes.</p>
+</dd>
+</dl>
+<p>Example:</p>
+<pre>http-request wait-for-body time 1s at-least 1k if METH_POST</pre>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-http-buffer-request">option http-buffer-request</a>"</p>
+<h3 class="keyword" id="http-request-wait-for-handshake">http-request wait-for-handshake [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This will delay the processing of the request until the SSL handshake
+happened. This is mostly useful to delay processing early data until we're
+sure they are valid.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: the part of section 4.2 about "http-request" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

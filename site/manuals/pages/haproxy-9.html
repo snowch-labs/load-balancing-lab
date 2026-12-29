@@ -1,0 +1,647 @@
+<article class="man-page doc-page" data-page="haproxy-9" lang="en">
+<h1 id="9">9. Supported filters</h1>
+<p>Here are listed officially supported filters with the list of parameters they
+accept. Depending on compile options, some of these filters might be
+unavailable. The list of available filters is reported in haproxy -vv.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-cookie.html#filter">filter</a>"</p>
+<h3 id="9.1">9.1. Trace</h3>
+<h3 class="keyword" id="filter-trace">filter trace [name &lt;name&gt;] [random-forwarding] [hexdump]</h3>
+<p>Arguments:</p>
+<dl>
+<dt id="name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is an arbitrary name that will be reported in
+messages. If no name is provided, "TRACE" is used.</p>
+</dd>
+</dl>
+<pre>&lt;quiet&gt;              inhibits trace messages.</pre>
+<dl>
+<dt id="random-forwarding"><code>&lt;random-forwarding&gt;</code></dt>
+<dd>
+<p>enables the random forwarding of parsed data. By
+default, this filter forwards all previously parsed
+data. With this parameter, it only forwards a random
+amount of the parsed data.</p>
+</dd>
+</dl>
+<pre>&lt;hexdump&gt;             dumps all forwarded data to the server and the client.</pre>
+<p>This filter can be used as a base to develop new filters. It defines all
+callbacks and print a message on the standard error stream (stderr) with useful
+information for all of them. It may be useful to debug the activity of other
+filters or, quite simply, HAProxy's activity.</p>
+<p>Using &lt;random-parsing&gt; and/or &lt;random-forwarding&gt; parameters is a good way to
+tests the behavior of a filter that parses data exchanged between a client and
+a server by adding some latencies in the processing.</p>
+<h3 id="9.2">9.2. HTTP compression</h3>
+<p>filter compression</p>
+<p>The HTTP compression has been moved in a filter in HAProxy 1.7. "<a class="xr" href="haproxy-4.2-acl.html#compression">compression</a>"
+keyword must still be used to enable and configure the HTTP compression. And
+when no other filter is used, it is enough. When used with the cache or the
+fcgi-app enabled, it is also enough. In this case, the compression is always
+done after the response is stored in the cache. But it is mandatory to
+explicitly use a filter line to enable the HTTP compression when at least one
+filter other than the cache or the fcgi-app is used for the same
+listener/frontend/backend. This is important to know the filters evaluation
+order.</p>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-acl.html#compression">compression</a>", section <a class="xr" href="#9.4">9.4</a> about the cache filter and section <a class="xr" href="#9.5">9.5</a>
+about the fcgi-app filter.</p>
+</dd>
+</dl>
+<h3 id="9.3">9.3. Stream Processing Offload Engine (SPOE)</h3>
+<h3 class="keyword" id="filter-spoe">filter spoe [engine &lt;name&gt;] config &lt;file&gt;</h3>
+<p>Arguments :</p>
+<dl>
+<dt id="filter-spoe-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the engine name that will be used to find the right scope in
+the configuration file. If not provided, all the file will be
+parsed.</p>
+</dd>
+</dl>
+<dl>
+<dt id="file"><code>&lt;file&gt;</code></dt>
+<dd>
+<p>is the path of the engine configuration file. This file can
+contain configuration of several engines. In this case, each
+part must be placed in its own scope.</p>
+</dd>
+</dl>
+<p>The Stream Processing Offload Engine (SPOE) is a filter communicating with
+external components. It allows the offload of some specifics processing on the
+streams in tiered applications. These external components and information
+exchanged with them are configured in dedicated files, for the main part. It
+also requires dedicated backends, defined in HAProxy configuration.</p>
+<p>SPOE communicates with external components using an in-house binary protocol,
+the Stream Processing Offload Protocol (SPOP).</p>
+<p>For all information about the SPOE configuration and the SPOP specification, see
+"doc/SPOE.txt".</p>
+<h3 id="9.4">9.4. Cache</h3>
+<h3 class="keyword" id="filter-cache">filter cache &lt;name&gt;</h3>
+<p>Arguments :</p>
+<pre>&lt;name&gt;      is name of the cache section this filter will use.</pre>
+<p>The cache uses a filter to store cacheable responses. The HTTP rules
+"cache-store" and "cache-use" must be used to define how and when to use a
+cache. By default the corresponding filter is implicitly defined. And when no
+other filters than fcgi-app or compression are used, it is enough. In such
+case, the compression filter is always evaluated after the cache filter. But it
+is mandatory to explicitly use a filter line to use a cache when at least one
+filter other than the compression or the fcgi-app is used for the same
+listener/frontend/backend. This is important to know the filters evaluation
+order.</p>
+<dl>
+<dt id="filter-cache-See"><code>See also :</code></dt>
+<dd>
+<p>section <a class="xr" href="#9.2">9.2</a> about the compression filter, section <a class="xr" href="#9.5">9.5</a> about the
+fcgi-app filter and section <a class="xr" href="haproxy-6.html#6">6</a> about cache.</p>
+</dd>
+</dl>
+<h3 id="9.5">9.5. Fcgi-app</h3>
+<h3 class="keyword" id="filter-fcgi-app">filter fcgi-app &lt;name&gt;</h3>
+<p>Arguments :</p>
+<pre>&lt;name&gt;      is name of the fcgi-app section this filter will use.</pre>
+<p>The FastCGI application uses a filter to evaluate all custom parameters on the
+request path, and to process the headers on the response path. the &lt;name&gt; must
+reference an existing fcgi-app section. The directive "<a class="xr" href="#use-fcgi-app">use-fcgi-app</a>" should be
+used to define the application to use. By default the corresponding filter is
+implicitly defined. And when no other filters than cache or compression are
+used, it is enough. But it is mandatory to explicitly use a filter line to a
+fcgi-app when at least one filter other than the compression or the cache is
+used for the same backend. This is important to know the filters evaluation
+order.</p>
+<dl>
+<dt id="filter-fcgi-app-See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="#use-fcgi-app">use-fcgi-app</a>", section <a class="xr" href="#9.2">9.2</a> about the compression filter, section <a class="xr" href="#9.4">9.4</a>
+about the cache filter and section <a class="xr" href="#10">10</a> about FastCGI application.</p>
+</dd>
+</dl>
+<h3 id="9.6">9.6. OpenTracing</h3>
+<p>The OpenTracing filter adds native support for using distributed tracing in
+HAProxy. This is enabled by sending an OpenTracing compliant request to one
+of the supported tracers such as Datadog, Jaeger, Lightstep and Zipkin tracers.
+Please note: tracers are not listed by any preference, but alphabetically.</p>
+<p>This feature is only enabled when HAProxy was built with USE_OT=1.</p>
+<p>The OpenTracing filter activation is done explicitly by specifying it in the
+HAProxy configuration. If this is not done, the OpenTracing filter in no way
+participates in the work of HAProxy.</p>
+<h3 class="keyword" id="filter-opentracing">filter opentracing [id &lt;id&gt;] config &lt;file&gt;</h3>
+<p>Arguments :</p>
+<dl>
+<dt id="id"><code>&lt;id&gt;</code></dt>
+<dd>
+<p>is the OpenTracing filter id that will be used to find the
+right scope in the configuration file. If no filter id is
+specified, 'ot-filter' is used as default.  If scope is not
+specified in the configuration file, it applies to all defined
+OpenTracing filters.</p>
+</dd>
+</dl>
+<dl>
+<dt id="filter-opentracing-file"><code>&lt;file&gt;</code></dt>
+<dd>
+<p>is the path of the OpenTracing configuration file. The same
+file can contain configurations for multiple OpenTracing
+filters simultaneously. In that case we do not need to define
+scope so the same configuration applies to all filters or each
+filter must have its own scope defined.</p>
+</dd>
+</dl>
+<p>More detailed documentation related to the operation, configuration and use
+of the filter can be found in the addons/ot directory.</p>
+<h1 id="10">10. FastCGI applications</h1>
+<p>HAProxy is able to send HTTP requests to Responder FastCGI applications. This
+feature was added in HAProxy 2.1. To do so, servers must be configured to use
+the FastCGI protocol (using the keyword "proto fcgi" on the server line) and a
+FastCGI application must be configured and used by the backend managing these
+servers (using the keyword "<a class="xr" href="#use-fcgi-app">use-fcgi-app</a>" into the proxy section). Several
+FastCGI applications may be defined, but only one can be used at a time by a
+backend.</p>
+<p>HAProxy implements all features of the FastCGI specification for Responder
+application. Especially it is able to multiplex several requests on a simple
+connection.</p>
+<h3 id="10.1">10.1. Setup</h3>
+<h3 id="10.1.1">10.1.1. Fcgi-app section</h3>
+<h3 class="keyword" id="fcgi-app">fcgi-app &lt;name&gt;</h3>
+<p>Declare a FastCGI application named &lt;name&gt;. To be valid, at least the
+document root must be defined.</p>
+<h3 class="keyword" id="acl">acl &lt;aclname&gt; &lt;criterion&gt; [flags] [operator] &lt;value&gt; ...</h3>
+<p>Declare or complete an access list.</p>
+<p>See "<a class="xr" href="#acl">acl</a>" keyword in section <a class="xr" href="haproxy-4.2-acl.html#4.2">4.2</a> and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage for
+details. ACLs defined for a FastCGI application are private. They cannot be
+used by any other application or by any proxy. In the same way, ACLs defined
+in any other section are not usable by a FastCGI application. However,
+Pre-defined ACLs are available.</p>
+<h3 class="keyword" id="docroot">docroot &lt;path&gt;</h3>
+<p>Define the document root on the remote host. &lt;path&gt; will be used to build
+the default value of FastCGI parameters SCRIPT_FILENAME and
+PATH_TRANSLATED. It is a mandatory setting.</p>
+<h3 class="keyword" id="index">index &lt;script-name&gt;</h3>
+<p>Define the script name that will be appended after an URI that ends with a
+slash ("/") to set the default value of the FastCGI parameter SCRIPT_NAME. It
+is an optional setting.</p>
+<p>Example :</p>
+<pre>index index.php</pre>
+<h3 class="keyword" id="log-stderr-global">log-stderr global
+<br>log-stderr &lt;address&gt; [len &lt;length&gt;] [format &lt;format&gt;]
+<br>[sample &lt;ranges&gt;:&lt;sample_size&gt;] &lt;facility&gt; [&lt;level&gt; [&lt;minlevel&gt;]]</h3>
+<p>Enable logging of STDERR messages reported by the FastCGI application.</p>
+<p>See "log" keyword in section <a class="xr" href="haproxy-4.2-acl.html#4.2">4.2</a> for details. It is an optional setting. By
+default STDERR messages are ignored.</p>
+<h3 class="keyword" id="pass-header">pass-header &lt;name&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>Specify the name of a request header which will be passed to the FastCGI
+application. It may optionally be followed by an ACL-based condition, in
+which case it will only be evaluated if the condition is true.</p>
+<p>Most request headers are already available to the FastCGI application,
+prefixed with "HTTP_". Thus, this directive is only required to pass headers
+that are purposefully omitted. Currently, the headers "Authorization",
+"Proxy-Authorization" and hop-by-hop headers are omitted.</p>
+<p>Note that the headers "Content-type" and "Content-length" are never passed to
+the FastCGI application because they are already converted into parameters.</p>
+<h3 class="keyword" id="path-info">path-info &lt;regex&gt;</h3>
+<p>Define a regular expression to extract the script-name and the path-info from
+the URL-decoded path. Thus, &lt;regex&gt; may have two captures: the first one to
+capture the script name and the second one to capture the path-info. The
+first one is mandatory, the second one is optional. This way, it is possible
+to extract the script-name from the path ignoring the path-info. It is an
+optional setting. If it is not defined, no matching is performed on the
+path. and the FastCGI parameters PATH_INFO and PATH_TRANSLATED are not
+filled.</p>
+<p>For security reason, when this regular expression is defined, the newline and
+the null characters are forbidden from the path, once URL-decoded. The reason
+to such limitation is because otherwise the matching always fails (due to a
+limitation one the way regular expression are executed in HAProxy). So if one
+of these two characters is found in the URL-decoded path, an error is
+returned to the client. The principle of least astonishment is applied here.</p>
+<p>Example :</p>
+<pre>path-info ^(/.+\.php)(/.*)?$ # both script-name and path-info may be set
+path-info ^(/.+\.php)        # the path-info is ignored</pre>
+<h3 class="keyword" id="option-get-values">option get-values
+<br>no option get-values</h3>
+<p>Enable or disable the retrieve of variables about connection management.</p>
+<p>HAProxy is able to send the record FCGI_GET_VALUES on connection
+establishment to retrieve the value for following variables:</p>
+<pre>* FCGI_MAX_REQS     The maximum number of concurrent requests this
+                    application will accept.
+
+* FCGI_MPXS_CONNS   "0" if this application does not multiplex connections,
+                    "1" otherwise.</pre>
+<p>Some FastCGI applications does not support this feature. Some others close
+the connection immediately after sending their response. So, by default, this
+option is disabled.</p>
+<p>Note that the maximum number of concurrent requests accepted by a FastCGI
+application is a connection variable. It only limits the number of streams
+per connection. If the global load must be limited on the application, the
+server parameters "maxconn" and "<a class="xr" href="haproxy-5.2.html#pool-max-conn">pool-max-conn</a>" must be set. In addition, if
+an application does not support connection multiplexing, the maximum number
+of concurrent requests is automatically set to 1.</p>
+<h3 class="keyword" id="option-keep-conn">option keep-conn
+<br>no option keep-conn</h3>
+<p>Instruct the FastCGI application to keep the connection open or not after
+sending a response.</p>
+<p>If disabled, the FastCGI application closes the connection after responding
+to this request. By default, this option is enabled.</p>
+<h3 class="keyword" id="option-max-reqs">option max-reqs &lt;reqs&gt;</h3>
+<p>Define the maximum number of concurrent requests this application will
+accept.</p>
+<p>This option may be overwritten if the variable FCGI_MAX_REQS is retrieved
+during connection establishment. Furthermore, if the application does not
+support connection multiplexing, this option will be ignored. By default set
+to 1.</p>
+<h3 class="keyword" id="option-mpxs-conns">option mpxs-conns
+<br>no option mpxs-conns</h3>
+<p>Enable or disable the support of connection multiplexing.</p>
+<p>This option may be overwritten if the variable FCGI_MPXS_CONNS is retrieved
+during connection establishment. It is disabled by default.</p>
+<h3 class="keyword" id="set-param">set-param &lt;name&gt; &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>Set a FastCGI parameter that should be passed to this application. Its
+value, defined by &lt;fmt&gt; must follows the log-format rules (see section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>
+"Custom Log format"). It may optionally be followed by an ACL-based
+condition, in which case it will only be evaluated if the condition is true.</p>
+<p>With this directive, it is possible to overwrite the value of default FastCGI
+parameters. If the value is evaluated to an empty string, the rule is
+ignored. These directives are evaluated in their declaration order.</p>
+<p>Example :</p>
+<pre># PHP only, required if PHP was built with --enable-force-cgi-redirect
+set-param REDIRECT_STATUS 200
+
+set-param PHP_AUTH_DIGEST %[req.hdr(Authorization)]</pre>
+<h3 id="10.1.2">10.1.2. Proxy section</h3>
+<h3 class="keyword" id="use-fcgi-app">use-fcgi-app &lt;name&gt;</h3>
+<p>Define the FastCGI application to use for the backend.</p>
+<p>Arguments :</p>
+<pre>&lt;name&gt;    is the name of the FastCGI application to use.</pre>
+<p>This keyword is only available for HTTP proxies with the backend capability
+and with at least one FastCGI server. However, FastCGI servers can be mixed
+with HTTP servers. But except there is a good reason to do so, it is not
+recommended (see section <a class="xr" href="#10.3">10.3</a> about the limitations for details). Only one
+application may be defined at a time per backend.</p>
+<p>Note that, once a FastCGI application is referenced for a backend, depending
+on the configuration some processing may be done even if the request is not
+sent to a FastCGI server. Rules to set parameters or pass headers to an
+application are evaluated.</p>
+<h3 id="10.1.3">10.1.3. Example</h3>
+<pre>frontend front-http
+    mode http
+    bind *:80
+    bind *:</pre>
+<pre>use_backend back-dynamic if { path_reg ^/.+\.php(/.*)?$ }
+default_backend back-static</pre>
+<pre>backend back-static
+    mode http
+    server www A.B.C.D:80
+
+backend back-dynamic
+    mode http
+    use-fcgi-app php-fpm
+    server php-fpm A.B.C.D:9000 proto fcgi
+
+fcgi-app php-fpm
+    log-stderr global
+    option keep-conn</pre>
+<pre>docroot /var/www/my-app
+index index.php
+path-info ^(/.+\.php)(/.*)?$</pre>
+<h3 id="10.2">10.2. Default parameters</h3>
+<p>A Responder FastCGI application has the same purpose as a CGI/1.1 program. In
+the CGI/1.1 specification (RFC3875), several variables must be passed to the
+script. So HAProxy set them and some others commonly used by FastCGI
+applications. All these variables may be overwritten, with caution though.</p>
+<pre>+-------------------+-----------------------------------------------------+
+| AUTH_TYPE         | Identifies the mechanism, if any, used by HAProxy   |
+|                   | to authenticate the user. Concretely, only the      |
+|                   | BASIC authentication mechanism is supported.        |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| CONTENT_LENGTH    | Contains the size of the message-body attached to   |
+|                   | the request. It means only requests with a known    |
+|                   | size are considered as valid and sent to the        |
+|                   | application.                                        |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| CONTENT_TYPE      | Contains the type of the message-body attached to   |
+|                   | the request. It may not be set.                     |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| DOCUMENT_ROOT     | Contains the document root on the remote host under |
+|                   | which the script should be executed, as defined in  |
+|                   | the application's configuration.                    |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| GATEWAY_INTERFACE | Contains the dialect of CGI being used by HAProxy   |
+|                   | to communicate with the FastCGI application.        |
+|                   | Concretely, it is set to "CGI/1.1".                 |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| PATH_INFO         | Contains the portion of the URI path hierarchy      |
+|                   | following the part that identifies the script       |
+|                   | itself. To be set, the directive "path-info" must   |
+|                   | be defined.                                         |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| PATH_TRANSLATED   | If PATH_INFO is set, it is its translated version.  |
+|                   | It is the concatenation of DOCUMENT_ROOT and        |
+|                   | PATH_INFO. If PATH_INFO is not set, this parameters |
+|                   | is not set too.                                     |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| QUERY_STRING      | Contains the request's query string. It may not be  |
+|                   | set.                                                |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| REMOTE_ADDR       | Contains the network address of the client sending  |
+|                   | the request.                                        |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| REMOTE_USER       | Contains the user identification string supplied by |
+|                   | client as part of user authentication.              |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| REQUEST_METHOD    | Contains the method which should be used by the     |
+|                   | script to process the request.                      |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| REQUEST_URI       | Contains the request's URI.                         |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| SCRIPT_FILENAME   | Contains the absolute pathname of the script. it is |
+|                   | the concatenation of DOCUMENT_ROOT and SCRIPT_NAME. |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| SCRIPT_NAME       | Contains the name of the script. If the directive   |
+|                   | "path-info" is defined, it is the first part of the |
+|                   | URI path hierarchy, ending with the script name.    |
+|                   | Otherwise, it is the entire URI path.               |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| SERVER_NAME       | Contains the name of the server host to which the   |
+|                   | client request is directed. It is the value of the  |
+|                   | header "Host", if defined. Otherwise, the           |
+|                   | destination address of the connection on the client |
+|                   | side.                                               |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| SERVER_PORT       | Contains the destination TCP port of the connection |
+|                   | on the client side, which is the port the client    |
+|                   | connected to.                                       |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| SERVER_PROTOCOL   | Contains the request's protocol.                    |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| SERVER_SOFTWARE   | Contains the string "HAProxy" followed by the       |
+|                   | current HAProxy version.                            |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+
+| HTTPS             | Set to a non-empty value ("on") if the script was   |
+|                   | queried through the HTTPS protocol.                 |
+|                   |                                                     |
++-------------------+-----------------------------------------------------+</pre>
+<h3 id="10.3">10.3. Limitations</h3>
+<p>The current implementation have some limitations. The first one is about the
+way some request headers are hidden to the FastCGI applications. This happens
+during the headers analysis, on the backend side, before the connection
+establishment. At this stage, HAProxy know the backend is using a FastCGI
+application but it don't know if the request will be routed to a FastCGI server
+or not. But to hide request headers, it simply removes them from the HTX
+message. So, if the request is finally routed to an HTTP server, it never see
+these headers. For this reason, it is not recommended to mix FastCGI servers
+and HTTP servers under the same backend.</p>
+<p>Similarly, the rules "<a class="xr" href="#set-param">set-param</a>" and "<a class="xr" href="#pass-header">pass-header</a>" are evaluated during the
+request headers analysis. So the evaluation is always performed, even if the
+requests is finally forwarded to an HTTP server.</p>
+<p>About the rules "<a class="xr" href="#set-param">set-param</a>", when a rule is applied, a pseudo header is added
+into the HTX message. So, the same way than for HTTP header rewrites, it may
+fail if the buffer is full. The rules "<a class="xr" href="#set-param">set-param</a>" will compete with
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" ones.</p>
+<p>Finally, all FastCGI params and HTTP headers are sent into a unique record
+FCGI_PARAM. Encoding of this record must be done in one pass, otherwise a
+processing error is returned. It means the record FCGI_PARAM, once encoded,
+must not exceeds the size of a buffer. However, there is no reserve to respect
+here.</p>
+<h1 id="11">11. Address formats</h1>
+<p>Several statements as "bind, "server", "<a class="xr" href="haproxy-5.3.html#nameserver">nameserver</a>" and "log" requires an
+address.</p>
+<p>This address can be a host name, an IPv4 address, an IPv6 address, or '*'.
+The '*' is equal to the special address "0.0.0.0" and can be used, in the case
+of "bind" or "<a class="xr" href="haproxy-3.3.html#dgram-bind">dgram-bind</a>" to listen on all IPv4 of the system.The IPv6
+equivalent is '::'.</p>
+<p>Depending of the statement, a port or port range follows the IP address. This
+is mandatory on 'bind' statement, optional on 'server'.</p>
+<p>This address can also begin with a slash '/'. It is considered as the "unix"
+family, and '/' and following characters must be present the path.</p>
+<p>Default socket type or transport method "datagram" or "stream" depends on the
+configuration statement showing the address. Indeed, 'bind' and 'server' will
+use a "stream" socket type by default whereas 'log', 'nameserver' or
+'dgram-bind' will use a "datagram".</p>
+<p>Optionally, a prefix could be used to force the address family and/or the
+socket type and the transport method.</p>
+<h3 id="11.1">11.1. Address family prefixes</h3>
+<p>'abns@&lt;name&gt;' following &lt;name&gt; is an abstract namespace (Linux only).</p>
+<dl>
+<dt id="fd-n"><code>'fd@&lt;n&gt;'</code></dt>
+<dd>
+<p>following address is a file descriptor &lt;n&gt; inherited from the
+parent. The fd must be bound and may or may not already be
+listening.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ip-address"><code>'ip@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is considered as an IPv4 or
+IPv6 address depending on the syntax. Depending
+on the statement using this address, a port or
+a port range may or must be specified.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ipv4-address"><code>'ipv4@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv4 address. Depending on the statement
+using this address, a port or a port range
+may or must be specified.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ipv6-address"><code>'ipv6@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv6 address. Depending on the statement
+using this address, a port or a port range
+may or must be specified.</p>
+</dd>
+</dl>
+<dl>
+<dt id="sockpair-n"><code>'sockpair@&lt;n&gt;'</code></dt>
+<dd>
+<p>following address is the file descriptor of a connected unix
+socket or of a socketpair. During a connection, the initiator
+creates a pair of connected sockets, and passes one of them
+over the FD to the other end. The listener waits to receive
+the FD from the unix socket and uses it as if it were the FD
+of an accept(). Should be used carefully.</p>
+</dd>
+</dl>
+<dl>
+<dt id="unix-path"><code>'unix@&lt;path&gt;'</code></dt>
+<dd>
+<p>following string is considered as a UNIX socket &lt;path&gt;. this
+prefix is useful to declare an UNIX socket path which don't
+start by slash '/'.</p>
+</dd>
+</dl>
+<h3 id="11.2">11.2. Socket type prefixes</h3>
+<p>Previous "Address family prefixes" can also be prefixed to force the socket
+type and the transport method. The default depends of the statement using
+this address but in some cases the user may force it to a different one.
+This is the case for "log" statement where the default is syslog over UDP
+but we could force to use syslog over TCP.</p>
+<p>Those prefixes were designed for internal purpose and users should
+instead use aliases of the next section "11.3 Protocol prefixes".</p>
+<p>If users need one those prefixes to perform what they expect because
+they can not configure the same using the protocol prefixes, they should
+report this to the maintainers.</p>
+<dl>
+<dt id="stream+-family-address"><code>'stream+&lt;family&gt;@&lt;address&gt;'</code></dt>
+<dd>
+<p>forces socket type and transport method
+to "stream"</p>
+</dd>
+</dl>
+<dl>
+<dt id="dgram+-family-address"><code>'dgram+&lt;family&gt;@&lt;address&gt;'</code></dt>
+<dd>
+<p>forces socket type and transport method
+to "datagram".</p>
+</dd>
+</dl>
+<h3 id="11.3">11.3. Protocol prefixes</h3>
+<dl>
+<dt id="quic4-address"><code>'quic4@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv4 address but socket type is forced to
+"datagram" and the transport method is forced
+to "stream". Depending on the statement using
+this address, a UDP port or port range can or
+must be specified.</p>
+</dd>
+</dl>
+<dl>
+<dt id="quic6-address"><code>'quic6@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv6 address but socket type is forced to
+"datagram" and the transport method is forced
+to "stream". Depending on the statement using
+this address, a UDP port or port range can or
+must be specified.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tcp-address"><code>'tcp@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is considered as an IPv4
+or IPv6 address depending of the syntax but
+socket type and transport method is forced to
+"stream". Depending on the statement using
+this address, a port or a port range can or
+must be specified. It is considered as an alias
+of 'stream+ip@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tcp4-address"><code>'tcp4@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv4 address but socket type and transport
+method is forced to "stream". Depending on the
+statement using this address, a port or port
+range can or must be specified.
+It is considered as an alias of 'stream+ipv4@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tcp6-address"><code>'tcp6@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv6 address but socket type and transport
+method is forced to "stream". Depending on the
+statement using this address, a port or port
+range can or must be specified.
+It is considered as an alias of 'stream+ipv4@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="udp-address"><code>'udp@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is considered as an IPv4
+or IPv6 address depending of the syntax but
+socket type and transport method is forced to
+"datagram". Depending on the statement using
+this address, a port or a port range can or
+must be specified. It is considered as an alias
+of 'dgram+ip@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="udp4-address"><code>'udp4@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv4 address but socket type and transport
+method is forced to "datagram". Depending on
+the statement using this address, a port or
+port range can or must be specified.
+It is considered as an alias of 'dgram+ipv4@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="udp6-address"><code>'udp6@&lt;address&gt;[:port1[-port2]]'</code></dt>
+<dd>
+<p>following &lt;address&gt; is always considered as
+an IPv6 address but socket type and transport
+method is forced to "datagram". Depending on
+the statement using this address, a port or
+port range can or must be specified.
+It is considered as an alias of 'dgram+ipv4@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="uxdg-path"><code>'uxdg@&lt;path&gt;'</code></dt>
+<dd>
+<p>following string is considered as a unix socket &lt;path&gt; but
+transport method is forced to "datagram". It is considered as
+an alias of 'dgram+unix@'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="uxst-path"><code>'uxst@&lt;path&gt;'</code></dt>
+<dd>
+<p>following string is considered as a unix socket &lt;path&gt; but
+transport method is forced to "stream". It is considered as
+an alias of 'stream+unix@'.</p>
+</dd>
+</dl>
+<p>In future versions, other prefixes could be used to specify protocols like
+QUIC which proposes stream transport based on socket of type "datagram".</p>
+<pre>/*
+ * Local variables:
+ *  fill-column: 79
+ * End:
+ */</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 9 to 11 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

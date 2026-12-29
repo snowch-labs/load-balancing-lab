@@ -1,0 +1,810 @@
+<article class="man-page doc-page" data-page="haproxy-7.3.3" lang="en">
+<h3 id="7.3.3">7.3.3. Fetching samples at Layer 4</h3>
+<p>The layer 4 usually describes just the transport layer which in HAProxy is
+closest to the connection, where no content is yet made available. The fetch
+methods described here are usable as low as the "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rule
+sets unless they require some future information. Those generally include
+TCP/IP addresses and ports, as well as elements from stick-tables related to
+the incoming connection. For retrieving a value from a sticky counters, the
+counter number can be explicitly set as 0, 1, or 2 using the pre-defined
+"sc0_", "sc1_", or "sc2_" prefix. These three pre-defined prefixes can only be
+used if MAX_SESS_STKCTR value does not exceed 3, otherwise the counter number
+can be specified as the first integer argument when using the "sc_" prefix.
+Starting from "sc_0" to "sc_N" where N is (MAX_SESS_STKCTR-1). An optional
+table may be specified with the "sc*" form, in which case the currently
+tracked key will be looked up into this alternate table instead of the table
+currently being tracked.</p>
+<h3 class="keyword" id="bc_dst">bc_dst : ip</h3>
+<p>This is the destination ip address of the connection on the server side,
+which is the server address HAProxy connected to. It is of type IP and works
+on both IPv4 and IPv6 tables.  On IPv6 tables, IPv4 address is mapped to its
+IPv6 equivalent, according to RFC 4291.</p>
+<h3 class="keyword" id="bc_dst_port">bc_dst_port : integer</h3>
+<p>Returns an integer value corresponding to the destination TCP port of the
+connection on the server side, which is the port HAProxy connected to.</p>
+<h3 class="keyword" id="bc_err">bc_err : integer</h3>
+<p>Returns the ID of the error that might have occurred on the current backend
+connection. See the "<a class="xr" href="#fc_err_str">fc_err_str</a>" fetch for a full list of error codes
+and their corresponding error message.</p>
+<h3 class="keyword" id="bc_err_str">bc_err_str : string</h3>
+<p>Returns an error message describing what problem happened on the current
+backend connection, resulting in a connection failure. See the
+"<a class="xr" href="#fc_err_str">fc_err_str</a>" fetch for a full list of error codes and their
+corresponding error message.</p>
+<h3 class="keyword" id="bc_http_major">bc_http_major : integer</h3>
+<p>Returns the backend connection's HTTP major version encoding, which may be 1
+for HTTP/0.9 to HTTP/1.1 or 2 for HTTP/2. Note, this is based on the on-wire
+encoding and not the version present in the request header.</p>
+<h3 class="keyword" id="bc_src">bc_src : ip</h3>
+<p>This is the source ip address of the connection on the server side, which is
+the server address HAProxy connected from. It is of type IP and works on both
+IPv4 and IPv6 tables. On IPv6 tables, IPv4 addresses are mapped to their IPv6
+equivalent, according to RFC 4291.</p>
+<h3 class="keyword" id="bc_src_port">bc_src_port : integer</h3>
+<p>Returns an integer value corresponding to the TCP source port of the
+connection on the server side, which is the port HAProxy connected from.</p>
+<h3 class="keyword" id="be_id">be_id : integer</h3>
+<p>Returns an integer containing the current backend's id. It can be used in
+frontends with responses to check which backend processed the request. It can
+also be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="be_name">be_name : string</h3>
+<p>Returns a string containing the current backend's name. It can be used in
+frontends with responses to check which backend processed the request. It can
+also be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="be_server_timeout">be_server_timeout : integer</h3>
+<p>Returns the configuration value in millisecond for the server timeout of the
+current backend. This timeout can be overwritten by a "set-timeout" rule. See
+also the "<a class="xr" href="#cur_server_timeout">cur_server_timeout</a>".</p>
+<h3 class="keyword" id="be_tunnel_timeout">be_tunnel_timeout : integer</h3>
+<p>Returns the configuration value in millisecond for the tunnel timeout of the
+current backend. This timeout can be overwritten by a "set-timeout" rule. See
+also the "<a class="xr" href="#cur_tunnel_timeout">cur_tunnel_timeout</a>".</p>
+<h3 class="keyword" id="cur_server_timeout">cur_server_timeout : integer</h3>
+<p>Returns the currently applied server timeout in millisecond for the stream.
+In the default case, this will be equal to be_server_timeout unless a
+"set-timeout" rule has been applied. See also "<a class="xr" href="#be_server_timeout">be_server_timeout</a>".</p>
+<h3 class="keyword" id="cur_tunnel_timeout">cur_tunnel_timeout : integer</h3>
+<p>Returns the currently applied tunnel timeout in millisecond for the stream.
+In the default case, this will be equal to be_tunnel_timeout unless a
+"set-timeout" rule has been applied. See also "<a class="xr" href="#be_tunnel_timeout">be_tunnel_timeout</a>".</p>
+<h3 class="keyword" id="dst">dst : ip</h3>
+<p>This is the destination IP address of the connection on the client side,
+which is the address the client connected to. Any tcp/http rules may alter
+this address. It can be useful when running in transparent mode. It is of
+type IP and works on both IPv4 and IPv6 tables.  On IPv6 tables, IPv4 address
+is mapped to its IPv6 equivalent, according to RFC 4291. When the incoming
+connection passed through address translation or redirection involving
+connection tracking, the original destination address before the redirection
+will be reported. On Linux systems, the source and destination may seldom
+appear reversed if the nf_conntrack_tcp_loose sysctl is set, because a late
+response may reopen a timed out connection and switch what is believed to be
+the source and the destination.</p>
+<h3 class="keyword" id="dst_conn">dst_conn : integer</h3>
+<p>Returns an integer value corresponding to the number of currently established
+connections on the same socket including the one being evaluated. It is
+normally used with ACLs but can as well be used to pass the information to
+servers in an HTTP header or in logs. It can be used to either return a sorry
+page before hard-blocking, or to use a specific backend to drain new requests
+when the socket is considered saturated. This offers the ability to assign
+different limits to different listening ports or addresses. See also the
+"<a class="xr" href="haproxy-7.3.2.html#fe_conn">fe_conn</a>" and "<a class="xr" href="haproxy-7.3.2.html#be_conn">be_conn</a>" fetches.</p>
+<h3 class="keyword" id="dst_is_local">dst_is_local : boolean</h3>
+<p>Returns true if the destination address of the incoming connection is local
+to the system, or false if the address doesn't exist on the system, meaning
+that it was intercepted in transparent mode. It can be useful to apply
+certain rules by default to forwarded traffic and other rules to the traffic
+targeting the real address of the machine. For example the stats page could
+be delivered only on this address, or SSH access could be locally redirected.
+Please note that the check involves a few system calls, so it's better to do
+it only once per connection.</p>
+<h3 class="keyword" id="dst_port">dst_port : integer</h3>
+<p>Returns an integer value corresponding to the destination TCP port of the
+connection on the client side, which is the port the client connected to.
+Any tcp/http rules may alter this address. This might be used when running in
+transparent mode, when assigning dynamic ports to some clients for a whole
+application session, to stick all users to a same server, or to pass the
+destination port information to a server using an HTTP header.</p>
+<h3 class="keyword" id="fc_dst">fc_dst : ip</h3>
+<p>This is the original destination IP address of the connection on the client
+side. Only "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rules may alter this address. See "<a class="xr" href="#dst">dst</a>"
+for details.</p>
+<h3 class="keyword" id="fc_dst_is_local">fc_dst_is_local : boolean</h3>
+<p>Returns true if the original destination address of the incoming connection
+is local to the system, or false if the address doesn't exist on the
+system. See "<a class="xr" href="#dst_is_local">dst_is_local</a>" for details.</p>
+<h3 class="keyword" id="fc_dst_port">fc_dst_port : integer</h3>
+<p>Returns an integer value corresponding to the original destination TCP port
+of the connection on the client side. Only "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rules may
+alter this address. See "dst-port" for details.</p>
+<h3 class="keyword" id="fc_err">fc_err : integer</h3>
+<p>Returns the ID of the error that might have occurred on the current
+connection. Any strictly positive value of this fetch indicates that the
+connection did not succeed and would result in an error log being output (as
+described in section <a class="xr" href="haproxy-8.2.html#8.2.6">8.2.6</a>). See the "<a class="xr" href="#fc_err_str">fc_err_str</a>" fetch for a full list of
+error codes and their corresponding error message.</p>
+<h3 class="keyword" id="fc_err_str">fc_err_str : string</h3>
+<p>Returns an error message describing what problem happened on the current
+connection, resulting in a connection failure. This string corresponds to the
+"message" part of the error log format (see section <a class="xr" href="haproxy-8.2.html#8.2.6">8.2.6</a>). See below for a
+full list of error codes and their corresponding error messages :</p>
+<pre>+----+---------------------------------------------------------------------------+
+| ID | message                                                                   |
++----+---------------------------------------------------------------------------+
+| 0  | "Success"                                                                 |
+| 1  | "Reached configured maxconn value"                                        |
+| 2  | "Too many sockets on the process"                                         |
+| 3  | "Too many sockets on the system"                                          |
+| 4  | "Out of system buffers"                                                   |
+| 5  | "Protocol or address family not supported"                                |
+| 6  | "General socket error"                                                    |
+| 7  | "Source port range exhausted"                                             |
+| 8  | "Can't bind to source address"                                            |
+| 9  | "Out of local source ports on the system"                                 |
+| 10 | "Local source address already in use"                                     |
+| 11 | "Connection closed while waiting for PROXY protocol header"               |
+| 12 | "Connection error while waiting for PROXY protocol header"                |
+| 13 | "Timeout while waiting for PROXY protocol header"                         |
+| 14 | "Truncated PROXY protocol header received"                                |
+| 15 | "Received something which does not look like a PROXY protocol header"     |
+| 16 | "Received an invalid PROXY protocol header"                               |
+| 17 | "Received an unhandled protocol in the PROXY protocol header"             |
+| 18 | "Connection closed while waiting for NetScaler Client IP header"          |
+| 19 | "Connection error while waiting for NetScaler Client IP header"           |
+| 20 | "Timeout while waiting for a NetScaler Client IP header"                  |
+| 21 | "Truncated NetScaler Client IP header received"                           |
+| 22 | "Received an invalid NetScaler Client IP magic number"                    |
+| 23 | "Received an unhandled protocol in the NetScaler Client IP header"        |
+| 24 | "Connection closed during SSL handshake"                                  |
+| 25 | "Connection error during SSL handshake"                                   |
+| 26 | "Timeout during SSL handshake"                                            |
+| 27 | "Too many SSL connections"                                                |
+| 28 | "Out of memory when initializing an SSL connection"                       |
+| 29 | "Rejected a client-initiated SSL renegotiation attempt"                   |
+| 30 | "SSL client CA chain cannot be verified"                                  |
+| 31 | "SSL client certificate not trusted"                                      |
+| 32 | "Server presented an SSL certificate different from the configured one"   |
+| 33 | "Server presented an SSL certificate different from the expected one"     |
+| 34 | "SSL handshake failure"                                                   |
+| 35 | "SSL handshake failure after heartbeat"                                   |
+| 36 | "Stopped a TLSv1 heartbeat attack (CVE-2014-0160)"                        |
+| 37 | "Attempt to use SSL on an unknown target (internal error)"                |
+| 38 | "Server refused early data"                                               |
+| 39 | "SOCKS4 Proxy write error during handshake"                               |
+| 40 | "SOCKS4 Proxy read error during handshake"                                |
+| 41 | "SOCKS4 Proxy deny the request"                                           |
+| 42 | "SOCKS4 Proxy handshake aborted by server"                                |
+| 43 | "SSL fatal error"                                                         |
++----+---------------------------------------------------------------------------+</pre>
+<h3 class="keyword" id="fc_fackets">fc_fackets : integer</h3>
+<p>Returns the fack counter measured by the kernel for the client
+connection. If the server connection is not established, if the connection is
+not TCP or if the operating system does not support TCP_INFO, for example
+Linux kernels before 2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_http_major">fc_http_major : integer</h3>
+<p>Reports the front connection's HTTP major version encoding, which may be 1
+for HTTP/0.9 to HTTP/1.1 or 2 for HTTP/2. Note, this is based on the on-wire
+encoding and not on the version present in the request header.</p>
+<h3 class="keyword" id="fc_lost">fc_lost : integer</h3>
+<p>Returns the lost counter measured by the kernel for the client
+connection. If the server connection is not established, if the connection is
+not TCP or if the operating system does not support TCP_INFO, for example
+Linux kernels before 2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_pp_authority">fc_pp_authority : string</h3>
+<p>Returns the authority TLV sent by the client in the PROXY protocol header,
+if any.</p>
+<h3 class="keyword" id="fc_pp_unique_id">fc_pp_unique_id : string</h3>
+<p>Returns the unique ID TLV sent by the client in the PROXY protocol header,
+if any.</p>
+<h3 class="keyword" id="fc_rcvd_proxy">fc_rcvd_proxy : boolean</h3>
+<p>Returns true if the client initiated the connection with a PROXY protocol
+header.</p>
+<h3 class="keyword" id="fc_reordering">fc_reordering : integer</h3>
+<p>Returns the reordering counter measured by the kernel for the client
+connection. If the server connection is not established, if the connection is
+not TCP or if the operating system does not support TCP_INFO, for example
+Linux kernels before 2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_retrans">fc_retrans : integer</h3>
+<p>Returns the retransmits counter measured by the kernel for the client
+connection. If the server connection is not established, if the connection is
+not TCP or if the operating system does not support TCP_INFO, for example
+Linux kernels before 2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_rtt">fc_rtt(&lt;unit&gt;) : integer</h3>
+<p>Returns the Round Trip Time (RTT) measured by the kernel for the client
+connection. &lt;unit&gt; is facultative, by default the unit is milliseconds. &lt;unit&gt;
+can be set to "ms" for milliseconds or "us" for microseconds. If the server
+connection is not established, if the connection is not TCP or if the
+operating system does not support TCP_INFO, for example Linux kernels before
+2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_rttvar">fc_rttvar(&lt;unit&gt;) : integer</h3>
+<p>Returns the Round Trip Time (RTT) variance measured by the kernel for the
+client connection. &lt;unit&gt; is facultative, by default the unit is milliseconds.
+&lt;unit&gt; can be set to "ms" for milliseconds or "us" for microseconds. If the
+server connection is not established, if the connection is not TCP or if the
+operating system does not support TCP_INFO, for example Linux kernels before
+2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_sacked">fc_sacked : integer</h3>
+<p>Returns the sacked counter measured by the kernel for the client connection.
+If the server connection is not established, if the connection is not TCP or
+if the operating system does not support TCP_INFO, for example Linux kernels
+before 2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fc_src">fc_src : ip</h3>
+<p>This is the original destination IP address of the connection on the client
+side. Only "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rules may alter this address. See "<a class="xr" href="#src">src</a>"
+for details.</p>
+<h3 class="keyword" id="fc_src_is_local">fc_src_is_local : boolean</h3>
+<p>Returns true if the source address of incoming connection is local to the
+system, or false if the address doesn't exist on the system. See
+"<a class="xr" href="#src_is_local">src_is_local</a>" for details.</p>
+<h3 class="keyword" id="fc_src_port">fc_src_port : integer</h3>
+<p>Returns an integer value corresponding to the TCP source port of the
+connection on the client side. Only "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rules may alter
+this address. See "src-port" for details.</p>
+<h3 class="keyword" id="fc_unacked">fc_unacked : integer</h3>
+<p>Returns the unacked counter measured by the kernel for the client connection.
+If the server connection is not established, if the connection is not TCP or
+if the operating system does not support TCP_INFO, for example Linux kernels
+before 2.4, the sample fetch fails.</p>
+<h3 class="keyword" id="fe_defbe">fe_defbe : string</h3>
+<p>Returns a string containing the frontend's default backend name. It can be
+used in frontends to check which backend will handle requests by default.</p>
+<h3 class="keyword" id="fe_id">fe_id : integer</h3>
+<p>Returns an integer containing the current frontend's id. It can be used in
+backends to check from which frontend it was called, or to stick all users
+coming via a same frontend to the same server.</p>
+<h3 class="keyword" id="fe_name">fe_name : string</h3>
+<p>Returns a string containing the current frontend's name. It can be used in
+backends to check from which frontend it was called, or to stick all users
+coming via a same frontend to the same server.</p>
+<h3 class="keyword" id="fe_client_timeout">fe_client_timeout : integer</h3>
+<p>Returns the configuration value in millisecond for the client timeout of the
+current frontend.</p>
+<h3 class="keyword" id="sc_bytes_in_rate">sc_bytes_in_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_bytes_in_rate([&lt;table&gt;]) : integer
+<br>sc1_bytes_in_rate([&lt;table&gt;]) : integer
+<br>sc2_bytes_in_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average client-to-server bytes rate from the currently tracked
+counters, measured in amount of bytes over the period configured in the
+table. See also src_bytes_in_rate.</p>
+<h3 class="keyword" id="sc_bytes_out_rate">sc_bytes_out_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_bytes_out_rate([&lt;table&gt;]) : integer
+<br>sc1_bytes_out_rate([&lt;table&gt;]) : integer
+<br>sc2_bytes_out_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average server-to-client bytes rate from the currently tracked
+counters, measured in amount of bytes over the period configured in the
+table. See also src_bytes_out_rate.</p>
+<h3 class="keyword" id="sc_clr_gpc">sc_clr_gpc(&lt;idx&gt;,&lt;ctr&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Clears the General Purpose Counter at the index &lt;idx&gt; of the array
+associated to the designated tracked counter of ID &lt;ctr&gt; from current
+proxy's stick table or from the designated stick-table &lt;table&gt;, and
+returns its previous value. &lt;idx&gt; is an integer between 0 and 99 and
+&lt;ctr&gt; an integer between 0 and 2.
+Before the first invocation, the stored value is zero, so first invocation
+will always return zero.
+This fetch applies only to the 'gpc' array data_type (and not to the legacy
+'gpc0' nor 'gpc1' data_types).</p>
+<h3 class="keyword" id="sc_clr_gpc0">sc_clr_gpc0(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_clr_gpc0([&lt;table&gt;]) : integer
+<br>sc1_clr_gpc0([&lt;table&gt;]) : integer
+<br>sc2_clr_gpc0([&lt;table&gt;]) : integer</h3>
+<p>Clears the first General Purpose Counter associated to the currently tracked
+counters, and returns its previous value. Before the first invocation, the
+stored value is zero, so first invocation will always return zero. This is
+typically used as a second ACL in an expression in order to mark a connection
+when a first ACL was verified :</p>
+<p>Example:</p>
+<pre># block if 5 consecutive requests continue to come faster than 10 sess
+# per second, and reset the counter as soon as the traffic slows down.
+acl abuse sc0_http_req_rate gt 10
+acl kill  sc0_inc_gpc0 gt 5
+acl save  sc0_clr_gpc0 ge 0
+tcp-request connection accept if !abuse save
+tcp-request connection reject if abuse kill</pre>
+<h3 class="keyword" id="sc_clr_gpc1">sc_clr_gpc1(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_clr_gpc1([&lt;table&gt;]) : integer
+<br>sc1_clr_gpc1([&lt;table&gt;]) : integer
+<br>sc2_clr_gpc1([&lt;table&gt;]) : integer</h3>
+<p>Clears the second General Purpose Counter associated to the currently tracked
+counters, and returns its previous value. Before the first invocation, the
+stored value is zero, so first invocation will always return zero. This is
+typically used as a second ACL in an expression in order to mark a connection
+when a first ACL was verified.</p>
+<h3 class="keyword" id="sc_conn_cnt">sc_conn_cnt(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_conn_cnt([&lt;table&gt;]) : integer
+<br>sc1_conn_cnt([&lt;table&gt;]) : integer
+<br>sc2_conn_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of incoming connections from currently tracked
+counters. See also src_conn_cnt.</p>
+<h3 class="keyword" id="sc_conn_cur">sc_conn_cur(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_conn_cur([&lt;table&gt;]) : integer
+<br>sc1_conn_cur([&lt;table&gt;]) : integer
+<br>sc2_conn_cur([&lt;table&gt;]) : integer</h3>
+<p>Returns the current amount of concurrent connections tracking the same
+tracked counters. This number is automatically incremented when tracking
+begins and decremented when tracking stops. See also src_conn_cur.</p>
+<h3 class="keyword" id="sc_conn_rate">sc_conn_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_conn_rate([&lt;table&gt;]) : integer
+<br>sc1_conn_rate([&lt;table&gt;]) : integer
+<br>sc2_conn_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average connection rate from the currently tracked counters,
+measured in amount of connections over the period configured in the table.
+See also src_conn_rate.</p>
+<h3 class="keyword" id="sc_get_gpc">sc_get_gpc(&lt;idx&gt;,&lt;ctr&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the General Purpose Counter at the index &lt;idx&gt;
+in the GPC array and associated to the currently tracked counter of
+ID &lt;ctr&gt; from the current proxy's stick-table or from the designated
+stick-table &lt;table&gt;. &lt;idx&gt; is an integer between 0 and 99 and
+&lt;ctr&gt; an integer between 0 and 2. If there is not gpc stored at this
+index, zero is returned.
+This fetch applies only to the 'gpc' array data_type (and not to the legacy
+'gpc0' nor 'gpc1' data_types). See also src_get_gpc and sc_inc_gpc.</p>
+<h3 class="keyword" id="sc_get_gpc0">sc_get_gpc0(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_get_gpc0([&lt;table&gt;]) : integer
+<br>sc1_get_gpc0([&lt;table&gt;]) : integer
+<br>sc2_get_gpc0([&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the first General Purpose Counter associated to the
+currently tracked counters. See also src_get_gpc0 and sc/sc0/sc1/sc2_inc_gpc0.</p>
+<h3 class="keyword" id="sc_get_gpc1">sc_get_gpc1(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_get_gpc1([&lt;table&gt;]) : integer
+<br>sc1_get_gpc1([&lt;table&gt;]) : integer
+<br>sc2_get_gpc1([&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the second General Purpose Counter associated to the
+currently tracked counters. See also src_get_gpc1 and sc/sc0/sc1/sc2_inc_gpc1.</p>
+<h3 class="keyword" id="sc_get_gpt">sc_get_gpt(&lt;idx&gt;,&lt;ctr&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the first General Purpose Tag at the index &lt;idx&gt; of
+the array associated to the tracked counter of ID &lt;ctr&gt; and from the
+current proxy's sitck-table or the designated stick-table &lt;table&gt;. &lt;idx&gt;
+is an integer between 0 and 99 and &lt;ctr&gt; an integer between 0 and 2.
+If there is no GPT stored at this index, zero is returned.
+This fetch applies only to the 'gpt' array data_type (and not on
+the legacy 'gpt0' data-type). See also src_get_gpt.</p>
+<h3 class="keyword" id="sc_get_gpt0">sc_get_gpt0(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_get_gpt0([&lt;table&gt;]) : integer
+<br>sc1_get_gpt0([&lt;table&gt;]) : integer
+<br>sc2_get_gpt0([&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the first General Purpose Tag associated to the
+currently tracked counters. See also src_get_gpt0.</p>
+<h3 class="keyword" id="sc_gpc_rate">sc_gpc_rate(&lt;idx&gt;,&lt;ctr&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Returns the average increment rate of the General Purpose Counter at the
+index &lt;idx&gt; of the array associated to the tracked counter of ID &lt;ctr&gt; from
+the current proxy's table or from the designated stick-table &lt;table&gt;.
+It reports the frequency which the gpc counter was incremented over the
+configured period. &lt;idx&gt; is an integer between 0 and 99 and &lt;ctr&gt; an integer
+between 0 and 2.
+Note that the 'gpc_rate' counter array  must be stored in the stick-table
+for a value to be returned, as 'gpc' only holds the event count.
+This fetch applies only to the 'gpc_rate' array data_type (and not to
+the legacy 'gpc0_rate' nor 'gpc1_rate' data_types).
+See also src_gpc_rate, sc_get_gpc, and sc_inc_gpc.</p>
+<h3 class="keyword" id="sc_gpc0_rate">sc_gpc0_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_gpc0_rate([&lt;table&gt;]) : integer
+<br>sc1_gpc0_rate([&lt;table&gt;]) : integer
+<br>sc2_gpc0_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average increment rate of the first General Purpose Counter
+associated to the currently tracked counters. It reports the frequency
+which the gpc0 counter was incremented over the configured period. See also
+src_gpc0_rate, sc/sc0/sc1/sc2_get_gpc0, and sc/sc0/sc1/sc2_inc_gpc0. Note
+that the "gpc0_rate" counter must be stored in the stick-table for a value to
+be returned, as "gpc0" only holds the event count.</p>
+<h3 class="keyword" id="sc_gpc1_rate">sc_gpc1_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_gpc1_rate([&lt;table&gt;]) : integer
+<br>sc1_gpc1_rate([&lt;table&gt;]) : integer
+<br>sc2_gpc1_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average increment rate of the second General Purpose Counter
+associated to the currently tracked counters. It reports the frequency
+which the gpc1 counter was incremented over the configured period. See also
+src_gpcA_rate, sc/sc0/sc1/sc2_get_gpc1, and sc/sc0/sc1/sc2_inc_gpc1. Note
+that the "gpc1_rate" counter must be stored in the stick-table for a value to
+be returned, as "gpc1" only holds the event count.</p>
+<h3 class="keyword" id="sc_http_err_cnt">sc_http_err_cnt(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_http_err_cnt([&lt;table&gt;]) : integer
+<br>sc1_http_err_cnt([&lt;table&gt;]) : integer
+<br>sc2_http_err_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of HTTP errors from the currently tracked
+counters. This includes the both request errors and 4xx error responses.
+See also src_http_err_cnt.</p>
+<h3 class="keyword" id="sc_http_err_rate">sc_http_err_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_http_err_rate([&lt;table&gt;]) : integer
+<br>sc1_http_err_rate([&lt;table&gt;]) : integer
+<br>sc2_http_err_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average rate of HTTP errors from the currently tracked counters,
+measured in amount of errors over the period configured in the table. This
+includes the both request errors and 4xx error responses. See also
+src_http_err_rate.</p>
+<h3 class="keyword" id="sc_http_fail_cnt">sc_http_fail_cnt(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_http_fail_cnt([&lt;table&gt;]) : integer
+<br>sc1_http_fail_cnt([&lt;table&gt;]) : integer
+<br>sc2_http_fail_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of HTTP response failures from the currently
+tracked counters. This includes the both response errors and 5xx status codes
+other than 501 and 505. See also src_http_fail_cnt.</p>
+<h3 class="keyword" id="sc_http_fail_rate">sc_http_fail_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_http_fail_rate([&lt;table&gt;]) : integer
+<br>sc1_http_fail_rate([&lt;table&gt;]) : integer
+<br>sc2_http_fail_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average rate of HTTP response failures from the currently tracked
+counters, measured in amount of failures over the period configured in the
+table. This includes the both response errors and 5xx status codes other than
+501 and 505. See also src_http_fail_rate.</p>
+<h3 class="keyword" id="sc_http_req_cnt">sc_http_req_cnt(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_http_req_cnt([&lt;table&gt;]) : integer
+<br>sc1_http_req_cnt([&lt;table&gt;]) : integer
+<br>sc2_http_req_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of HTTP requests from the currently tracked
+counters. This includes every started request, valid or not. See also
+src_http_req_cnt.</p>
+<h3 class="keyword" id="sc_http_req_rate">sc_http_req_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_http_req_rate([&lt;table&gt;]) : integer
+<br>sc1_http_req_rate([&lt;table&gt;]) : integer
+<br>sc2_http_req_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average rate of HTTP requests from the currently tracked
+counters, measured in amount of requests over the period configured in
+the table. This includes every started request, valid or not. See also
+src_http_req_rate.</p>
+<h3 class="keyword" id="sc_inc_gpc">sc_inc_gpc(&lt;idx&gt;,&lt;ctr&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Increments the General Purpose Counter at the index &lt;idx&gt; of the array
+associated to the designated tracked counter of ID &lt;ctr&gt; from current
+proxy's stick table or from the designated stick-table &lt;table&gt;, and
+returns its new value. &lt;idx&gt; is an integer between 0 and 99 and
+&lt;ctr&gt; an integer between 0 and 2.
+Before the first invocation, the stored value is zero, so first invocation
+will increase it to 1 and will return 1.
+This fetch applies only to the 'gpc' array data_type (and not to the legacy
+'gpc0' nor 'gpc1' data_types).</p>
+<h3 class="keyword" id="sc_inc_gpc0">sc_inc_gpc0(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_inc_gpc0([&lt;table&gt;]) : integer
+<br>sc1_inc_gpc0([&lt;table&gt;]) : integer
+<br>sc2_inc_gpc0([&lt;table&gt;]) : integer</h3>
+<p>Increments the first General Purpose Counter associated to the currently
+tracked counters, and returns its new value. Before the first invocation,
+the stored value is zero, so first invocation will increase it to 1 and will
+return 1. This is typically used as a second ACL in an expression in order
+to mark a connection when a first ACL was verified :</p>
+<p>Example:</p>
+<pre>acl abuse sc0_http_req_rate gt 10
+acl kill  sc0_inc_gpc0 gt 0
+tcp-request connection reject if abuse kill</pre>
+<h3 class="keyword" id="sc_inc_gpc1">sc_inc_gpc1(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_inc_gpc1([&lt;table&gt;]) : integer
+<br>sc1_inc_gpc1([&lt;table&gt;]) : integer
+<br>sc2_inc_gpc1([&lt;table&gt;]) : integer</h3>
+<p>Increments the second General Purpose Counter associated to the currently
+tracked counters, and returns its new value. Before the first invocation,
+the stored value is zero, so first invocation will increase it to 1 and will
+return 1. This is typically used as a second ACL in an expression in order
+to mark a connection when a first ACL was verified.</p>
+<h3 class="keyword" id="sc_kbytes_in">sc_kbytes_in(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_kbytes_in([&lt;table&gt;]) : integer
+<br>sc1_kbytes_in([&lt;table&gt;]) : integer
+<br>sc2_kbytes_in([&lt;table&gt;]) : integer</h3>
+<p>Returns the total amount of client-to-server data from the currently tracked
+counters, measured in kilobytes. The test is currently performed on 32-bit
+integers, which limits values to 4 terabytes. See also src_kbytes_in.</p>
+<h3 class="keyword" id="sc_kbytes_out">sc_kbytes_out(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_kbytes_out([&lt;table&gt;]) : integer
+<br>sc1_kbytes_out([&lt;table&gt;]) : integer
+<br>sc2_kbytes_out([&lt;table&gt;]) : integer</h3>
+<p>Returns the total amount of server-to-client data from the currently tracked
+counters, measured in kilobytes. The test is currently performed on 32-bit
+integers, which limits values to 4 terabytes. See also src_kbytes_out.</p>
+<h3 class="keyword" id="sc_sess_cnt">sc_sess_cnt(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_sess_cnt([&lt;table&gt;]) : integer
+<br>sc1_sess_cnt([&lt;table&gt;]) : integer
+<br>sc2_sess_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of incoming connections that were transformed
+into sessions, which means that they were accepted by a "tcp-request
+connection" rule, from the currently tracked counters. A backend may count
+more sessions than connections because each connection could result in many
+backend sessions if some HTTP keep-alive is performed over the connection
+with the client. See also src_sess_cnt.</p>
+<h3 class="keyword" id="sc_sess_rate">sc_sess_rate(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_sess_rate([&lt;table&gt;]) : integer
+<br>sc1_sess_rate([&lt;table&gt;]) : integer
+<br>sc2_sess_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average session rate from the currently tracked counters,
+measured in amount of sessions over the period configured in the table. A
+session is a connection that got past the early "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>"
+rules. A backend may count more sessions than connections because each
+connection could result in many backend sessions if some HTTP keep-alive is
+performed over the connection with the client. See also src_sess_rate.</p>
+<h3 class="keyword" id="sc_tracked">sc_tracked(&lt;ctr&gt;[,&lt;table&gt;]) : boolean
+<br>sc0_tracked([&lt;table&gt;]) : boolean
+<br>sc1_tracked([&lt;table&gt;]) : boolean
+<br>sc2_tracked([&lt;table&gt;]) : boolean</h3>
+<p>Returns true if the designated session counter is currently being tracked by
+the current session. This can be useful when deciding whether or not we want
+to set some values in a header passed to the server.</p>
+<h3 class="keyword" id="sc_trackers">sc_trackers(&lt;ctr&gt;[,&lt;table&gt;]) : integer
+<br>sc0_trackers([&lt;table&gt;]) : integer
+<br>sc1_trackers([&lt;table&gt;]) : integer
+<br>sc2_trackers([&lt;table&gt;]) : integer</h3>
+<p>Returns the current amount of concurrent connections tracking the same
+tracked counters. This number is automatically incremented when tracking
+begins and decremented when tracking stops. It differs from sc0_conn_cur in
+that it does not rely on any stored information but on the table's reference
+count (the "use" value which is returned by "show table" on the CLI). This
+may sometimes be more suited for layer7 tracking. It can be used to tell a
+server how many concurrent connections there are from a given address for
+example.</p>
+<h3 class="keyword" id="so_id">so_id : integer</h3>
+<p>Returns an integer containing the current listening socket's id. It is useful
+in frontends involving many "bind" lines, or to stick all users coming via a
+same socket to the same server.</p>
+<h3 class="keyword" id="so_name">so_name : string</h3>
+<p>Returns a string containing the current listening socket's name, as defined
+with name on a "bind" line. It can serve the same purposes as so_id but with
+strings instead of integers.</p>
+<h3 class="keyword" id="src">src : ip</h3>
+<p>This is the source IP address of the client of the session. Any tcp/http
+rules may alter this address. It is of type IP and works on both IPv4 and
+IPv6 tables. On IPv6 tables, IPv4 addresses are mapped to their IPv6
+equivalent, according to RFC 4291. Note that it is the TCP-level source
+address which is used, and not the address of a client behind a
+proxy. However if the "<a class="xr" href="haproxy-5.1.html#accept-proxy">accept-proxy</a>" or "<a class="xr" href="haproxy-5.1.html#accept-netscaler-cip">accept-netscaler-cip</a>" bind directive
+is used, it can be the address of a client behind another PROXY-protocol
+compatible component for all rule sets except "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" which
+sees the real address. When the incoming connection passed through address
+translation or redirection involving connection tracking, the original
+destination address before the redirection will be reported. On Linux
+systems, the source and destination may seldom appear reversed if the
+nf_conntrack_tcp_loose sysctl is set, because a late response may reopen a
+timed out connection and switch what is believed to be the source and the
+destination.</p>
+<p>Example:</p>
+<pre># add an HTTP header in requests with the originating address' country
+http-request set-header X-Country %[src,map_ip(geoip.lst)]</pre>
+<h3 class="keyword" id="src_bytes_in_rate">src_bytes_in_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average bytes rate from the incoming connection's source address
+in the current proxy's stick-table or in the designated stick-table, measured
+in amount of bytes over the period configured in the table. If the address is
+not found, zero is returned. See also sc/sc0/sc1/sc2_bytes_in_rate.</p>
+<h3 class="keyword" id="src_bytes_out_rate">src_bytes_out_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average bytes rate to the incoming connection's source address in
+the current proxy's stick-table or in the designated stick-table, measured in
+amount of bytes over the period configured in the table. If the address is
+not found, zero is returned. See also sc/sc0/sc1/sc2_bytes_out_rate.</p>
+<h3 class="keyword" id="src_clr_gpc">src_clr_gpc(&lt;idx&gt;,[&lt;table&gt;]) : integer</h3>
+<p>Clears the General Purpose Counter at the index &lt;idx&gt; of the array
+associated to the incoming connection's source address in the current proxy's
+stick-table or in the designated stick-table &lt;table&gt;, and returns its
+previous value. &lt;idx&gt; is an integer between 0 and 99.
+If the address is not found, an entry is created and 0 is returned.
+This fetch applies only to the 'gpc' array data_type (and not to the legacy
+'gpc0' nor 'gpc1' data_types).
+See also sc_clr_gpc.</p>
+<h3 class="keyword" id="src_clr_gpc0">src_clr_gpc0([&lt;table&gt;]) : integer</h3>
+<p>Clears the first General Purpose Counter associated to the incoming
+connection's source address in the current proxy's stick-table or in the
+designated stick-table, and returns its previous value. If the address is not
+found, an entry is created and 0 is returned. This is typically used as a
+second ACL in an expression in order to mark a connection when a first ACL
+was verified :</p>
+<p>Example:</p>
+<pre># block if 5 consecutive requests continue to come faster than 10 sess
+# per second, and reset the counter as soon as the traffic slows down.
+acl abuse src_http_req_rate gt 10
+acl kill  src_inc_gpc0 gt 5
+acl save  src_clr_gpc0 ge 0
+tcp-request connection accept if !abuse save
+tcp-request connection reject if abuse kill</pre>
+<h3 class="keyword" id="src_clr_gpc1">src_clr_gpc1([&lt;table&gt;]) : integer</h3>
+<p>Clears the second General Purpose Counter associated to the incoming
+connection's source address in the current proxy's stick-table or in the
+designated stick-table, and returns its previous value. If the address is not
+found, an entry is created and 0 is returned. This is typically used as a
+second ACL in an expression in order to mark a connection when a first ACL
+was verified.</p>
+<h3 class="keyword" id="src_conn_cnt">src_conn_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of connections initiated from the current
+incoming connection's source address in the current proxy's stick-table or in
+the designated stick-table. If the address is not found, zero is returned.
+See also sc/sc0/sc1/sc2_conn_cnt.</p>
+<h3 class="keyword" id="src_conn_cur">src_conn_cur([&lt;table&gt;]) : integer</h3>
+<p>Returns the current amount of concurrent connections initiated from the
+current incoming connection's source address in the current proxy's
+stick-table or in the designated stick-table. If the address is not found,
+zero is returned. See also sc/sc0/sc1/sc2_conn_cur.</p>
+<h3 class="keyword" id="src_conn_rate">src_conn_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average connection rate from the incoming connection's source
+address in the current proxy's stick-table or in the designated stick-table,
+measured in amount of connections over the period configured in the table. If
+the address is not found, zero is returned. See also sc/sc0/sc1/sc2_conn_rate.</p>
+<h3 class="keyword" id="src_get_gpc">src_get_gpc(&lt;idx&gt;,[&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the General Purpose Counter at the index &lt;idx&gt; of the
+array associated to the incoming connection's source address in the
+current proxy's stick-table or in the designated stick-table &lt;table&gt;. &lt;idx&gt;
+is an integer between 0 and 99.
+If the address is not found or there is no gpc stored at this index, zero
+is returned.
+This fetch applies only to the 'gpc' array data_type (and not on the legacy
+'gpc0' nor 'gpc1' data_types).
+See also sc_get_gpc and src_inc_gpc.</p>
+<h3 class="keyword" id="src_get_gpc0">src_get_gpc0([&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the first General Purpose Counter associated to the
+incoming connection's source address in the current proxy's stick-table or in
+the designated stick-table. If the address is not found, zero is returned.
+See also sc/sc0/sc1/sc2_get_gpc0 and src_inc_gpc0.</p>
+<h3 class="keyword" id="src_get_gpc1">src_get_gpc1([&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the second General Purpose Counter associated to the
+incoming connection's source address in the current proxy's stick-table or in
+the designated stick-table. If the address is not found, zero is returned.
+See also sc/sc0/sc1/sc2_get_gpc1 and src_inc_gpc1.</p>
+<h3 class="keyword" id="src_get_gpt">src_get_gpt(&lt;idx&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the first General Purpose Tag at the index &lt;idx&gt; of
+the array associated to the incoming connection's source address in the
+current proxy's stick-table or in the designated stick-table &lt;table&gt;.
+&lt;idx&gt; is an integer between 0 and 99.
+If the address is not found or the GPT is not stored, zero is returned.
+See also the sc_get_gpt sample fetch keyword.</p>
+<h3 class="keyword" id="src_get_gpt0">src_get_gpt0([&lt;table&gt;]) : integer</h3>
+<p>Returns the value of the first General Purpose Tag associated to the
+incoming connection's source address in the current proxy's stick-table or in
+the designated stick-table. If the address is not found, zero is returned.
+See also sc/sc0/sc1/sc2_get_gpt0.</p>
+<h3 class="keyword" id="src_gpc_rate">src_gpc_rate(&lt;idx&gt;[,&lt;table&gt;]) : integer</h3>
+<p>Returns the average increment rate of the General Purpose Counter at the
+index &lt;idx&gt; of the array associated to the incoming connection's
+source address in the current proxy's stick-table or in the designated
+stick-table &lt;table&gt;. It reports the frequency which the gpc counter was
+incremented over the configured period. &lt;idx&gt; is an integer between 0 and 99.
+Note that the 'gpc_rate' counter must be stored in the stick-table for a
+value to be returned, as 'gpc' only holds the event count.
+This fetch applies only to the 'gpc_rate' array data_type (and not to
+the legacy 'gpc0_rate' nor 'gpc1_rate' data_types).
+See also sc_gpc_rate, src_get_gpc, and sc_inc_gpc.</p>
+<h3 class="keyword" id="src_gpc0_rate">src_gpc0_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average increment rate of the first General Purpose Counter
+associated to the incoming connection's source address in the current proxy's
+stick-table or in the designated stick-table. It reports the frequency
+which the gpc0 counter was incremented over the configured period. See also
+sc/sc0/sc1/sc2_gpc0_rate, src_get_gpc0, and sc/sc0/sc1/sc2_inc_gpc0. Note
+that the "gpc0_rate" counter must be stored in the stick-table for a value to
+be returned, as "gpc0" only holds the event count.</p>
+<h3 class="keyword" id="src_gpc1_rate">src_gpc1_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average increment rate of the second General Purpose Counter
+associated to the incoming connection's source address in the current proxy's
+stick-table or in the designated stick-table. It reports the frequency
+which the gpc1 counter was incremented over the configured period. See also
+sc/sc0/sc1/sc2_gpc1_rate, src_get_gpc1, and sc/sc0/sc1/sc2_inc_gpc1. Note
+that the "gpc1_rate" counter must be stored in the stick-table for a value to
+be returned, as "gpc1" only holds the event count.</p>
+<h3 class="keyword" id="src_http_err_cnt">src_http_err_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of HTTP errors from the incoming connection's
+source address in the current proxy's stick-table or in the designated
+stick-table. This includes the both request errors and 4xx error responses.
+See also sc/sc0/sc1/sc2_http_err_cnt. If the address is not found, zero is
+returned.</p>
+<h3 class="keyword" id="src_http_err_rate">src_http_err_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average rate of HTTP errors from the incoming connection's source
+address in the current proxy's stick-table or in the designated stick-table,
+measured in amount of errors over the period configured in the table. This
+includes the both request errors and 4xx error responses. If the address is
+not found, zero is returned. See also sc/sc0/sc1/sc2_http_err_rate.</p>
+<h3 class="keyword" id="src_http_fail_cnt">src_http_fail_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of HTTP response failures triggered by the
+incoming connection's source address in the current proxy's stick-table or in
+the designated stick-table. This includes the both response errors and 5xx
+status codes other than 501 and 505. See also sc/sc0/sc1/sc2_http_fail_cnt.
+If the address is not found, zero is returned.</p>
+<h3 class="keyword" id="src_http_fail_rate">src_http_fail_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average rate of HTTP response failures triggered by the incoming
+connection's source address in the current proxy's stick-table or in the
+designated stick-table, measured in amount of failures over the period
+configured in the table. This includes the both response errors and 5xx
+status codes other than 501 and 505. If the address is not found, zero is
+returned. See also sc/sc0/sc1/sc2_http_fail_rate.</p>
+<h3 class="keyword" id="src_http_req_cnt">src_http_req_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of HTTP requests from the incoming connection's
+source address in the current proxy's stick-table or in the designated stick-
+table. This includes every started request, valid or not. If the address is
+not found, zero is returned. See also sc/sc0/sc1/sc2_http_req_cnt.</p>
+<h3 class="keyword" id="src_http_req_rate">src_http_req_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average rate of HTTP requests from the incoming connection's
+source address in the current proxy's stick-table or in the designated stick-
+table, measured in amount of requests over the period configured in the
+table. This includes every started request, valid or not. If the address is
+not found, zero is returned. See also sc/sc0/sc1/sc2_http_req_rate.</p>
+<h3 class="keyword" id="src_inc_gpc">src_inc_gpc(&lt;idx&gt;,[&lt;table&gt;]) : integer</h3>
+<p>Increments the General Purpose Counter at index &lt;idx&gt; of the array
+associated to the incoming connection's source address in the current proxy's
+stick-table or in the designated stick-table &lt;table&gt;, and returns its new
+value. &lt;idx&gt; is an integer between 0 and 99.
+If the address is not found, an entry is created and 1 is returned.
+This fetch applies only to the 'gpc' array data_type (and not to the legacy
+'gpc0' nor 'gpc1' data_types).
+See also sc_inc_gpc.</p>
+<h3 class="keyword" id="src_inc_gpc0">src_inc_gpc0([&lt;table&gt;]) : integer</h3>
+<p>Increments the first General Purpose Counter associated to the incoming
+connection's source address in the current proxy's stick-table or in the
+designated stick-table, and returns its new value. If the address is not
+found, an entry is created and 1 is returned. See also sc0/sc2/sc2_inc_gpc0.
+This is typically used as a second ACL in an expression in order to mark a
+connection when a first ACL was verified :</p>
+<p>Example:</p>
+<pre>acl abuse src_http_req_rate gt 10
+acl kill  src_inc_gpc0 gt 0
+tcp-request connection reject if abuse kill</pre>
+<h3 class="keyword" id="src_inc_gpc1">src_inc_gpc1([&lt;table&gt;]) : integer</h3>
+<p>Increments the second General Purpose Counter associated to the incoming
+connection's source address in the current proxy's stick-table or in the
+designated stick-table, and returns its new value. If the address is not
+found, an entry is created and 1 is returned. See also sc0/sc2/sc2_inc_gpc1.
+This is typically used as a second ACL in an expression in order to mark a
+connection when a first ACL was verified.</p>
+<h3 class="keyword" id="src_is_local">src_is_local : boolean</h3>
+<p>Returns true if the source address of the incoming connection is local to the
+system, or false if the address doesn't exist on the system, meaning that it
+comes from a remote machine. Note that UNIX addresses are considered local.
+It can be useful to apply certain access restrictions based on where the
+client comes from (e.g. require auth or https for remote machines). Please
+note that the check involves a few system calls, so it's better to do it only
+once per connection.</p>
+<h3 class="keyword" id="src_kbytes_in">src_kbytes_in([&lt;table&gt;]) : integer</h3>
+<p>Returns the total amount of data received from the incoming connection's
+source address in the current proxy's stick-table or in the designated
+stick-table, measured in kilobytes. If the address is not found, zero is
+returned. The test is currently performed on 32-bit integers, which limits
+values to 4 terabytes. See also sc/sc0/sc1/sc2_kbytes_in.</p>
+<h3 class="keyword" id="src_kbytes_out">src_kbytes_out([&lt;table&gt;]) : integer</h3>
+<p>Returns the total amount of data sent to the incoming connection's source
+address in the current proxy's stick-table or in the designated stick-table,
+measured in kilobytes. If the address is not found, zero is returned. The
+test is currently performed on 32-bit integers, which limits values to 4
+terabytes. See also sc/sc0/sc1/sc2_kbytes_out.</p>
+<h3 class="keyword" id="src_port">src_port : integer</h3>
+<p>Returns an integer value corresponding to the TCP source port of the
+connection on the client side, which is the port the client connected
+from. Any tcp/http rules may alter this address. Usage of this function is
+very limited as modern protocols do not care much about source ports
+nowadays.</p>
+<h3 class="keyword" id="src_sess_cnt">src_sess_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the cumulative number of connections initiated from the incoming
+connection's source IPv4 address in the current proxy's stick-table or in the
+designated stick-table, that were transformed into sessions, which means that
+they were accepted by "tcp-request" rules. If the address is not found, zero
+is returned. See also sc/sc0/sc1/sc2_sess_cnt.</p>
+<h3 class="keyword" id="src_sess_rate">src_sess_rate([&lt;table&gt;]) : integer</h3>
+<p>Returns the average session rate from the incoming connection's source
+address in the current proxy's stick-table or in the designated stick-table,
+measured in amount of sessions over the period configured in the table. A
+session is a connection that went past the early "tcp-request" rules. If the
+address is not found, zero is returned. See also sc/sc0/sc1/sc2_sess_rate.</p>
+<h3 class="keyword" id="src_updt_conn_cnt">src_updt_conn_cnt([&lt;table&gt;]) : integer</h3>
+<p>Creates or updates the entry associated to the incoming connection's source
+address in the current proxy's stick-table or in the designated stick-table.
+This table must be configured to store the "conn_cnt" data type, otherwise
+the match will be ignored. The current count is incremented by one, and the
+expiration timer refreshed. The updated count is returned, so this match
+can't return zero. This was used to reject service abusers based on their
+source address. Note: it is recommended to use the more complete "track-sc*"
+actions in "tcp-request" rules instead.</p>
+<p>Example :</p>
+<pre># This frontend limits incoming SSH connections to 3 per 10 second for
+# each source address, and rejects excess connections until a 10 second
+# silence is observed. At most 20 addresses are tracked.
+listen ssh
+    bind :22
+    mode tcp
+    maxconn 100
+    stick-table type ip size 20 expire 10s store conn_cnt
+    tcp-request content reject if { src_updt_conn_cnt gt 3 }
+    server local 127.0.0.1:22</pre>
+<h3 class="keyword" id="srv_id">srv_id : integer</h3>
+<p>Returns an integer containing the server's id when processing the response.
+While it's almost only used with ACLs, it may be used for logging or
+debugging. It can also be used in a tcp-check or an http-check ruleset.</p>
+<h3 class="keyword" id="srv_name">srv_name : string</h3>
+<p>Returns a string containing the server's name when processing the response.
+While it's almost only used with ACLs, it may be used for logging or
+debugging. It can also be used in a tcp-check or an http-check ruleset.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 7.3.3 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

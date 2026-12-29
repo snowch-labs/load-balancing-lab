@@ -1,0 +1,872 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-cookie" lang="en">
+<h3 class="keyword" id="cookie">cookie &lt;name&gt; [ rewrite | insert | prefix ] [ indirect ] [ nocache ]
+<br>[ postonly ] [ preserve ] [ httponly ] [ secure ]
+<br>[ domain &lt;domain&gt; ]* [ maxidle &lt;idle&gt; ] [ maxlife &lt;life&gt; ]
+<br>[ dynamic ] [ attr &lt;value&gt; ]*</h3>
+<p>Enable cookie-based persistence in a backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the name of the cookie which will be monitored, modified or
+inserted in order to bring persistence. This cookie is sent to
+the client via a "Set-Cookie" header in the response, and is
+brought back by the client in a "Cookie" header in all requests.
+Special care should be taken to choose a name which does not
+conflict with any likely application cookie. Also, if the same
+backends are subject to be used by the same clients (e.g.
+HTTP/HTTPS), care should be taken to use different cookie names
+between all backends if persistence between them is not desired.</p>
+</dd>
+</dl>
+<dl>
+<dt id="rewrite"><code>rewrite</code></dt>
+<dd>
+<p>This keyword indicates that the cookie will be provided by the
+server and that HAProxy will have to modify its value to set the
+server's identifier in it. This mode is handy when the management
+of complex combinations of "Set-cookie" and "Cache-control"
+headers is left to the application. The application can then
+decide whether or not it is appropriate to emit a persistence
+cookie. Since all responses should be monitored, this mode
+doesn't work in HTTP tunnel mode. Unless the application
+behavior is very complex and/or broken, it is advised not to
+start with this mode for new deployments. This keyword is
+incompatible with "insert" and "prefix".</p>
+</dd>
+</dl>
+<dl>
+<dt id="insert"><code>insert</code></dt>
+<dd>
+<p>This keyword indicates that the persistence cookie will have to
+be inserted by HAProxy in server responses if the client did not</p>
+<p>already have a cookie that would have permitted it to access this
+server. When used without the "preserve" option, if the server
+emits a cookie with the same name, it will be removed before
+processing. For this reason, this mode can be used to upgrade
+existing configurations running in the "rewrite" mode. The cookie
+will only be a session cookie and will not be stored on the
+client's disk. By default, unless the "indirect" option is added,
+the server will see the cookies emitted by the client. Due to
+caching effects, it is generally wise to add the "nocache" or
+"postonly" keywords (see below). The "insert" keyword is not
+compatible with "rewrite" and "prefix".</p>
+</dd>
+</dl>
+<dl>
+<dt id="prefix"><code>prefix</code></dt>
+<dd>
+<p>This keyword indicates that instead of relying on a dedicated
+cookie for the persistence, an existing one will be completed.
+This may be needed in some specific environments where the client
+does not support more than one single cookie and the application
+already needs it. In this case, whenever the server sets a cookie
+named &lt;name&gt;, it will be prefixed with the server's identifier
+and a delimiter. The prefix will be removed from all client
+requests so that the server still finds the cookie it emitted.
+Since all requests and responses are subject to being modified,
+this mode doesn't work with tunnel mode. The "prefix" keyword is
+not compatible with "rewrite" and "insert". Note: it is highly
+recommended not to use "indirect" with "prefix", otherwise server
+cookie updates would not be sent to clients.</p>
+</dd>
+</dl>
+<dl>
+<dt id="indirect"><code>indirect</code></dt>
+<dd>
+<p>When this option is specified, no cookie will be emitted to a
+client which already has a valid one for the server which has
+processed the request. If the server sets such a cookie itself,
+it will be removed, unless the "preserve" option is also set. In
+"insert" mode, this will additionally remove cookies from the
+requests transmitted to the server, making the persistence
+mechanism totally transparent from an application point of view.
+Note: it is highly recommended not to use "indirect" with
+"prefix", otherwise server cookie updates would not be sent to
+clients.</p>
+</dd>
+</dl>
+<dl>
+<dt id="nocache"><code>nocache</code></dt>
+<dd>
+<p>This option is recommended in conjunction with the insert mode
+when there is a cache between the client and HAProxy, as it
+ensures that a cacheable response will be tagged non-cacheable if
+a cookie needs to be inserted. This is important because if all
+persistence cookies are added on a cacheable home page for
+instance, then all customers will then fetch the page from an
+outer cache and will all share the same persistence cookie,
+leading to one server receiving much more traffic than others.
+See also the "insert" and "postonly" options.</p>
+</dd>
+</dl>
+<dl>
+<dt id="postonly"><code>postonly</code></dt>
+<dd>
+<p>This option ensures that cookie insertion will only be performed
+on responses to POST requests. It is an alternative to the
+"nocache" option, because POST responses are not cacheable, so
+this ensures that the persistence cookie will never get cached.
+Since most sites do not need any sort of persistence before the
+first POST which generally is a login request, this is a very
+efficient method to optimize caching without risking to find a
+persistence cookie in the cache.
+See also the "insert" and "nocache" options.</p>
+</dd>
+</dl>
+<dl>
+<dt id="preserve"><code>preserve</code></dt>
+<dd>
+<p>This option may only be used with "insert" and/or "indirect". It
+allows the server to emit the persistence cookie itself. In this
+case, if a cookie is found in the response, HAProxy will leave it
+untouched. This is useful in order to end persistence after a
+logout request for instance. For this, the server just has to
+emit a cookie with an invalid value (e.g. empty) or with a date in
+the past. By combining this mechanism with the "disable-on-404"
+check option, it is possible to perform a completely graceful
+shutdown because users will definitely leave the server after
+they logout.</p>
+</dd>
+</dl>
+<dl>
+<dt id="httponly"><code>httponly</code></dt>
+<dd>
+<p>This option tells HAProxy to add an "HttpOnly" cookie attribute
+when a cookie is inserted. This attribute is used so that a
+user agent doesn't share the cookie with non-HTTP components.
+Please check RFC6265 for more information on this attribute.</p>
+</dd>
+</dl>
+<dl>
+<dt id="secure"><code>secure</code></dt>
+<dd>
+<p>This option tells HAProxy to add a "Secure" cookie attribute when
+a cookie is inserted. This attribute is used so that a user agent
+never emits this cookie over non-secure channels, which means
+that a cookie learned with this flag will be presented only over
+SSL/TLS connections. Please check RFC6265 for more information on
+this attribute.</p>
+</dd>
+</dl>
+<dl>
+<dt id="domain"><code>domain</code></dt>
+<dd>
+<p>This option allows to specify the domain at which a cookie is
+inserted. It requires exactly one parameter: a valid domain
+name. If the domain begins with a dot, the browser is allowed to
+use it for any host ending with that name. It is also possible to
+specify several domain names by invoking this option multiple
+times. Some browsers might have small limits on the number of
+domains, so be careful when doing that. For the record, sending
+10 domains to MSIE 6 or Firefox 2 works as expected.</p>
+</dd>
+</dl>
+<dl>
+<dt id="maxidle"><code>maxidle</code></dt>
+<dd>
+<p>This option allows inserted cookies to be ignored after some idle
+time. It only works with insert-mode cookies. When a cookie is
+sent to the client, the date this cookie was emitted is sent too.
+Upon further presentations of this cookie, if the date is older
+than the delay indicated by the parameter (in seconds), it will
+be ignored. Otherwise, it will be refreshed if needed when the
+response is sent to the client. This is particularly useful to
+prevent users who never close their browsers from remaining for
+too long on the same server (e.g. after a farm size change). When
+this option is set and a cookie has no date, it is always
+accepted, but gets refreshed in the response. This maintains the
+ability for admins to access their sites. Cookies that have a
+date in the future further than 24 hours are ignored. Doing so
+lets admins fix timezone issues without risking kicking users off
+the site.</p>
+</dd>
+</dl>
+<dl>
+<dt id="maxlife"><code>maxlife</code></dt>
+<dd>
+<p>This option allows inserted cookies to be ignored after some life
+time, whether they're in use or not. It only works with insert
+mode cookies. When a cookie is first sent to the client, the date
+this cookie was emitted is sent too. Upon further presentations
+of this cookie, if the date is older than the delay indicated by
+the parameter (in seconds), it will be ignored. If the cookie in
+the request has no date, it is accepted and a date will be set.
+Cookies that have a date in the future further than 24 hours are
+ignored. Doing so lets admins fix timezone issues without risking
+kicking users off the site. Contrary to maxidle, this value is
+not refreshed, only the first visit date counts. Both maxidle and
+maxlife may be used at the time. This is particularly useful to
+prevent users who never close their browsers from remaining for
+too long on the same server (e.g. after a farm size change). This
+is stronger than the maxidle method in that it forces a
+redispatch after some absolute delay.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dynamic"><code>dynamic</code></dt>
+<dd>
+<p>Activate dynamic cookies. When used, a session cookie is
+dynamically created for each server, based on the IP and port
+of the server, and a secret key, specified in the
+"<a class="xr" href="#dynamic-cookie-key">dynamic-cookie-key</a>" backend directive.
+The cookie will be regenerated each time the IP address change,
+and is only generated for IPv4/IPv6.</p>
+</dd>
+</dl>
+<dl>
+<dt id="attr"><code>attr</code></dt>
+<dd>
+<p>This option tells HAProxy to add an extra attribute when a
+cookie is inserted. The attribute value can contain any
+characters except control ones or ";". This option may be
+repeated.</p>
+</dd>
+</dl>
+<p>There can be only one persistence cookie per HTTP backend, and it can be
+declared in a defaults section. The value of the cookie will be the value
+indicated after the "<a class="xr" href="#cookie">cookie</a>" keyword in a "server" statement. If no cookie
+is declared for a given server, the cookie is not set.</p>
+<p>Examples :</p>
+<pre>cookie JSESSIONID prefix
+cookie SRV insert indirect nocache
+cookie SRV insert postonly indirect
+cookie SRV insert indirect nocache maxidle 30m maxlife 8h</pre>
+<p>See also : "balance source", "<a class="xr" href="haproxy-4.2-acl.html#capture-cookie">capture cookie</a>", "server" and "<a class="xr" href="haproxy-4.2-http-response.html#ignore-persist">ignore-persist</a>".</p>
+<h3 class="keyword" id="declare-capture">declare capture [ request | response ] len &lt;length&gt;</h3>
+<p>Declares a capture slot.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   no</pre>
+<p>Arguments:</p>
+<pre>&lt;length&gt; is the length allowed for the capture.</pre>
+<p>This declaration is only available in the frontend or listen section, but the
+reserved slot can be used in the backends. The "request" keyword allocates a
+capture slot for use in the request, and "response" allocates a capture slot
+for use in the response.</p>
+<dl>
+<dt id="See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-7.3.1.html#capture-req">capture-req</a>", "<a class="xr" href="haproxy-7.3.1.html#capture-res">capture-res</a>" (sample converters),
+"<a class="xr" href="haproxy-7.3.6.html#capture.req.hdr">capture.req.hdr</a>", "<a class="xr" href="haproxy-7.3.6.html#capture.res.hdr">capture.res.hdr</a>" (sample fetches),
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-capture">http-request capture</a>" and "<a class="xr" href="haproxy-4.2-http-response.html#http-response-capture">http-response capture</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="default-server">default-server [param*]</h3>
+<p>Change default options for a server in a backend</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments:</p>
+<dl>
+<dt id="param"><code>&lt;param*&gt;</code></dt>
+<dd>
+<p>is a list of parameters for this server. The "<a class="xr" href="#default-server">default-server</a>"
+keyword accepts an important number of options and has a complete
+section dedicated to it. Please refer to section <a class="xr" href="haproxy-5.1.html#5">5</a> for more
+details.</p>
+</dd>
+</dl>
+<p>Example :</p>
+<pre>default-server inter 1000 weight 13</pre>
+<p>See also: "server" and section <a class="xr" href="haproxy-5.1.html#5">5</a> about server options</p>
+<h3 class="keyword" id="default_backend">default_backend &lt;backend&gt;</h3>
+<p>Specify the backend to use when no "<a class="xr" href="haproxy-4.2-timeout.html#use_backend">use_backend</a>" rule has been matched.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<pre>&lt;backend&gt; is the name of the backend to use.</pre>
+<p>When doing content-switching between frontend and backends using the
+"<a class="xr" href="haproxy-4.2-timeout.html#use_backend">use_backend</a>" keyword, it is often useful to indicate which backend will be
+used when no rule has matched. It generally is the dynamic backend which
+will catch all undetermined requests.</p>
+<p>Example :</p>
+<pre>use_backend     dynamic  if  url_dyn
+use_backend     static   if  url_css url_img extension_img
+default_backend dynamic</pre>
+<p>See also : "<a class="xr" href="haproxy-4.2-timeout.html#use_backend">use_backend</a>"</p>
+<h3 class="keyword" id="description">description &lt;string&gt;</h3>
+<p>Describe a listen, frontend or backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   yes</pre>
+<p>Arguments : string</p>
+<p>Allows to add a sentence to describe the related object in the HAProxy HTML
+stats page. The description will be printed on the right of the object name
+it describes.
+No need to backslash spaces in the &lt;string&gt; arguments.</p>
+<h3 class="keyword" id="disabled">disabled</h3>
+<p>Disable a proxy, frontend or backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>The "<a class="xr" href="#disabled">disabled</a>" keyword is used to disable an instance, mainly in order to
+liberate a listening port or to temporarily disable a service. The instance
+will still be created and its configuration will be checked, but it will be
+created in the "stopped" state and will appear as such in the statistics. It
+will not receive any traffic nor will it send any health-checks or logs. It
+is possible to disable many instances at once by adding the "<a class="xr" href="#disabled">disabled</a>"
+keyword in a "defaults" section.</p>
+<p>See also : "<a class="xr" href="#enabled">enabled</a>"</p>
+<h3 class="keyword" id="dispatch">dispatch &lt;address&gt;:&lt;port&gt;</h3>
+<p>Set a default server address</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="address"><code>&lt;address&gt;</code></dt>
+<dd>
+<p>is the IPv4 address of the default server. Alternatively, a
+resolvable hostname is supported, but this name will be resolved
+during start-up.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ports"><code>&lt;ports&gt;</code></dt>
+<dd>
+<p>is a mandatory port specification. All connections will be sent
+to this port, and it is not permitted to use port offsets as is
+possible with normal servers.</p>
+</dd>
+</dl>
+<p>The "<a class="xr" href="#dispatch">dispatch</a>" keyword designates a default server for use when no other
+server can take the connection. In the past it was used to forward non
+persistent connections to an auxiliary load balancer. Due to its simple
+syntax, it has also been used for simple TCP relays. It is recommended not to
+use it for more clarity, and to use the "server" directive instead.</p>
+<p>See also : "server"</p>
+<h3 class="keyword" id="dynamic-cookie-key">dynamic-cookie-key &lt;string&gt;</h3>
+<p>Set the dynamic cookie secret key for a backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : The secret key to be used.</p>
+<p>When dynamic cookies are enabled (see the "dynamic" directive for cookie),
+a dynamic cookie is created for each server (unless one is explicitly
+specified on the "server" line), using a hash of the IP address of the
+server, the TCP port, and the secret key.
+That way, we can ensure session persistence across multiple load-balancers,
+even if servers are dynamically added or removed.</p>
+<h3 class="keyword" id="enabled">enabled</h3>
+<p>Enable a proxy, frontend or backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>The "<a class="xr" href="#enabled">enabled</a>" keyword is used to explicitly enable an instance, when the
+defaults has been set to "<a class="xr" href="#disabled">disabled</a>". This is very rarely used.</p>
+<p>See also : "<a class="xr" href="#disabled">disabled</a>"</p>
+<h3 class="keyword" id="errorfile">errorfile &lt;code&gt; &lt;file&gt;</h3>
+<p>Return a file contents instead of errors generated by HAProxy</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;code&gt;    is the HTTP status code. Currently, HAProxy is capable of
+          generating codes 200, 400, 401, 403, 404, 405, 407, 408, 410,
+          413, 425, 429, 500, 501, 502, 503, and 504.</pre>
+<dl>
+<dt id="file"><code>&lt;file&gt;</code></dt>
+<dd>
+<p>designates a file containing the full HTTP response. It is
+recommended to follow the common practice of appending ".http" to
+the filename so that people do not confuse the response with HTML
+error pages, and to use absolute paths, since files are read
+before any chroot is performed.</p>
+</dd>
+</dl>
+<p>It is important to understand that this keyword is not meant to rewrite
+errors returned by the server, but errors detected and returned by HAProxy.
+This is why the list of supported errors is limited to a small set.</p>
+<p>Code 200 is emitted in response to requests matching a "<a class="xr" href="haproxy-4.2-http-response.html#monitor-uri">monitor-uri</a>" rule.</p>
+<p>The files are parsed when HAProxy starts and must be valid according to the
+HTTP specification. They should not exceed the configured buffer size
+(BUFSIZE), which generally is 16 kB, otherwise an internal error will be
+returned. It is also wise not to put any reference to local contents
+(e.g. images) in order to avoid loops between the client and HAProxy when all
+servers are down, causing an error to be returned instead of an
+image. Finally, The response cannot exceed (tune.bufsize - tune.maxrewrite)
+so that "<a class="xr" href="haproxy-4.2-http-check.html#http-after-response">http-after-response</a>" rules still have room to operate (see
+"<a class="xr" href="haproxy-3.2.html#tune.maxrewrite">tune.maxrewrite</a>").</p>
+<p>The files are read at the same time as the configuration and kept in memory.
+For this reason, the errors continue to be returned even when the process is
+chrooted, and no file change is considered while the process is running. A
+simple method for developing those files consists in associating them to the
+403 status code and interrogating a blocked URL.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-http-check.html#http-error">http-error</a>", "<a class="xr" href="#errorloc">errorloc</a>", "<a class="xr" href="#errorloc">errorloc302</a>", "<a class="xr" href="#errorloc303">errorloc303</a>"</p>
+<p>Example :</p>
+<pre>errorfile 400 /etc/haproxy/errorfiles/400badreq.http
+errorfile 408 /dev/null  # work around Chrome pre-connect bug
+errorfile 403 /etc/haproxy/errorfiles/403forbid.http
+errorfile 503 /etc/haproxy/errorfiles/503sorry.http</pre>
+<h3 class="keyword" id="errorfiles">errorfiles &lt;name&gt; [&lt;code&gt; ...]</h3>
+<p>Import, fully or partially, the error files defined in the &lt;name&gt; http-errors
+section.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;name&gt;  is the name of an existing http-errors section.
+
+&lt;code&gt;  is a HTTP status code. Several status code may be listed.
+        Currently, HAProxy is capable of generating codes 200, 400, 401,
+        403, 404, 405, 407, 408, 410, 413, 425, 429, 500, 501, 502, 503,
+        and 504.</pre>
+<p>Errors defined in the http-errors section with the name &lt;name&gt; are imported
+in the current proxy. If no status code is specified, all error files of the
+http-errors section are imported. Otherwise, only error files associated to
+the listed status code are imported. Those error files override the already
+defined custom errors for the proxy. And they may be overridden by following
+ones. Functionally, it is exactly the same as declaring all error files by
+hand using "<a class="xr" href="#errorfile">errorfile</a>" directives.</p>
+<dl>
+<dt id="errorfiles-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-http-check.html#http-error">http-error</a>", "<a class="xr" href="#errorfile">errorfile</a>", "<a class="xr" href="#errorloc">errorloc</a>", "<a class="xr" href="#errorloc">errorloc302</a>" ,
+"<a class="xr" href="#errorloc303">errorloc303</a>" and section <a class="xr" href="haproxy-3.3.html#3.8">3.8</a> about http-errors.</p>
+</dd>
+</dl>
+<p>Example :</p>
+<pre>errorfiles generic
+errorfiles site-1 403 404</pre>
+<h3 class="keyword" id="errorloc">errorloc &lt;code&gt; &lt;url&gt;
+<br>errorloc302 &lt;code&gt; &lt;url&gt;</h3>
+<p>Return an HTTP redirection to a URL instead of errors generated by HAProxy</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;code&gt;    is the HTTP status code. Currently, HAProxy is capable of
+          generating codes 200, 400, 401, 403, 404, 405, 407, 408, 410,
+          413, 425, 429, 500, 501, 502, 503, and 504.</pre>
+<dl>
+<dt id="url"><code>&lt;url&gt;</code></dt>
+<dd>
+<p>it is the exact contents of the "Location" header. It may contain
+either a relative URI to an error page hosted on the same site,
+or an absolute URI designating an error page on another site.
+Special care should be given to relative URIs to avoid redirect
+loops if the URI itself may generate the same error (e.g. 500).</p>
+</dd>
+</dl>
+<p>It is important to understand that this keyword is not meant to rewrite
+errors returned by the server, but errors detected and returned by HAProxy.
+This is why the list of supported errors is limited to a small set.</p>
+<p>Code 200 is emitted in response to requests matching a "<a class="xr" href="haproxy-4.2-http-response.html#monitor-uri">monitor-uri</a>" rule.</p>
+<p>Note that both keyword return the HTTP 302 status code, which tells the
+client to fetch the designated URL using the same HTTP method. This can be
+quite problematic in case of non-GET methods such as POST, because the URL
+sent to the client might not be allowed for something other than GET. To
+work around this problem, please use "<a class="xr" href="#errorloc303">errorloc303</a>" which send the HTTP 303
+status code, indicating to the client that the URL must be fetched with a GET
+request.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-http-check.html#http-error">http-error</a>", "<a class="xr" href="#errorfile">errorfile</a>", "<a class="xr" href="#errorloc303">errorloc303</a>"</p>
+<h3 class="keyword" id="errorloc303">errorloc303 &lt;code&gt; &lt;url&gt;</h3>
+<p>Return an HTTP redirection to a URL instead of errors generated by HAProxy</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;code&gt;    is the HTTP status code. Currently, HAProxy is capable of
+          generating codes 200, 400, 401, 403, 404, 405, 407, 408, 410,
+          413, 425, 429, 500, 501, 502, 503, and 504.</pre>
+<dl>
+<dt id="errorloc303-url"><code>&lt;url&gt;</code></dt>
+<dd>
+<p>it is the exact contents of the "Location" header. It may contain
+either a relative URI to an error page hosted on the same site,
+or an absolute URI designating an error page on another site.
+Special care should be given to relative URIs to avoid redirect
+loops if the URI itself may generate the same error (e.g. 500).</p>
+</dd>
+</dl>
+<p>It is important to understand that this keyword is not meant to rewrite
+errors returned by the server, but errors detected and returned by HAProxy.
+This is why the list of supported errors is limited to a small set.</p>
+<p>Code 200 is emitted in response to requests matching a "<a class="xr" href="haproxy-4.2-http-response.html#monitor-uri">monitor-uri</a>" rule.</p>
+<p>Note that both keyword return the HTTP 303 status code, which tells the
+client to fetch the designated URL using the same HTTP GET method. This
+solves the usual problems associated with "<a class="xr" href="#errorloc">errorloc</a>" and the 302 code. It is
+possible that some very old browsers designed before HTTP/1.1 do not support
+it, but no such problem has been reported till now.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-http-check.html#http-error">http-error</a>", "<a class="xr" href="#errorfile">errorfile</a>", "<a class="xr" href="#errorloc">errorloc</a>", "<a class="xr" href="#errorloc">errorloc302</a>"</p>
+<h3 class="keyword" id="email-alert-from">email-alert from &lt;emailaddr&gt;</h3>
+<p>Declare the from email address to be used in both the envelope and header
+of email alerts. This is the address that email alerts are sent from.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;emailaddr&gt; is the from email address to use when sending email alerts</pre>
+<p>Also requires "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>" and "<a class="xr" href="#email-alert-to">email-alert to</a>" to be set
+and if so sending email alerts is enabled for the proxy.</p>
+<dl>
+<dt id="email-alert-from-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#email-alert-level">email-alert level</a>", "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>",
+"<a class="xr" href="#email-alert-myhostname">email-alert myhostname</a>", "<a class="xr" href="#email-alert-to">email-alert to</a>", section <a class="xr" href="haproxy-3.3.html#3.6">3.6</a> about
+mailers.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="email-alert-level">email-alert level &lt;level&gt;</h3>
+<p>Declare the maximum log level of messages for which email alerts will be
+sent. This acts as a filter on the sending of email alerts.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<p>&lt;level&gt; One of the 8 syslog levels:</p>
+<pre>emerg alert crit err warning notice info  debug</pre>
+<pre>The above syslog levels are ordered from lowest to highest.</pre>
+<p>By default level is alert</p>
+<p>Also requires "<a class="xr" href="#email-alert-from">email-alert from</a>", "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>" and
+"<a class="xr" href="#email-alert-to">email-alert to</a>" to be set and if so sending email alerts is enabled
+for the proxy.</p>
+<p>Alerts are sent when :</p>
+<div class="manual-item">
+<p>* An un-paused server is marked as down and &lt;level&gt; is alert or lower</p>
+</div>
+<div class="manual-item">
+<p>* A paused server is marked as down and &lt;level&gt; is notice or lower</p>
+</div>
+<div class="manual-item">
+<p>* A server is marked as up or enters the drain state and &lt;level&gt;
+is notice or lower</p>
+</div>
+<div class="manual-item">
+<p>* "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-log-health-checks">option log-health-checks</a>" is enabled, &lt;level&gt; is info or lower,
+and a health check status update occurs</p>
+</div>
+<pre>See also : "email-alert from", "email-alert mailers",
+           "email-alert myhostname", "email-alert to",
+           section 3.6 about mailers.</pre>
+<h3 class="keyword" id="email-alert-mailers">email-alert mailers &lt;mailersect&gt;</h3>
+<p>Declare the mailers to be used when sending email alerts</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;mailersect&gt; is the name of the mailers section to send email alerts.</pre>
+<p>Also requires "<a class="xr" href="#email-alert-from">email-alert from</a>" and "<a class="xr" href="#email-alert-to">email-alert to</a>" to be set
+and if so sending email alerts is enabled for the proxy.</p>
+<dl>
+<dt id="email-alert-mailers-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#email-alert-from">email-alert from</a>", "<a class="xr" href="#email-alert-level">email-alert level</a>", "<a class="xr" href="#email-alert-myhostname">email-alert myhostname</a>",
+"<a class="xr" href="#email-alert-to">email-alert to</a>", section <a class="xr" href="haproxy-3.3.html#3.6">3.6</a> about mailers.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="email-alert-myhostname">email-alert myhostname &lt;hostname&gt;</h3>
+<p>Declare the to hostname address to be used when communicating with
+mailers.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;hostname&gt; is the hostname to use when communicating with mailers</pre>
+<p>By default the systems hostname is used.</p>
+<p>Also requires "<a class="xr" href="#email-alert-from">email-alert from</a>", "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>" and
+"<a class="xr" href="#email-alert-to">email-alert to</a>" to be set and if so sending email alerts is enabled
+for the proxy.</p>
+<dl>
+<dt id="email-alert-myhostname-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#email-alert-from">email-alert from</a>", "<a class="xr" href="#email-alert-level">email-alert level</a>", "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>",
+"<a class="xr" href="#email-alert-to">email-alert to</a>", section <a class="xr" href="haproxy-3.3.html#3.6">3.6</a> about mailers.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="email-alert-to">email-alert to &lt;emailaddr&gt;</h3>
+<p>Declare both the recipient address in the envelope and to address in the
+header of email alerts. This is the address that email alerts are sent to.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;emailaddr&gt; is the to email address to use when sending email alerts</pre>
+<p>Also requires "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>" and "<a class="xr" href="#email-alert-to">email-alert to</a>" to be set
+and if so sending email alerts is enabled for the proxy.</p>
+<dl>
+<dt id="email-alert-to-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#email-alert-from">email-alert from</a>", "<a class="xr" href="#email-alert-level">email-alert level</a>", "<a class="xr" href="#email-alert-mailers">email-alert mailers</a>",
+"<a class="xr" href="#email-alert-myhostname">email-alert myhostname</a>", section <a class="xr" href="haproxy-3.3.html#3.6">3.6</a> about mailers.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="error-log-format">error-log-format &lt;string&gt;</h3>
+<p>Specifies the log format string to use in case of connection error on the frontend side.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |    no</pre>
+<p>This directive specifies the log format string that will be used for logs
+containing information related to errors, timeouts, retries redispatches or
+HTTP status code 5xx. This format will in short be used for every log line
+that would be concerned by the "log-separate-errors" option, including
+connection errors described in section <a class="xr" href="haproxy-8.2.html#8.2.5">8.2.5</a>.</p>
+<p>If the directive is used in a defaults section, all subsequent frontends will
+use the same log format. Please see section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a> which covers the log format
+string in depth.</p>
+<p>"<a class="xr" href="#error-log-format">error-log-format</a>" directive overrides previous "<a class="xr" href="#error-log-format">error-log-format</a>"
+directives.</p>
+<h3 class="keyword" id="force-persist">force-persist { if | unless } &lt;condition&gt;</h3>
+<p>Declare a condition to force persistence on down servers</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+    no   |    no    |   yes  |   yes</pre>
+<p>By default, requests are not dispatched to down servers. It is possible to
+force this using "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-persist">option persist</a>", but it is unconditional and redispatches
+to a valid server if "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-redispatch">option redispatch</a>" is set. That leaves with very little
+possibilities to force some requests to reach a server which is artificially
+marked down for maintenance operations.</p>
+<p>The "<a class="xr" href="#force-persist">force-persist</a>" statement allows one to declare various ACL-based
+conditions which, when met, will cause a request to ignore the down status of
+a server and still try to connect to it. That makes it possible to start a
+server, still replying an error to the health checks, and run a specially
+configured browser to test the service. Among the handy methods, one could
+use a specific source IP address, or a specific cookie. The cookie also has
+the advantage that it can easily be added/removed on the browser from a test
+page. Once the service is validated, it is then possible to open the service
+to the world by returning a valid response to health checks.</p>
+<p>The forced persistence is enabled when an "if" condition is met, or unless an
+"unless" condition is met. The final redispatch is always disabled when this
+is used.</p>
+<dl>
+<dt id="force-persist-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-redispatch">option redispatch</a>", "<a class="xr" href="haproxy-4.2-http-response.html#ignore-persist">ignore-persist</a>", "persist",
+and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="filter">filter &lt;name&gt; [param*]</h3>
+<p>Add the filter &lt;name&gt; in the filter list attached to the proxy.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |   yes    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="filter-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the name of the filter. Officially supported filters are
+referenced in section <a class="xr" href="haproxy-9.html#9">9</a>.</p>
+</dd>
+</dl>
+<dl>
+<dt id="filter-param"><code>&lt;param*&gt;</code></dt>
+<dd>
+<p>is a list of parameters accepted by the filter &lt;name&gt;. The
+parsing of these parameters are the responsibility of the
+filter. Please refer to the documentation of the corresponding
+filter (section <a class="xr" href="haproxy-9.html#9">9</a>) for all details on the supported parameters.</p>
+</dd>
+</dl>
+<p>Multiple occurrences of the filter line can be used for the same proxy. The
+same filter can be referenced many times if needed.</p>
+<p>Example:</p>
+<pre>listen
+  bind *:80</pre>
+<pre>filter trace name BEFORE-HTTP-COMP
+filter compression
+filter trace name AFTER-HTTP-COMP
+
+compression algo gzip
+compression offload
+
+server srv1 192.168.0.1:80</pre>
+<p>See also : section <a class="xr" href="haproxy-9.html#9">9</a>.</p>
+<h3 class="keyword" id="fullconn">fullconn &lt;conns&gt;</h3>
+<p>Specify at what backend load the servers will reach their maxconn</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="conns"><code>&lt;conns&gt;</code></dt>
+<dd>
+<p>is the number of connections on the backend which will make the
+servers use the maximal number of connections.</p>
+</dd>
+</dl>
+<p>When a server has a "maxconn" parameter specified, it means that its number
+of concurrent connections will never go higher. Additionally, if it has a
+"<a class="xr" href="haproxy-5.2.html#minconn">minconn</a>" parameter, it indicates a dynamic limit following the backend's
+load. The server will then always accept at least &lt;minconn&gt; connections,
+never more than &lt;maxconn&gt;, and the limit will be on the ramp between both
+values when the backend has less than &lt;conns&gt; concurrent connections. This
+makes it possible to limit the load on the servers during normal loads, but
+push it further for important loads without overloading the servers during
+exceptional loads.</p>
+<p>Since it's hard to get this value right, HAProxy automatically sets it to
+10% of the sum of the maxconns of all frontends that may branch to this
+backend (based on "<a class="xr" href="haproxy-4.2-timeout.html#use_backend">use_backend</a>" and "<a class="xr" href="#default_backend">default_backend</a>" rules). That way it's
+safe to leave it unset. However, "<a class="xr" href="haproxy-4.2-timeout.html#use_backend">use_backend</a>" involving dynamic names are
+not counted since there is no way to know if they could match or not.</p>
+<p>Example :</p>
+<pre># The servers will accept between 100 and 1000 concurrent connections each
+# and the maximum of 1000 will be reached when the backend reaches 10000
+# connections.
+backend dynamic
+   fullconn   10000
+   server     srv1   dyn1:80 minconn 100 maxconn 1000
+   server     srv2   dyn2:80 minconn 100 maxconn 1000</pre>
+<p>See also : "maxconn", "server"</p>
+<h3 class="keyword" id="hash-balance-factor">hash-balance-factor &lt;factor&gt;</h3>
+<p>Specify the balancing factor for bounded-load consistent hashing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   no   |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="factor"><code>&lt;factor&gt;</code></dt>
+<dd>
+<p>is the control for the maximum number of concurrent requests to
+send to a server, expressed as a percentage of the average number
+of concurrent requests across all of the active servers.</p>
+</dd>
+</dl>
+<p>Specifying a "<a class="xr" href="#hash-balance-factor">hash-balance-factor</a>" for a server with "hash-type consistent"
+enables an algorithm that prevents any one server from getting too many
+requests at once, even if some hash buckets receive many more requests than
+others. Setting &lt;factor&gt; to 0 (the default) disables the feature. Otherwise,
+&lt;factor&gt; is a percentage greater than 100. For example, if &lt;factor&gt; is 150,
+then no server will be allowed to have a load more than 1.5 times the average.
+If server weights are used, they will be respected.</p>
+<p>If the first-choice server is disqualified, the algorithm will choose another
+server based on the request hash, until a server with additional capacity is
+found. A higher &lt;factor&gt; allows more imbalance between the servers, while a
+lower &lt;factor&gt; means that more servers will be checked on average, affecting
+performance. Reasonable values are from 125 to 200.</p>
+<p>This setting is also used by "balance random" which internally relies on the
+consistent hashing mechanism.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-acl.html#balance">balance</a>" and "<a class="xr" href="#hash-type">hash-type</a>".</p>
+<h3 class="keyword" id="hash-type">hash-type &lt;method&gt; &lt;function&gt; &lt;modifier&gt;</h3>
+<p>Specify a method to use for mapping hashes to servers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="method"><code>&lt;method&gt;</code></dt>
+<dd>
+<p>is the method used to select a server from the hash computed by
+the &lt;function&gt; :</p>
+</dd>
+</dl>
+<dl>
+<dt id="map-based"><code>map-based</code></dt>
+<dd>
+<p>the hash table is a static array containing all alive servers.
+The hashes will be very smooth, will consider weights, but
+will be static in that weight changes while a server is up
+will be ignored. This means that there will be no slow start.
+Also, since a server is selected by its position in the array,
+most mappings are changed when the server count changes. This
+means that when a server goes up or down, or when a server is
+added to a farm, most connections will be redistributed to
+different servers. This can be inconvenient with caches for
+instance.</p>
+</dd>
+</dl>
+<dl>
+<dt id="consistent"><code>consistent</code></dt>
+<dd>
+<p>the hash table is a tree filled with many occurrences of each
+server. The hash key is looked up in the tree and the closest
+server is chosen. This hash is dynamic, it supports changing
+weights while the servers are up, so it is compatible with the
+slow start feature. It has the advantage that when a server
+goes up or down, only its associations are moved. When a
+server is added to the farm, only a few part of the mappings
+are redistributed, making it an ideal method for caches.
+However, due to its principle, the distribution will never be
+very smooth and it may sometimes be necessary to adjust a
+server's weight or its ID to get a more balanced distribution.
+In order to get the same distribution on multiple load
+balancers, it is important that all servers have the exact
+same IDs. Note: consistent hash uses sdbm and avalanche if no
+hash function is specified.</p>
+</dd>
+</dl>
+<pre>&lt;function&gt; is the hash function to be used :</pre>
+<dl>
+<dt id="sdbm"><code>sdbm</code></dt>
+<dd>
+<p>this function was created initially for sdbm (a public-domain
+reimplementation of ndbm) database library. It was found to do
+well in scrambling bits, causing better distribution of the keys
+and fewer splits. It also happens to be a good general hashing
+function with good distribution, unless the total server weight
+is a multiple of 64, in which case applying the avalanche
+modifier may help.</p>
+</dd>
+</dl>
+<dl>
+<dt id="djb2"><code>djb2</code></dt>
+<dd>
+<p>this function was first proposed by Dan Bernstein many years ago
+on comp.lang.c. Studies have shown that for certain workload this
+function provides a better distribution than sdbm. It generally
+works well with text-based inputs though it can perform extremely
+poorly with numeric-only input or when the total server weight is
+a multiple of 33, unless the avalanche modifier is also used.</p>
+</dd>
+</dl>
+<dl>
+<dt id="wt6"><code>wt6</code></dt>
+<dd>
+<p>this function was designed for HAProxy while testing other
+functions in the past. It is not as smooth as the other ones, but
+is much less sensible to the input data set or to the number of
+servers. It can make sense as an alternative to sdbm+avalanche or
+djb2+avalanche for consistent hashing or when hashing on numeric
+data such as a source IP address or a visitor identifier in a URL
+parameter.</p>
+</dd>
+</dl>
+<dl>
+<dt id="crc32"><code>crc32</code></dt>
+<dd>
+<p>this is the most common CRC32 implementation as used in Ethernet,
+gzip, PNG, etc. It is slower than the other ones but may provide
+a better distribution or less predictable results especially when
+used on strings.</p>
+</dd>
+</dl>
+<pre>&lt;modifier&gt; indicates an optional method applied after hashing the key :</pre>
+<dl>
+<dt id="avalanche"><code>avalanche</code></dt>
+<dd>
+<p>This directive indicates that the result from the hash
+function above should not be used in its raw form but that
+a 4-byte full avalanche hash must be applied first. The
+purpose of this step is to mix the resulting bits from the
+previous hash in order to avoid any undesired effect when
+the input contains some limited values or when the number of
+servers is a multiple of one of the hash's components (64
+for SDBM, 33 for DJB2). Enabling avalanche tends to make the
+result less predictable, but it's also not as smooth as when
+using the original function. Some testing might be needed
+with some workloads. This hash is one of the many proposed
+by Bob Jenkins.</p>
+</dd>
+</dl>
+<p>The default hash type is "map-based" and is recommended for most usages. The
+default function is "<a class="xr" href="haproxy-7.3.1.html#sdbm">sdbm</a>", the selection of a function should be based on
+the range of the values being hashed.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-acl.html#balance">balance</a>", "<a class="xr" href="#hash-balance-factor">hash-balance-factor</a>", "server"</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "cookie" to "hash-type" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

@@ -33,8 +33,8 @@ Read the shared guide first: `.work/shared/docs/course-design-guide.md`. Above a
   in the shared guide.
 - **Hints** say what is still wrong and where to look, never the answer. The answer shows after three wrong checks.
 - **Each chapter from 2 on has a task,** and its second part is a question whose answer is in the official manual and not in the
-  lessons. Say which manual to open. HAProxy's is at <https://docs.haproxy.org/2.6/configuration.html>, nginx's at
-  <https://nginx.org/en/docs/>. Check the answer in the manual of the version in the guest (HAProxy 2.6.12, nginx 1.22.1, keepalived
+  lessons. Say which manual to open, and [link to it](#name-a-manual), but not to the place with the answer. HAProxy's is also at
+  <https://docs.haproxy.org/2.6/configuration.html>, nginx's at <https://nginx.org/en/docs/>. Check the answer in the manual of the version in the guest (HAProxy 2.6.12, nginx 1.22.1, keepalived
   2.2.7, Redis 7.0.15, dnsmasq 2.90, curl 7.88.1, Linux 6.1).
 
 Titles and order are in `plan.json` and `docs/course-plan.md`. They are a plan: when the guest shows that a lesson does not work, or that
@@ -55,10 +55,38 @@ Parts begin with a line `=== name`:
 | `why` | What happened. End it with `<p class="takeaway"><strong>Remember:</strong> …</p>` |
 | `try` | Text above the free terminal |
 | `fix picture`, `fix` | The part to fix. Say **Should work:** and how to begin (`<p class="step-how">`) |
-| `manuals` | JSON list for the Manuals panel: `tool`, `version`, `docs` (an https link), and `command` only when it runs in the guest |
+| `manuals` | JSON list for the Manuals panel: `tool`, `version`, `docs` (an https link), `page` and `anchor` (see [Name a manual](#name-a-manual)), and `command` only when it runs in the guest |
 | `done` | Optional sentence after "Lesson N done." |
 
 A task has `intro`, `fix picture`, `fix` and `question` (the text of part 2).
+
+### Name a manual
+
+The course ships the real manuals: HAProxy's configuration manual and management guide, nginx's documents for the modules that the course
+uses, and the manual pages of keepalived.conf, dnsmasq, curl, ss, tc-netem, nft, ipvsadm, exports, nfs, socat, ab and tcpdump. A learner opens
+them under Manuals, or with `man curl` in a terminal. Name the page that your lesson is about, and the place in it:
+
+```text
+=== manuals
+[{"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance",
+  "page": "haproxy-4.2-acl", "anchor": "balance"}]
+```
+
+A link in the text of a lesson or a task names the page and the anchor twice, in its address and for the panel:
+
+```html
+<a href="?manual=nginx-http-proxy&manual-at=proxy_next_upstream" data-manual-page="nginx-http-proxy" data-manual-anchor="proxy_next_upstream">proxy_next_upstream</a>
+```
+
+To find a page and its anchors, open `manuals/` on the site: the address of each link ends in `?page=PAGE#ANCHOR`. Or print them:
+
+```sh
+python3 -B tools/manuals/tool.py find balance
+```
+
+An anchor is the name of a keyword, a directive or an option without its dashes (`check`, `option-httpchk`, `proxy_pass`, `connect-timeout`), or the
+number of a section of HAProxy's manual (`8.5`). `build.py --check` fails when a page or an anchor does not exist. HAProxy's manual is cut
+into pages by section, and section 4.2 by keyword. More about the set is in [manuals.md](manuals.md).
 
 ## What it does: N.mjs
 

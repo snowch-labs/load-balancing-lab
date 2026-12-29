@@ -1,0 +1,705 @@
+<article class="man-page doc-page" data-page="haproxy-3.2" lang="en">
+<h3 id="3.2">3.2. Performance tuning</h3>
+<h3 class="keyword" id="busy-polling">busy-polling</h3>
+<p>In some situations, especially when dealing with low latency on processors
+supporting a variable frequency or when running inside virtual machines, each
+time the process waits for an I/O using the poller, the processor goes back
+to sleep or is offered to another VM for a long time, and it causes
+excessively high latencies. This option provides a solution preventing the
+processor from sleeping by always using a null timeout on the pollers. This
+results in a significant latency reduction (30 to 100 microseconds observed)
+at the expense of a risk to overheat the processor. It may even be used with
+threads, in which case improperly bound threads may heavily conflict,
+resulting in a worse performance and high values for the CPU stolen fields
+in "show info" output, indicating which threads are misconfigured. It is
+important not to let the process run on the same processor as the network
+interrupts when this option is used. It is also better to avoid using it on
+multiple CPU threads sharing the same core. This option is disabled by
+default. If it has been enabled, it may still be forcibly disabled by
+prefixing it with the "no" keyword. It is ignored by the "select" and
+"poll" pollers.</p>
+<p>This option is automatically disabled on old processes in the context of
+seamless reload; it avoids too much cpu conflicts when multiple processes
+stay around for some time waiting for the end of their current connections.</p>
+<h3 class="keyword" id="max-spread-checks">max-spread-checks &lt;delay in milliseconds&gt;</h3>
+<p>By default, HAProxy tries to spread the start of health checks across the
+smallest health check interval of all the servers in a farm. The principle is
+to avoid hammering services running on the same server. But when using large
+check intervals (10 seconds or more), the last servers in the farm take some
+time before starting to be tested, which can be a problem. This parameter is
+used to enforce an upper bound on delay between the first and the last check,
+even if the servers' check intervals are larger. When servers run with
+shorter intervals, their intervals will be respected though.</p>
+<h3 class="keyword" id="maxcompcpuusage">maxcompcpuusage &lt;number&gt;</h3>
+<p>Sets the maximum CPU usage HAProxy can reach before stopping the compression
+for new requests or decreasing the compression level of current requests.
+It works like 'maxcomprate' but measures CPU usage instead of incoming data
+bandwidth. The value is expressed in percent of the CPU used by HAProxy. A
+value of 100 disable the limit. The default value is 100. Setting a lower
+value will prevent the compression work from slowing the whole process down
+and from introducing high latencies.</p>
+<h3 class="keyword" id="maxcomprate">maxcomprate &lt;number&gt;</h3>
+<p>Sets the maximum per-process input compression rate to &lt;number&gt; kilobytes
+per second. For each session, if the maximum is reached, the compression
+level will be decreased during the session. If the maximum is reached at the
+beginning of a session, the session will not compress at all. If the maximum
+is not reached, the compression level will be increased up to
+tune.comp.maxlevel. A value of zero means there is no limit, this is the
+default value.</p>
+<h3 class="keyword" id="maxconn">maxconn &lt;number&gt;</h3>
+<p>Sets the maximum per-process number of concurrent connections to &lt;number&gt;. It
+is equivalent to the command-line argument "-n". Proxies will stop accepting
+connections when this limit is reached. The "<a class="xr" href="haproxy-3.1.html#ulimit-n">ulimit-n</a>" parameter is
+automatically adjusted according to this value. See also "<a class="xr" href="haproxy-3.1.html#ulimit-n">ulimit-n</a>". Note:
+the "select" poller cannot reliably use more than 1024 file descriptors on
+some platforms. If your platform only supports select and reports "select
+FAILED" on startup, you need to reduce maxconn until it works (slightly
+below 500 in general). If this value is not set, it will automatically be
+calculated based on the current file descriptors limit reported by the
+"ulimit -n" command, possibly reduced to a lower value if a memory limit
+is enforced, based on the buffer size, memory allocated to compression, SSL
+cache size, and use or not of SSL and the associated maxsslconn (which can
+also be automatic). In any case, the fd-hard-limit applies if set.</p>
+<p>See also: fd-hard-limit, ulimit-n</p>
+<h3 class="keyword" id="maxconnrate">maxconnrate &lt;number&gt;</h3>
+<p>Sets the maximum per-process number of connections per second to &lt;number&gt;.
+Proxies will stop accepting connections when this limit is reached. It can be
+used to limit the global capacity regardless of each frontend capacity. It is
+important to note that this can only be used as a service protection measure,
+as there will not necessarily be a fair share between frontends when the
+limit is reached, so it's a good idea to also limit each frontend to some
+value close to its expected share. Also, lowering tune.maxaccept can improve
+fairness.</p>
+<h3 class="keyword" id="maxpipes">maxpipes &lt;number&gt;</h3>
+<p>Sets the maximum per-process number of pipes to &lt;number&gt;. Currently, pipes
+are only used by kernel-based tcp splicing. Since a pipe contains two file
+descriptors, the "<a class="xr" href="haproxy-3.1.html#ulimit-n">ulimit-n</a>" value will be increased accordingly. The default
+value is maxconn/4, which seems to be more than enough for most heavy usages.
+The splice code dynamically allocates and releases pipes, and can fall back
+to standard copy, so setting this value too low may only impact performance.</p>
+<h3 class="keyword" id="maxsessrate">maxsessrate &lt;number&gt;</h3>
+<p>Sets the maximum per-process number of sessions per second to &lt;number&gt;.
+Proxies will stop accepting connections when this limit is reached. It can be
+used to limit the global capacity regardless of each frontend capacity. It is
+important to note that this can only be used as a service protection measure,
+as there will not necessarily be a fair share between frontends when the
+limit is reached, so it's a good idea to also limit each frontend to some
+value close to its expected share. Also, lowering tune.maxaccept can improve
+fairness.</p>
+<h3 class="keyword" id="maxsslconn">maxsslconn &lt;number&gt;</h3>
+<p>Sets the maximum per-process number of concurrent SSL connections to
+&lt;number&gt;. By default there is no SSL-specific limit, which means that the
+global maxconn setting will apply to all connections. Setting this limit
+avoids having openssl use too much memory and crash when malloc returns NULL
+(since it unfortunately does not reliably check for such conditions). Note
+that the limit applies both to incoming and outgoing connections, so one
+connection which is deciphered then ciphered accounts for 2 SSL connections.
+If this value is not set, but a memory limit is enforced, this value will be
+automatically computed based on the memory limit, maxconn,  the buffer size,
+memory allocated to compression, SSL cache size, and use of SSL in either
+frontends, backends or both. If neither maxconn nor maxsslconn are specified
+when there is a memory limit, HAProxy will automatically adjust these values
+so that 100% of the connections can be made over SSL with no risk, and will
+consider the sides where it is enabled (frontend, backend, both).</p>
+<h3 class="keyword" id="maxsslrate">maxsslrate &lt;number&gt;</h3>
+<p>Sets the maximum per-process number of SSL sessions per second to &lt;number&gt;.
+SSL listeners will stop accepting connections when this limit is reached. It
+can be used to limit the global SSL CPU usage regardless of each frontend
+capacity. It is important to note that this can only be used as a service
+protection measure, as there will not necessarily be a fair share between
+frontends when the limit is reached, so it's a good idea to also limit each
+frontend to some value close to its expected share. It is also important to
+note that the sessions are accounted before they enter the SSL stack and not
+after, which also protects the stack against bad handshakes. Also, lowering
+tune.maxaccept can improve fairness.</p>
+<h3 class="keyword" id="maxzlibmem">maxzlibmem &lt;number&gt;</h3>
+<p>Sets the maximum amount of RAM in megabytes per process usable by the zlib.
+When the maximum amount is reached, future sessions will not compress as long
+as RAM is unavailable. When sets to 0, there is no limit.
+The default value is 0. The value is available in bytes on the UNIX socket
+with "show info" on the line "MaxZlibMemUsage", the memory used by zlib is
+"ZlibMemUsage" in bytes.</p>
+<h3 class="keyword" id="no-memory-trimming">no-memory-trimming</h3>
+<p>Disables memory trimming ("malloc_trim") at a few moments where attempts are
+made to reclaim lots of memory (on memory shortage or on reload). Trimming
+memory forces the system's allocator to scan all unused areas and to release
+them. This is generally seen as nice action to leave more available memory to
+a new process while the old one is unlikely to make significant use of it.
+But some systems dealing with tens to hundreds of thousands of concurrent
+connections may experience a lot of memory fragmentation, that may render
+this release operation extremely long. During this time, no more traffic
+passes through the process, new connections are not accepted anymore, some
+health checks may even fail, and the watchdog may even trigger and kill the
+unresponsive process, leaving a huge core dump. If this ever happens, then it
+is suggested to use this option to disable trimming and stop trying to be
+nice with the new process. Note that advanced memory allocators usually do
+not suffer from such a problem.</p>
+<h3 class="keyword" id="noepoll">noepoll</h3>
+<p>Disables the use of the "epoll" event polling system on Linux. It is
+equivalent to the command-line argument "-de". The next polling system
+used will generally be "poll". See also "<a class="xr" href="#nopoll">nopoll</a>".</p>
+<h3 class="keyword" id="noevports">noevports</h3>
+<p>Disables the use of the event ports event polling system on SunOS systems
+derived from Solaris 10 and later. It is equivalent to the command-line
+argument "-dv". The next polling system used will generally be "poll". See
+also "<a class="xr" href="#nopoll">nopoll</a>".</p>
+<h3 class="keyword" id="nogetaddrinfo">nogetaddrinfo</h3>
+<p>Disables the use of getaddrinfo(3) for name resolving. It is equivalent to
+the command line argument "-dG". Deprecated gethostbyname(3) will be used.</p>
+<h3 class="keyword" id="nokqueue">nokqueue</h3>
+<p>Disables the use of the "kqueue" event polling system on BSD. It is
+equivalent to the command-line argument "-dk". The next polling system
+used will generally be "poll". See also "<a class="xr" href="#nopoll">nopoll</a>".</p>
+<h3 class="keyword" id="nopoll">nopoll</h3>
+<p>Disables the use of the "poll" event polling system. It is equivalent to the
+command-line argument "-dp". The next polling system used will be "select".
+It should never be needed to disable "poll" since it's available on all
+platforms supported by HAProxy. See also "<a class="xr" href="#nokqueue">nokqueue</a>", "<a class="xr" href="#noepoll">noepoll</a>" and
+"<a class="xr" href="#noevports">noevports</a>".</p>
+<h3 class="keyword" id="noreuseport">noreuseport</h3>
+<p>Disables the use of SO_REUSEPORT - see socket(7). It is equivalent to the
+command line argument "-dR".</p>
+<h3 class="keyword" id="nosplice">nosplice</h3>
+<p>Disables the use of kernel tcp splicing between sockets on Linux. It is
+equivalent to the command line argument "-dS". Data will then be copied
+using conventional and more portable recv/send calls. Kernel tcp splicing is
+limited to some very recent instances of kernel 2.6. Most versions between
+2.6.25 and 2.6.28 are buggy and will forward corrupted data, so they must not
+be used. This option makes it easier to globally disable kernel splicing in
+case of doubt. See also "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-splice-auto">option splice-auto</a>", "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-splice-request">option splice-request</a>" and
+"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-splice-response">option splice-response</a>".</p>
+<h3 class="keyword" id="profiling.memory">profiling.memory { on | off }</h3>
+<p>Enables ('on') or disables ('off') per-function memory profiling. This will
+keep usage statistics of malloc/calloc/realloc/free calls anywhere in the
+process (including libraries) which will be reported on the CLI using the
+"show profiling" command. This is essentially meant to be used when an
+abnormal memory usage is observed that cannot be explained by the pools and
+other info are required. The performance hit will typically be around 1%,
+maybe a bit more on highly threaded machines, so it is normally suitable for
+use in production. The same may be achieved at run time on the CLI using the
+"set profiling memory" command, please consult the management manual.</p>
+<h3 class="keyword" id="profiling.tasks">profiling.tasks { auto | on | off }</h3>
+<p>Enables ('on') or disables ('off') per-task CPU profiling. When set to 'auto'
+the profiling automatically turns on a thread when it starts to suffer from
+an average latency of 1000 microseconds or higher as reported in the
+"avg_loop_us" activity field, and automatically turns off when the latency
+returns below 990 microseconds (this value is an average over the last 1024
+loops so it does not vary quickly and tends to significantly smooth short
+spikes). It may also spontaneously trigger from time to time on overloaded
+systems, containers, or virtual machines, or when the system swaps (which
+must absolutely never happen on a load balancer).</p>
+<p>CPU profiling per task can be very convenient to report where the time is
+spent and which requests have what effect on which other request. Enabling
+it will typically affect the overall's performance by less than 1%, thus it
+is recommended to leave it to the default 'auto' value so that it only
+operates when a problem is identified. This feature requires a system
+supporting the clock_gettime(2) syscall with clock identifiers
+CLOCK_MONOTONIC and CLOCK_THREAD_CPUTIME_ID, otherwise the reported time will
+be zero. This option may be changed at run time using "set profiling" on the
+CLI.</p>
+<h3 class="keyword" id="spread-checks">spread-checks &lt;0..50, in percent&gt;</h3>
+<p>Sometimes it is desirable to avoid sending agent and health checks to
+servers at exact intervals, for instance when many logical servers are
+located on the same physical server. With the help of this parameter, it
+becomes possible to add some randomness in the check interval between 0
+and +/- 50%. A value between 2 and 5 seems to show good results. The
+default value remains at 0.</p>
+<h3 class="keyword" id="ssl-engine">ssl-engine &lt;name&gt; [algo &lt;comma-separated list of algorithms&gt;]</h3>
+<p>Sets the OpenSSL engine to &lt;name&gt;. List of valid values for &lt;name&gt; may be
+obtained using the command "openssl engine". This statement may be used
+multiple times, it will simply enable multiple crypto engines. Referencing an
+unsupported engine will prevent HAProxy from starting. Note that many engines
+will lead to lower HTTPS performance than pure software with recent
+processors. The optional command "algo" sets the default algorithms an ENGINE
+will supply using the OPENSSL function ENGINE_set_default_string(). A value
+of "ALL" uses the engine for all cryptographic operations. If no list of
+algo is specified then the value of "ALL" is used. A comma-separated list
+of different algorithms may be specified, including: RSA, DSA, DH, EC, RAND,
+CIPHERS, DIGESTS, PKEY, PKEY_CRYPTO, PKEY_ASN1. This is the same format that
+openssl configuration file uses:
+https://www.openssl.org/docs/man1.0.2/apps/config.html</p>
+<h3 class="keyword" id="ssl-mode-async">ssl-mode-async</h3>
+<p>Adds SSL_MODE_ASYNC mode to the SSL context. This enables asynchronous TLS
+I/O operations if asynchronous capable SSL engines are used. The current
+implementation supports a maximum of 32 engines. The Openssl ASYNC API
+doesn't support moving read/write buffers and is not compliant with
+HAProxy's buffer management. So the asynchronous mode is disabled on
+read/write  operations (it is only enabled during initial and renegotiation
+handshakes).</p>
+<h3 class="keyword" id="tune.buffers.limit">tune.buffers.limit &lt;number&gt;</h3>
+<p>Sets a hard limit on the number of buffers which may be allocated per process.
+The default value is zero which means unlimited. The minimum non-zero value
+will always be greater than "<a class="xr" href="#tune.buffers.reserve">tune.buffers.reserve</a>" and should ideally always
+be about twice as large. Forcing this value can be particularly useful to
+limit the amount of memory a process may take, while retaining a sane
+behavior. When this limit is reached, sessions which need a buffer wait for
+another one to be released by another session. Since buffers are dynamically
+allocated and released, the waiting time is very short and not perceptible
+provided that limits remain reasonable. In fact sometimes reducing the limit
+may even increase performance by increasing the CPU cache's efficiency. Tests
+have shown good results on average HTTP traffic with a limit to 1/10 of the
+expected global maxconn setting, which also significantly reduces memory
+usage. The memory savings come from the fact that a number of connections
+will not allocate 2*tune.bufsize. It is best not to touch this value unless
+advised to do so by an HAProxy core developer.</p>
+<h3 class="keyword" id="tune.buffers.reserve">tune.buffers.reserve &lt;number&gt;</h3>
+<p>Sets the number of buffers which are pre-allocated and reserved for use only
+during memory shortage conditions resulting in failed memory allocations. The
+minimum value is 2 and is also the default. There is no reason a user would
+want to change this value, it's mostly aimed at HAProxy core developers.</p>
+<h3 class="keyword" id="tune.bufsize">tune.bufsize &lt;number&gt;</h3>
+<p>Sets the buffer size to this size (in bytes). Lower values allow more
+sessions to coexist in the same amount of RAM, and higher values allow some
+applications with very large cookies to work. The default value is 16384 and
+can be changed at build time. It is strongly recommended not to change this
+from the default value, as very low values will break some services such as
+statistics, and values larger than default size will increase memory usage,
+possibly causing the system to run out of memory. At least the global maxconn
+parameter should be decreased by the same factor as this one is increased. In
+addition, use of HTTP/2 mandates that this value must be 16384 or more. If an
+HTTP request is larger than (tune.bufsize - tune.maxrewrite), HAProxy will
+return HTTP 400 (Bad Request) error. Similarly if an HTTP response is larger
+than this size, HAProxy will return HTTP 502 (Bad Gateway). Note that the
+value set using this parameter will automatically be rounded up to the next
+multiple of 8 on 32-bit machines and 16 on 64-bit machines.</p>
+<h3 class="keyword" id="tune.comp.maxlevel">tune.comp.maxlevel &lt;number&gt;</h3>
+<p>Sets the maximum compression level. The compression level affects CPU
+usage during compression. This value affects CPU usage during compression.
+Each session using compression initializes the compression algorithm with
+this value. The default value is 1.</p>
+<h3 class="keyword" id="tune.fail-alloc">tune.fail-alloc</h3>
+<p>If compiled with DEBUG_FAIL_ALLOC or started with "-dMfail", gives the
+percentage of chances an allocation attempt fails. Must be between 0 (no
+failure) and 100 (no success). This is useful to debug and make sure memory
+failures are handled gracefully.</p>
+<h3 class="keyword" id="tune.fd.edge-triggered">tune.fd.edge-triggered { on | off }  [ EXPERIMENTAL ]</h3>
+<p>Enables ('on') or disables ('off') the edge-triggered polling mode for FDs
+that support it. This is currently only support with epoll. It may noticeably
+reduce the number of epoll_ctl() calls and slightly improve performance in
+certain scenarios. This is still experimental, it may result in frozen
+connections if bugs are still present, and is disabled by default.</p>
+<h3 class="keyword" id="tune.h2.header-table-size">tune.h2.header-table-size &lt;number&gt;</h3>
+<p>Sets the HTTP/2 dynamic header table size. It defaults to 4096 bytes and
+cannot be larger than 65536 bytes. A larger value may help certain clients
+send more compact requests, depending on their capabilities. This amount of
+memory is consumed for each HTTP/2 connection. It is recommended not to
+change it.</p>
+<h3 class="keyword" id="tune.h2.initial-window-size">tune.h2.initial-window-size &lt;number&gt;</h3>
+<p>Sets the HTTP/2 initial window size, which is the number of bytes the client
+can upload before waiting for an acknowledgment from HAProxy. This setting
+only affects payload contents (i.e. the body of POST requests), not headers.
+The default value is 65535, which roughly allows up to 5 Mbps of upload
+bandwidth per client over a network showing a 100 ms ping time, or 500 Mbps
+over a 1-ms local network. It can make sense to increase this value to allow
+faster uploads, or to reduce it to increase fairness when dealing with many
+clients. It doesn't affect resource usage.</p>
+<h3 class="keyword" id="tune.h2.max-concurrent-streams">tune.h2.max-concurrent-streams &lt;number&gt;</h3>
+<p>Sets the HTTP/2 maximum number of concurrent streams per connection (ie the
+number of outstanding requests on a single connection). The default value is
+100. A larger one may slightly improve page load time for complex sites when
+visited over high latency networks, but increases the amount of resources a
+single client may allocate. A value of zero disables the limit so a single
+client may create as many streams as allocatable by HAProxy. It is highly
+recommended not to change this value.</p>
+<h3 class="keyword" id="tune.h2.max-frame-size">tune.h2.max-frame-size &lt;number&gt;</h3>
+<p>Sets the HTTP/2 maximum frame size that HAProxy announces it is willing to
+receive to its peers. The default value is the largest between 16384 and the
+buffer size (tune.bufsize). In any case, HAProxy will not announce support
+for frame sizes larger than buffers. The main purpose of this setting is to
+allow to limit the maximum frame size setting when using large buffers. Too
+large frame sizes might have performance impact or cause some peers to
+misbehave. It is highly recommended not to change this value.</p>
+<h3 class="keyword" id="tune.http.cookielen">tune.http.cookielen &lt;number&gt;</h3>
+<p>Sets the maximum length of captured cookies. This is the maximum value that
+the "capture cookie xxx len yyy" will be allowed to take, and any upper value
+will automatically be truncated to this one. It is important not to set too
+high a value because all cookie captures still allocate this size whatever
+their configured value (they share a same pool). This value is per request
+per response, so the memory allocated is twice this value per connection.
+When not specified, the limit is set to 63 characters. It is recommended not
+to change this value.</p>
+<h3 class="keyword" id="tune.http.logurilen">tune.http.logurilen &lt;number&gt;</h3>
+<p>Sets the maximum length of request URI in logs. This prevents truncating long
+request URIs with valuable query strings in log lines. This is not related
+to syslog limits. If you increase this limit, you may also increase the
+'log ... len yyy' parameter. Your syslog daemon may also need specific
+configuration directives too.
+The default value is 1024.</p>
+<h3 class="keyword" id="tune.http.maxhdr">tune.http.maxhdr &lt;number&gt;</h3>
+<p>Sets the maximum number of headers in a request. When a request comes with a
+number of headers greater than this value (including the first line), it is
+rejected with a "400 Bad Request" status code. Similarly, too large responses
+are blocked with "502 Bad Gateway". The default value is 101, which is enough
+for all usages, considering that the widely deployed Apache server uses the
+same limit. It can be useful to push this limit further to temporarily allow
+a buggy application to work by the time it gets fixed. The accepted range is
+1..32767. Keep in mind that each new header consumes 32bits of memory for
+each session, so don't push this limit too high.</p>
+<h3 class="keyword" id="tune.idle-pool.shared">tune.idle-pool.shared { on | off }</h3>
+<p>Enables ('on') or disables ('off') sharing of idle connection pools between
+threads for a same server. The default is to share them between threads in
+order to minimize the number of persistent connections to a server, and to
+optimize the connection reuse rate. But to help with debugging or when
+suspecting a bug in HAProxy around connection reuse, it can be convenient to
+forcefully disable this idle pool sharing between multiple threads, and force
+this option to "off". The default is on. It is strongly recommended against
+disabling this option without setting a conservative value on "<a class="xr" href="haproxy-5.2.html#pool-low-conn">pool-low-conn</a>"
+for all servers relying on connection reuse to achieve a high performance
+level, otherwise connections might be closed very often as the thread count
+increases.</p>
+<h3 class="keyword" id="tune.idletimer">tune.idletimer &lt;timeout&gt;</h3>
+<p>Sets the duration after which HAProxy will consider that an empty buffer is
+probably associated with an idle stream. This is used to optimally adjust
+some packet sizes while forwarding large and small data alternatively. The
+decision to use splice() or to send large buffers in SSL is modulated by this
+parameter. The value is in milliseconds between 0 and 65535. A value of zero
+means that HAProxy will not try to detect idle streams. The default is 1000,
+which seems to correctly detect end user pauses (e.g. read a page before
+clicking). There should be no reason for changing this value. Please check
+tune.ssl.maxrecord below.</p>
+<h3 class="keyword" id="tune.listener.multi-queue">tune.listener.multi-queue { on | off }</h3>
+<p>Enables ('on') or disables ('off') the listener's multi-queue accept which
+spreads the incoming traffic to all threads a "bind" line is allowed to run
+on instead of taking them for itself. This provides a smoother traffic
+distribution and scales much better, especially in environments where threads
+may be unevenly loaded due to external activity (network interrupts colliding
+with one thread for example). This option is enabled by default, but it may
+be forcefully disabled for troubleshooting or for situations where it is
+estimated that the operating system already provides a good enough
+distribution and connections are extremely short-lived.</p>
+<h3 class="keyword" id="tune.lua.forced-yield">tune.lua.forced-yield &lt;number&gt;</h3>
+<p>This directive forces the Lua engine to execute a yield each &lt;number&gt; of
+instructions executed. This permits interrupting a long script and allows the
+HAProxy scheduler to process other tasks like accepting connections or
+forwarding traffic. The default value is 10000 instructions. If HAProxy often
+executes some Lua code but more responsiveness is required, this value can be
+lowered. If the Lua code is quite long and its result is absolutely required
+to process the data, the &lt;number&gt; can be increased.</p>
+<h3 class="keyword" id="tune.lua.maxmem">tune.lua.maxmem</h3>
+<p>Sets the maximum amount of RAM in megabytes per process usable by Lua. By
+default it is zero which means unlimited. It is important to set a limit to
+ensure that a bug in a script will not result in the system running out of
+memory.</p>
+<h3 class="keyword" id="tune.lua.session-timeout">tune.lua.session-timeout &lt;timeout&gt;</h3>
+<p>This is the execution timeout for the Lua sessions. This is useful for
+preventing infinite loops or spending too much time in Lua. This timeout
+counts only the pure Lua runtime. If the Lua does a sleep, the sleep is
+not taken in account. The default timeout is 4s.</p>
+<h3 class="keyword" id="tune.lua.service-timeout">tune.lua.service-timeout &lt;timeout&gt;</h3>
+<p>This is the execution timeout for the Lua services. This is useful for
+preventing infinite loops or spending too much time in Lua. This timeout
+counts only the pure Lua runtime. If the Lua does a sleep, the sleep is
+not taken in account. The default timeout is 4s.</p>
+<h3 class="keyword" id="tune.lua.task-timeout">tune.lua.task-timeout &lt;timeout&gt;</h3>
+<p>Purpose is the same as "<a class="xr" href="#tune.lua.session-timeout">tune.lua.session-timeout</a>", but this timeout is
+dedicated to the tasks. By default, this timeout isn't set because a task may
+remain alive during of the lifetime of HAProxy. For example, a task used to
+check servers.</p>
+<h3 class="keyword" id="tune.maxaccept">tune.maxaccept &lt;number&gt;</h3>
+<p>Sets the maximum number of consecutive connections a process may accept in a
+row before switching to other work. In single process mode, higher numbers
+used to give better performance at high connection rates, though this is not
+the case anymore with the multi-queue. This value applies individually to
+each listener, so that the number of processes a listener is bound to is
+taken into account. This value defaults to 4 which showed best results. If a
+significantly higher value was inherited from an ancient config, it might be
+worth removing it as it will both increase performance and lower response
+time. In multi-process mode, it is divided by twice the number of processes
+the listener is bound to. Setting this value to -1 completely disables the
+limitation. It should normally not be needed to tweak this value.</p>
+<h3 class="keyword" id="tune.maxpollevents">tune.maxpollevents &lt;number&gt;</h3>
+<p>Sets the maximum amount of events that can be processed at once in a call to
+the polling system. The default value is adapted to the operating system. It
+has been noticed that reducing it below 200 tends to slightly decrease
+latency at the expense of network bandwidth, and increasing it above 200
+tends to trade latency for slightly increased bandwidth.</p>
+<h3 class="keyword" id="tune.maxrewrite">tune.maxrewrite &lt;number&gt;</h3>
+<p>Sets the reserved buffer space to this size in bytes. The reserved space is
+used for header rewriting or appending. The first reads on sockets will never
+fill more than bufsize-maxrewrite. Historically it has defaulted to half of
+bufsize, though that does not make much sense since there are rarely large
+numbers of headers to add. Setting it too high prevents processing of large
+requests or responses. Setting it too low prevents addition of new headers
+to already large requests or to POST requests. It is generally wise to set it
+to about 1024. It is automatically readjusted to half of bufsize if it is
+larger than that. This means you don't have to worry about it when changing
+bufsize.</p>
+<h3 class="keyword" id="tune.pattern.cache-size">tune.pattern.cache-size &lt;number&gt;</h3>
+<p>Sets the size of the pattern lookup cache to &lt;number&gt; entries. This is an LRU
+cache which reminds previous lookups and their results. It is used by ACLs
+and maps on slow pattern lookups, namely the ones using the "<a class="xr" href="haproxy-7.3.1.html#sub">sub</a>", "reg",
+"dir", "dom", "end", "<a class="xr" href="haproxy-7.3.2.html#bin">bin</a>" match methods as well as the case-insensitive
+strings. It applies to pattern expressions which means that it will be able
+to memorize the result of a lookup among all the patterns specified on a
+configuration line (including all those loaded from files). It automatically
+invalidates entries which are updated using HTTP actions or on the CLI. The
+default cache size is set to 10000 entries, which limits its footprint to
+about 5 MB per process/thread on 32-bit systems and 8 MB per process/thread
+on 64-bit systems, as caches are thread/process local. There is a very low
+risk of collision in this cache, which is in the order of the size of the
+cache divided by 2^64. Typically, at 10000 requests per second with the
+default cache size of 10000 entries, there's 1% chance that a brute force
+attack could cause a single collision after 60 years, or 0.1% after 6 years.
+This is considered much lower than the risk of a memory corruption caused by
+aging components. If this is not acceptable, the cache can be disabled by
+setting this parameter to 0.</p>
+<h3 class="keyword" id="tune.peers.max-updates-at-once">tune.peers.max-updates-at-once &lt;number&gt;</h3>
+<p>Sets the maximum number of stick-table updates that haproxy will try to
+process at once when sending messages. Retrieving the data for these updates
+requires some locking operations which can be CPU intensive on highly
+threaded machines if unbound, and may also increase the traffic latency
+during the initial batched transfer between an older and a newer process.
+Conversely low values may also incur higher CPU overhead, and take longer
+to complete. The default value is 200 and it is suggested not to change it.</p>
+<h3 class="keyword" id="tune.pipesize">tune.pipesize &lt;number&gt;</h3>
+<p>Sets the kernel pipe buffer size to this size (in bytes). By default, pipes
+are the default size for the system. But sometimes when using TCP splicing,
+it can improve performance to increase pipe sizes, especially if it is
+suspected that pipes are not filled and that many calls to splice() are
+performed. This has an impact on the kernel's memory footprint, so this must
+not be changed if impacts are not understood.</p>
+<h3 class="keyword" id="tune.pool-high-fd-ratio">tune.pool-high-fd-ratio &lt;number&gt;</h3>
+<p>This setting sets the max number of file descriptors (in percentage) used by
+HAProxy globally against the maximum number of file descriptors HAProxy can
+use before we start killing idle connections when we can't reuse a connection
+and we have to create a new one. The default is 25 (one quarter of the file
+descriptor will mean that roughly half of the maximum front connections can
+keep an idle connection behind, anything beyond this probably doesn't make
+much sense in the general case when targeting connection reuse).</p>
+<h3 class="keyword" id="tune.pool-low-fd-ratio">tune.pool-low-fd-ratio &lt;number&gt;</h3>
+<p>This setting sets the max number of file descriptors (in percentage) used by
+HAProxy globally against the maximum number of file descriptors HAProxy can
+use before we stop putting connection into the idle pool for reuse. The
+default is 20.</p>
+<h3 class="keyword" id="tune.quic.frontend.conn-tx-buffers.limit">tune.quic.frontend.conn-tx-buffers.limit &lt;number&gt;</h3>
+<p>Warning: QUIC support in HAProxy is currently experimental. Configuration may
+change without deprecation in the future.</p>
+<p>This settings defines the maximum number of buffers allocated for a QUIC
+connection on data emission. By default, it is set to 30. QUIC buffers are
+drained on ACK reception. This setting has a direct impact on the throughput
+and memory consumption and can be adjusted according to an estimated round
+time-trip. Each buffer is tune.bufsize.</p>
+<h3 class="keyword" id="tune.quic.frontend.max-idle-timeout">tune.quic.frontend.max-idle-timeout &lt;timeout&gt;</h3>
+<p>Warning: QUIC support in HAProxy is currently experimental. Configuration may
+change without deprecation in the future.</p>
+<p>Sets the QUIC max_idle_timeout transport parameters in milliseconds for
+frontends which determines the period of time after which a connection silently
+closes if it has remained inactive during an effective period of time deduced
+from the two max_idle_timeout values announced by the two endpoints:</p>
+<div class="manual-item">
+<p>- the minimum of the two values if both are not null,</p>
+</div>
+<div class="manual-item">
+<p>- the maximum if only one of them is not null,</p>
+</div>
+<div class="manual-item">
+<p>- if both values are null, this feature is disabled.</p>
+</div>
+<p>The default value is 30000.</p>
+<h3 class="keyword" id="tune.quic.frontend.max-streams-bidi">tune.quic.frontend.max-streams-bidi &lt;number&gt;</h3>
+<p>Warning: QUIC support in HAProxy is currently experimental. Configuration may
+change without deprecation in the future.</p>
+<p>Sets the QUIC initial_max_streams_bidi transport parameter for frontends.
+This is the initial maximum number of bidirectional streams the remote peer
+will be authorized to open. This determines the number of concurrent client
+requests.</p>
+<p>The default value is 100.</p>
+<h3 class="keyword" id="tune.quic.retry-threshold">tune.quic.retry-threshold &lt;number&gt;</h3>
+<p>Warning: QUIC support in HAProxy is currently experimental. Configuration may
+change without deprecation in the future.</p>
+<p>Dynamically enables the Retry feature for all the configured QUIC listeners
+as soon as this number of half open connections is reached. A half open
+connection is a connection whose handshake has not already successfully
+completed or failed. To be functional this setting needs a cluster secret to
+be set, if not it will be silently ignored (see "<a class="xr" href="haproxy-3.1.html#cluster-secret">cluster-secret</a>" setting).
+This setting will be also silently ignored if the use of QUIC Retry was
+forced (see "<a class="xr" href="haproxy-5.1.html#quic-force-retry">quic-force-retry</a>").</p>
+<p>The default value is 100.</p>
+<p>See https://www.rfc-editor.org/rfc/rfc9000.html#section-8.1.2 for more
+information about QUIC retry.</p>
+<h3 class="keyword" id="tune.rcvbuf.client">tune.rcvbuf.client &lt;number&gt;
+<br>tune.rcvbuf.server &lt;number&gt;</h3>
+<p>Forces the kernel socket receive buffer size on the client or the server side
+to the specified value in bytes. This value applies to all TCP/HTTP frontends
+and backends. It should normally never be set, and the default size (0) lets
+the kernel auto-tune this value depending on the amount of available memory.
+However it can sometimes help to set it to very low values (e.g. 4096) in
+order to save kernel memory by preventing it from buffering too large amounts
+of received data. Lower values will significantly increase CPU usage though.</p>
+<h3 class="keyword" id="tune.recv_enough">tune.recv_enough &lt;number&gt;</h3>
+<p>HAProxy uses some hints to detect that a short read indicates the end of the
+socket buffers. One of them is that a read returns more than &lt;recv_enough&gt;
+bytes, which defaults to 10136 (7 segments of 1448 each). This default value
+may be changed by this setting to better deal with workloads involving lots
+of short messages such as telnet or SSH sessions.</p>
+<h3 class="keyword" id="tune.runqueue-depth">tune.runqueue-depth &lt;number&gt;</h3>
+<p>Sets the maximum amount of task that can be processed at once when running
+tasks. The default value depends on the number of threads but sits between 35
+and 280, which tend to show the highest request rates and lowest latencies.
+Increasing it may incur latency when dealing with I/Os, making it too small
+can incur extra overhead. Higher thread counts benefit from lower values.
+When experimenting with much larger values, it may be useful to also enable
+tune.sched.low-latency and possibly tune.fd.edge-triggered to limit the
+maximum latency to the lowest possible.</p>
+<h3 class="keyword" id="tune.sched.low-latency">tune.sched.low-latency { on | off }</h3>
+<p>Enables ('on') or disables ('off') the low-latency task scheduler. By default
+HAProxy processes tasks from several classes one class at a time as this is
+the most efficient. But when running with large values of tune.runqueue-depth
+this can have a measurable effect on request or connection latency. When this
+low-latency setting is enabled, tasks of lower priority classes will always
+be executed before other ones if they exist. This will permit to lower the
+maximum latency experienced by new requests or connections in the middle of
+massive traffic, at the expense of a higher impact on this large traffic.
+For regular usage it is better to leave this off. The default value is off.</p>
+<h3 class="keyword" id="tune.sndbuf.client">tune.sndbuf.client &lt;number&gt;
+<br>tune.sndbuf.server &lt;number&gt;</h3>
+<p>Forces the kernel socket send buffer size on the client or the server side to
+the specified value in bytes. This value applies to all TCP/HTTP frontends
+and backends. It should normally never be set, and the default size (0) lets
+the kernel auto-tune this value depending on the amount of available memory.
+However it can sometimes help to set it to very low values (e.g. 4096) in
+order to save kernel memory by preventing it from buffering too large amounts
+of received data. Lower values will significantly increase CPU usage though.
+Another use case is to prevent write timeouts with extremely slow clients due
+to the kernel waiting for a large part of the buffer to be read before
+notifying HAProxy again.</p>
+<h3 class="keyword" id="tune.ssl.cachesize">tune.ssl.cachesize &lt;number&gt;</h3>
+<p>Sets the size of the global SSL session cache, in a number of blocks. A block
+is large enough to contain an encoded session without peer certificate.  An
+encoded session with peer certificate is stored in multiple blocks depending
+on the size of the peer certificate. A block uses approximately 200 bytes of
+memory (based on `sizeof(struct sh_ssl_sess_hdr) + SHSESS_BLOCK_MIN_SIZE`
+calculation used for `shctx_init` function). The default value may be forced
+at build time, otherwise defaults to 20000. When the cache is full, the most
+idle entries are purged and reassigned. Higher values reduce the occurrence
+of such a purge, hence the number of CPU-intensive SSL handshakes by ensuring
+that all users keep their session as long as possible. All entries are
+pre-allocated upon startup. Setting this value to 0 disables the SSL session
+cache.</p>
+<h3 class="keyword" id="tune.ssl.capture-buffer-size">tune.ssl.capture-buffer-size &lt;number&gt;
+<br>tune.ssl.capture-cipherlist-size &lt;number&gt; (deprecated)</h3>
+<p>Sets the maximum size of the buffer used for capturing client hello cipher
+list, extensions list, elliptic curves list and elliptic curve point
+formats. If the value is 0 (default value) the capture is disabled,
+otherwise a buffer is allocated for each SSL/TLS connection.</p>
+<h3 class="keyword" id="tune.ssl.default-dh-param">tune.ssl.default-dh-param &lt;number&gt;</h3>
+<p>Sets the maximum size of the Diffie-Hellman parameters used for generating
+the ephemeral/temporary Diffie-Hellman key in case of DHE key exchange. The
+final size will try to match the size of the server's RSA (or DSA) key (e.g,
+a 2048 bits temporary DH key for a 2048 bits RSA key), but will not exceed
+this maximum value. Only 1024 or higher values are allowed. Higher values
+will increase the CPU load, and values greater than 1024 bits are not
+supported by Java 7 and earlier clients. This value is not used if static
+Diffie-Hellman parameters are supplied either directly in the certificate
+file or by using the ssl-dh-param-file parameter.
+If there is neither a default-dh-param nor a ssl-dh-param-file defined, and
+if the server's PEM file of a given frontend does not specify its own DH
+parameters, then DHE ciphers will be unavailable for this frontend.</p>
+<h3 class="keyword" id="tune.ssl.force-private-cache">tune.ssl.force-private-cache</h3>
+<p>This option disables SSL session cache sharing between all processes. It
+should normally not be used since it will force many renegotiations due to
+clients hitting a random process. But it may be required on some operating
+systems where none of the SSL cache synchronization method may be used. In
+this case, adding a first layer of hash-based load balancing before the SSL
+layer might limit the impact of the lack of session sharing.</p>
+<h3 class="keyword" id="tune.ssl.hard-maxrecord">tune.ssl.hard-maxrecord &lt;number&gt;</h3>
+<p>Sets the maximum amount of bytes passed to SSL_write() at any time. Default
+value 0 means there is no limit. In contrast to tune.ssl.maxrecord this
+settings will not be adjusted dynamically. Smaller records may decrease
+throughput, but may be required when dealing with low-footprint clients.</p>
+<h3 class="keyword" id="tune.ssl.keylog">tune.ssl.keylog { on | off }</h3>
+<p>This option activates the logging of the TLS keys. It should be used with
+care as it will consume more memory per SSL session and could decrease
+performances. This is disabled by default.</p>
+<p>These sample fetches should be used to generate the SSLKEYLOGFILE that is
+required to decipher traffic with wireshark.</p>
+<p>https://developer.mozilla.org/en-US/docs/Mozilla/Projects/NSS/Key_Log_Format</p>
+<p>The SSLKEYLOG is a series of lines which are formatted this way:</p>
+<pre>&lt;Label&gt; &lt;space&gt; &lt;ClientRandom&gt; &lt;space&gt; &lt;Secret&gt;</pre>
+<p>The ClientRandom is provided by the %[ssl_fc_client_random,hex] sample
+fetch, the secret and the Label could be find in the array below. You need
+to generate a SSLKEYLOGFILE with all the labels in this array.</p>
+<p>The following sample fetches are hexadecimal strings and does not need to be
+converted.</p>
+<pre>SSLKEYLOGFILE Label             |  Sample fetches for the Secrets
+--------------------------------|-----------------------------------------
+CLIENT_EARLY_TRAFFIC_SECRET     |  %[ssl_fc_client_early_traffic_secret]
+CLIENT_HANDSHAKE_TRAFFIC_SECRET |  %[ssl_fc_client_handshake_traffic_secret]
+SERVER_HANDSHAKE_TRAFFIC_SECRET |  %[ssl_fc_server_handshake_traffic_secret]
+CLIENT_TRAFFIC_SECRET_0         |  %[ssl_fc_client_traffic_secret_0]
+SERVER_TRAFFIC_SECRET_0         |  %[ssl_fc_server_traffic_secret_0]
+EXPORTER_SECRET                 |  %[ssl_fc_exporter_secret]
+EARLY_EXPORTER_SECRET           |  %[ssl_fc_early_exporter_secret]</pre>
+<p>This is only available with OpenSSL 1.1.1, and useful with TLS1.3 session.</p>
+<p>If you want to generate the content of a SSLKEYLOGFILE with TLS &lt; 1.3, you
+only need this line:</p>
+<p>"CLIENT_RANDOM %[ssl_fc_client_random,hex] %[ssl_fc_session_key,hex]"</p>
+<h3 class="keyword" id="tune.ssl.lifetime">tune.ssl.lifetime &lt;timeout&gt;</h3>
+<p>Sets how long a cached SSL session may remain valid. This time is expressed
+in seconds and defaults to 300 (5 min). It is important to understand that it
+does not guarantee that sessions will last that long, because if the cache is
+full, the longest idle sessions will be purged despite their configured
+lifetime. The real usefulness of this setting is to prevent sessions from
+being used for too long.</p>
+<h3 class="keyword" id="tune.ssl.maxrecord">tune.ssl.maxrecord &lt;number&gt;</h3>
+<p>Sets the maximum amount of bytes passed to SSL_write() at the beginning of
+the data transfer. Default value 0 means there is no limit. Over SSL/TLS,
+the client can decipher the data only once it has received a full record.
+With large records, it means that clients might have to download up to 16kB
+of data before starting to process them. Limiting the value can improve page
+load times on browsers located over high latency or low bandwidth networks.
+It is suggested to find optimal values which fit into 1 or 2 TCP segments
+(generally 1448 bytes over Ethernet with TCP timestamps enabled, or 1460 when
+timestamps are disabled), keeping in mind that SSL/TLS add some overhead.
+Typical values of 1419 and 2859 gave good results during tests. Use
+"strace -e trace=write" to find the best value. HAProxy will automatically
+switch to this setting after an idle stream has been detected (see
+tune.idletimer above). See also tune.ssl.hard-maxrecord.</p>
+<h3 class="keyword" id="tune.ssl.ssl-ctx-cache-size">tune.ssl.ssl-ctx-cache-size &lt;number&gt;</h3>
+<p>Sets the size of the cache used to store generated certificates to &lt;number&gt;
+entries. This is a LRU cache. Because generating a SSL certificate
+dynamically is expensive, they are cached. The default cache size is set to
+1000 entries.</p>
+<h3 class="keyword" id="tune.vars.global-max-size">tune.vars.global-max-size &lt;size&gt;
+<br>tune.vars.proc-max-size &lt;size&gt;
+<br>tune.vars.reqres-max-size &lt;size&gt;
+<br>tune.vars.sess-max-size &lt;size&gt;
+<br>tune.vars.txn-max-size &lt;size&gt;</h3>
+<p>These five tunes help to manage the maximum amount of memory used by the
+variables system. "global" limits the overall amount of memory available for
+all scopes. "<a class="xr" href="haproxy-7.3.2.html#proc">proc</a>" limits the memory for the process scope, "sess" limits the
+memory for the session scope, "txn" for the transaction scope, and "reqres"
+limits the memory for each request or response processing.
+Memory accounting is hierarchical, meaning more coarse grained limits include
+the finer grained ones: "<a class="xr" href="haproxy-7.3.2.html#proc">proc</a>" includes "sess", "sess" includes "txn", and
+"txn" includes "reqres".</p>
+<p>For example, when "<a class="xr" href="#tune.vars.global-max-size">tune.vars.sess-max-size</a>" is limited to 100,
+"<a class="xr" href="#tune.vars.global-max-size">tune.vars.txn-max-size</a>" and "<a class="xr" href="#tune.vars.global-max-size">tune.vars.reqres-max-size</a>" cannot exceed
+100 either. If we create a variable "txn.var" that contains 100 bytes,
+all available space is consumed.
+Notice that exceeding the limits at runtime will not result in an error
+message, but values might be cut off or corrupted. So make sure to accurately
+plan for the amount of space needed to store all your variables.</p>
+<h3 class="keyword" id="tune.zlib.memlevel">tune.zlib.memlevel &lt;number&gt;</h3>
+<p>Sets the memLevel parameter in zlib initialization for each session. It
+defines how much memory should be allocated for the internal compression
+state. A value of 1 uses minimum memory but is slow and reduces compression
+ratio, a value of 9 uses maximum memory for optimal speed. Can be a value
+between 1 and 9. The default value is 8.</p>
+<h3 class="keyword" id="tune.zlib.windowsize">tune.zlib.windowsize &lt;number&gt;</h3>
+<p>Sets the window size (the size of the history buffer) as a parameter of the
+zlib initialization for each session. Larger values of this parameter result
+in better compression at the expense of memory usage. Can be a value between
+8 and 15. The default value is 15.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 3.2 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>
