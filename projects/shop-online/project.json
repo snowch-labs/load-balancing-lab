@@ -1,0 +1,4 @@
+{
+ "objective": "Put a shop online behind a balancer, find its faults from what the balancer tells you, and choose how it shares the visitors.",
+ "steps": ["Bring the servers in", "Look inside the balancer", "Photos on a server of their own", "Share the work"]
+}
