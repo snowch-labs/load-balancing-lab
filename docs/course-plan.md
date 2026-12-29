@@ -11,7 +11,7 @@ The order is in `plan.json`. "Measured" means that it was tried in the guest bef
 
 Meet a balancer, and learn to read what the network and the servers tell you.
 
-Optional project: **Put a shop online**.
+Optional project: **Put a shop online**. The learner brings three servers into a balancer, turns on its log and statistics to find two faulty servers, sends the photos to a server of their own, and chooses how each backend shares the work.
 
 ### 1. Before you start
 

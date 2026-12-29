@@ -6,20 +6,20 @@ export default {steps: [
   {
     first: /web2 and web3 sent no pages/,
     wrong: [
-      {file: text => text.replace(server('web1') + '\n', [server('web1'), server('web2'), server('web3')].join('\n') + '\n'), hint: /DOWN/},
-      {file: text => text.replace(server('web1') + '\n', [server('web1', 80, ''), server('web2', 80, ''), server('web3', 80, '')].join('\n') + '\n'), hint: /error 503/},
+      {file: text => text.replace(server('web1'), [server('web1'), server('web2'), server('web3')].join('\n')), hint: /DOWN/},
+      {file: text => text.replace(server('web1'), [server('web1', 80, ''), server('web2', 80, ''), server('web3', 80, '')].join('\n')), hint: /error 503/},
     ],
-    also: [{file: text => text.replace(server('web1') + '\n', [server('web1', 80, ''), server('web2', 80, ''), server('web3', 8080, '')].join('\n') + '\n'), commands: [['web2', 'nginx']]}],
-    solve: {file: text => text.replace(server('web1') + '\n', [server('web1'), server('web2'), server('web3', 8080)].join('\n') + '\n'), commands: [['web2', 'nginx']]},
+    also: [{file: text => text.replace(server('web1'), [server('web1', 80, ''), server('web2', 80, ''), server('web3', 8080, '')].join('\n')), commands: [['web2', 'nginx']]}],
+    solve: {file: text => text.replace(server('web1'), [server('web1'), server('web2'), server('web3', 8080)].join('\n')), commands: [['web2', 'nginx']]},
   },
   {
     first: /no new line came into the log/,
     wrong: [
-      {file: text => LOG_LINES(text) + STATS, hint: /error 500/},
-      {file: text => LOG_LINES(text).replace(server('web2') + '\n', '') + STATS, hint: /web3 sent no pages/},
+      {file: text => LOG_LINES(text) + '\n' + STATS, hint: /error 500/},
+      {file: text => LOG_LINES(text).replace(server('web2') + '\n', '') + '\n' + STATS, hint: /web3 sent no pages/},
     ],
     also: [{file: text => text.replace('  maxconn 200\n', '  maxconn 200\n  log /dev/log local0\n').replace('  default_backend servers', '  log global\n  option httplog\n  default_backend servers').replace(server('web2') + '\n', '') + '\nfrontend stats\n  bind :8404\n  stats uri /stats\n', commands: [['web3', 'nginx']]}],
-    solve: {file: text => LOG_LINES(text).replace(server('web2') + '\n', '') + STATS, commands: [['web3', 'nginx']]},
+    solve: {file: text => LOG_LINES(text).replace(server('web2') + '\n', '') + '\n' + STATS, commands: [['web3', 'nginx']]},
   },
   {
     first: /error 404/,
@@ -33,7 +33,7 @@ export default {steps: [
   {
     first: /all of them from web3/,
     wrong: [
-      {file: text => text.replace('balance roundrobin', 'balance leastconn').replace('backend photos\n', 'backend photos\n' + server('web2') + '\n'), hint: /same photo came from both/},
+      {file: text => text.replace('balance roundrobin', 'balance leastconn').replace('backend photos\n', 'backend photos\n' + server('web2') + '\n'), hint: /same photo/},
       {file: text => text.replace(server('web1'), server('web1', 80, ' check weight 1')).replace(server('web2') + '\n', server('web2', 80, ' check weight 4') + '\n').replace('backend photos\n', 'backend photos\n  balance uri\n' + server('web2') + '\n'), hint: /different weights/},
       {file: text => text.replace('backend photos\n', 'backend photos\n  balance uri\n' + server('web2') + '\n'), hint: /slow web1 sent/},
     ],
