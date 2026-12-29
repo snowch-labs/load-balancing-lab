@@ -1,0 +1,67 @@
+=== intro
+<p>HAProxy reads its file only when it starts. So a change in the file needs a new start, while visitors keep coming.</p>
+
+=== picture
+{"alt": "The balancer, lb, sends visitors to web1 and web2. On web2 one visitor is loading a large file. web3 is not used yet.", "right": ["web1", ["web2", "large file"], ["web3", "not used yet"]]}
+
+=== read
+<p>The balancer runs with web1 and web2. Somebody has just added web3 to its file. One visitor is loading a large file from web2, and that takes about 20 seconds.</p>
+<p>The command below starts HAProxy with the new file, and tells it about the one that runs already. This is called a <strong>reload</strong>.</p>
+
+=== question
+Which HAProxy programs run two seconds later?
+
+=== choice A
+Only the new one. The large file was cut off.
+=== choice B
+Only the old one. The new settings wait until the large file has ended.
+=== choice C
+Both, the old one and the new one.
+
+=== feedback A
+The old one had not gone: it still had the large file to pass along. The visitor got all of it.
+=== feedback B
+The new one did not wait. web3 got visitors at once, while the old one still passed the large file along.
+=== feedback C
+The new one took all new visitors, and web3 got its share. The old one stayed for the visitor whom it already had.
+
+=== run
+<p>The command has three parts, with <code>;</code> between them: the reload, two seconds of waiting, and a list of the HAProxy programs that run. The part that matters is <code>-sf</code>, near the end of the reload. After it stands the number of the old program, which <code>cat</code> reads from a file.</p>
+=== command
+lb: haproxy -D -f /etc/haproxy/haproxy.cfg -p /run/haproxy.pid -sf $(cat /run/haproxy.pid); sleep 2; pgrep -l haproxy
+
+=== why
+<ol>
+<li><strong>The new HAProxy started beside the old one.</strong> The list shows both, each with its number.</li>
+<li><strong>It told the old one to finish.</strong> That is what <code>-sf</code> does. The old one takes no new visitors, and ends when its last visitor has gone.</li>
+<li><strong>New visitors came to the new one.</strong> That is why web3 got visitors at once.</li>
+</ol>
+<p>The options of the reload:</p>
+<ul>
+<li><code>-D</code> lets HAProxy run in the background.</li>
+<li><code>-f</code> names the file with the settings.</li>
+<li><code>-p</code> names the file in which HAProxy writes its number. The next reload needs it.</li>
+<li><code>-sf</code> takes the number of the old HAProxy, and lets it finish.</li>
+</ul>
+<p>A <strong>restart</strong> is something else. It stops the old HAProxy first, with <code>kill</code>, and then starts a new one:</p>
+<pre class="code-block">kill $(cat /run/haproxy.pid)
+haproxy -D -f /etc/haproxy/haproxy.cfg -p /run/haproxy.pid</pre>
+<p>That cuts off everybody who is there, and nobody answers until the new one is ready.</p>
+<p>On a machine with systemd, this command usually does the reload:</p>
+<pre class="code-block">systemctl reload haproxy</pre>
+<p class="takeaway"><strong>Remember:</strong> a reload lets the old balancer finish its work while the new one takes the new visitors.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. When the large file has ended, only one HAProxy is left.</p>
+
+=== fix picture
+{"alt": "The same network. On web2 one visitor after another is loading a large file.", "caption": "The shop to fix", "right": ["web1", ["web2", "large files"], "web3"]}
+
+=== fix
+<p><strong>This script loads new settings into the balancer.</strong> It works, but each time some visitors get no answer, and whoever is loading a large file is cut off.</p>
+<p>The script keeps the two file names in <code>cfg</code> and <code>pid</code>, and uses them as <code>$cfg</code> and <code>$pid</code>. Its first command only tests the settings, and ends the script if they have a mistake.</p>
+<p><strong>Should work:</strong> after the script, the balancer runs with the settings in the file, and no visitor has lost anything.</p>
+<p class="step-how">Correct the script. <strong>Reload</strong> runs it. Watch the visitors, and then choose <strong>Check</strong>: it runs the script once more, and waits for the end of a large file.</p>
+
+=== manuals
+[{"tool": "HAProxy: stopping and restarting", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#4"}, {"tool": "HAProxy: options of the command", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#3"}]

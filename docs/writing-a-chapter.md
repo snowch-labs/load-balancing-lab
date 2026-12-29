@@ -113,7 +113,7 @@ mountLesson({
   scene up again before each run, when a second run would show something else.
 - `until(list, seconds)`: the page watches the visitors, and the run ends when this is true. `list` has `{code, server, ms}` for each
   visitor since the command. `before(list)` says when the command may start, `note` is written in the row of visitors, `limit` is the
-  longest time in ms.
+  longest time in ms. `fresh: true` sets the scene up again before the first run too, when the run depends on how long ago it began.
 
 `then: [['lb', 'ip addr'], …]` runs these commands after the run, on any host, and shows their output on the page.
 
@@ -147,11 +147,17 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 - Memory: about 40 MB is free. RSA keys take 30 s and more to make: use `ec -pkeyopt ec_paramgen_curve:P-256`.
 - The guest's clock starts at the time of the saved state, not today.
 - The visitors come from `guest/bin/visitors`. For HTTPS, HTTP/2 or cookies, put a script of your own in the scene (`mode: '755'`, in `/etc/lab`),
-  start it in `after`, set `visitors: {port: …}` only if the usual one runs as well, and print the same line for each visitor:
+  start it in `after`, set `visitors: {port: …}` only if the usual one runs as well (`visitors: null` stops it and keeps the row), and print the same line for each visitor:
 
 ```sh
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
 ```
+
+A script of bash that opens `/dev/tcp` itself begins with `trap '' PIPE`. Without it, a visitor who writes to a connection that was just cut ends the
+whole script, and nobody comes any more.
+
+`$code` is an HTTP status. Any other word counts as no answer (`000`). To say why a visitor got nothing, put one word in the place of the server's
+name, and let `said` turn it into a sentence (`chapters/12-https/shared.mjs` does this).
 
 `example.scene.visitors: false` hides the row of visitors. When the rows are kinds of visitors and not servers (`rows: ['buyer', 'robot']`),
 `ownErrors: true` beside `rows` puts each error in the row of the visitor that got it. The script then names the visitor in every line, also with an error.

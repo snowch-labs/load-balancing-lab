@@ -1,0 +1,63 @@
+=== intro
+<p>The shop's web servers need repairs and new versions now and then. Before you switch one off, you take it out: the balancer stops sending visitors there.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes them to web1, web2 and web3. On web2 one visitor is loading a large file.", "right": ["web1", ["web2", "large file"], "web3"]}
+
+=== read
+<p>Three servers share the visitors. One visitor is loading a large file from web2, and that takes about 20 seconds.</p>
+<p>In the middle of it, web2 is given the state <code>drain</code>.</p>
+
+=== question
+What happens to the visitor with the large file, and to new visitors?
+
+=== choice A
+The file is cut off. New visitors go to web1 and web3.
+=== choice B
+The file goes on to its end. New visitors go to web1 and web3.
+=== choice C
+The file goes on to its end. Until then, new visitors still go to web2 as well.
+
+=== feedback A
+New visitors did go to web1 and web3. But the visitor who was on web2 stayed there, and got the whole file.
+=== feedback B
+The balancer chose no more visitors for web2, and left the one who was there alone.
+=== feedback C
+The file did go on to its end. But new visitors stopped going to web2 at once, and did not wait for that.
+
+=== run
+<p>HAProxy takes commands while it runs, through a file called a <strong>socket</strong>: <code>/run/haproxy.sock</code>. The program <code>socat</code> passes a command to it and prints the answer. This command gets no answer when all is well.</p>
+<p>The command names the server as <code>servers/web2</code>: first the backend, then the server.</p>
+=== command
+lb: echo "set server servers/web2 state drain" | socat stdio /run/haproxy.sock
+
+=== why
+<ol>
+<li><strong>New visitors went to web1 and web3.</strong> To drain is to let something run empty. The balancer no longer picks web2 for anyone.</li>
+<li><strong>The visitor on web2 stayed.</strong> The balancer went on passing the file along. When it was whole, the tick in web2's row appeared, with the seconds that it took.</li>
+</ol>
+<p>How do you know that a server is empty? This command shows, for each server, its name, how many visitors it has now, and its state:</p>
+<pre class="code-block">echo "show stat" | socat stdio /run/haproxy.sock | grep ,web | cut -d, -f2,5,18</pre>
+<p>HAProxy answers with a long table. The last two parts of the command pick the lines of the web servers, and three columns.</p>
+<p>While the large file was on its way, it said:</p>
+<pre class="code-block">web1,0,UP
+web2,1,DRAIN
+web3,0,UP</pre>
+<p>When web2 has 0, nobody loses anything if you stop its web server:</p>
+<pre class="code-block">nginx -s stop</pre>
+<p>The state <code>ready</code>, in place of <code>drain</code>, brings a server back.</p>
+<p class="takeaway"><strong>Remember:</strong> drain a server first, wait until it is empty, and only then stop it.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The state <code>ready</code> gives web2 new visitors again.</p>
+
+=== fix picture
+{"alt": "The same network. On web3 one visitor after another is loading a large file.", "caption": "Now web3 needs a repair", "right": ["web1", "web2", ["web3", "large files"]]}
+
+=== fix
+<p><strong>Now web3 needs a repair.</strong> There is nearly always a visitor on it who is loading a large file, for about 10 seconds. If you stop web3 now, that visitor is cut off, and others get an error.</p>
+<p><strong>Should work:</strong> the web server on web3 is stopped, and no visitor has lost anything.</p>
+<p class="step-how">Work in the terminals: give the balancer its commands on lb, and stop the web server on web3. Then choose <strong>Check</strong>. If a visitor was cut off, choose <strong>Reset</strong> and begin again.</p>
+
+=== manuals
+[{"tool": "HAProxy: set server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3-set%20server"}, {"tool": "HAProxy: show stat", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3-show%20stat"}]

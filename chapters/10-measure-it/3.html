@@ -2,10 +2,10 @@
 <p>Sooner or later a server fails, or is taken out for a repair. The servers that are left then have to do its work too.</p>
 
 === picture
-{"alt": "25 visitors in 20 seconds come to the balancer, lb. web1, web2 and web3 make 10 pages in 20 seconds each.", "caption": "In 20 seconds", "left": [["visitor", "25 come"]], "right": [["web1", "10 pages"], ["web2", "10 pages"], ["web3", "10 pages"]]}
+{"alt": "24 visitors in 30 seconds come to the balancer, lb. web1, web2 and web3 make 10 pages in 30 seconds each.", "caption": "In 30 seconds", "left": [["visitor", "24 come"]], "right": [["web1", "10 pages"], ["web2", "10 pages"], ["web3", "10 pages"]]}
 
 === read
-<p>Each server makes one page at a time and needs two seconds for it: ten pages in 20 seconds. In that time 25 visitors come, whether the servers keep up or not.</p>
+<p>Each server makes one page at a time and needs three seconds for it: ten pages in 30 seconds. In that time 24 visitors come, whether the servers keep up or not.</p>
 <p>Now web3 is taken out for a repair. The balancer knows this, and sends no more visitors there.</p>
 
 === question
@@ -19,11 +19,11 @@ A page, after a wait that is a little longer than before.
 First longer and longer waits, and then an error for some.
 
 === feedback A
-Two servers cannot make 25 pages in 20 seconds. The wait grew with each visitor, and in the end some got an error.
+Two servers cannot make 24 pages in 30 seconds. The wait grew with each visitor, and in the end some got an error.
 === feedback B
-The wait did not stop growing. In every 20 seconds, two servers made fewer pages than visitors came, so the queue got longer and longer.
+The wait did not stop growing. In every 30 seconds, two servers made fewer pages than visitors came, so the queue got longer and longer.
 === feedback C
-Two servers make about 20 pages in 20 seconds, but 25 visitors come. So the queue got longer and longer, until some visitors were turned away.
+Two servers make about 20 pages in 30 seconds, but 24 visitors come. So the queue got longer and longer, until some visitors were turned away.
 
 === run
 <p>This line asks the balancer that runs to take web3 out. <code>maint</code> is short for maintenance, and <code>socat</code> passes the words on to HAProxy:</p>
@@ -35,24 +35,24 @@ The visitors, as they get their page or an error. The newest is on the right.
 
 === why
 <ol>
-<li><strong>With three servers there was room.</strong> They can make 30 pages in 20 seconds, and 25 visitors come.</li>
-<li><strong>With two there was not.</strong> They make 20 pages, so in every 20 seconds five visitors are left over. They waited in the balancer, and each new visitor waited a little longer.</li>
+<li><strong>With three servers there was room.</strong> They can make 30 pages in 30 seconds, and 24 visitors come.</li>
+<li><strong>With two there was not.</strong> They make 20 pages, so in every 30 seconds four visitors are left over. They waited in the balancer, and each new visitor waited a little longer.</li>
 <li><strong>Then the balancer turned visitors away.</strong> A visitor who has stood in the queue for two seconds gets the error <code>503</code>, which means "Service Unavailable". This line in the file sets that time:</li>
 </ol>
 <pre class="code-block">  timeout queue 2s</pre>
-<p>From then on about one visitor in five got an error, for as long as web3 was out. No check can help here: the two servers worked well, and they were too few.</p>
+<p>From then on about one visitor in six got an error, for as long as web3 was out. No check can help here: the two servers worked well, and they were too few.</p>
 <p class="takeaway"><strong>Remember:</strong> count the servers that you need when the shop is busiest, and have at least one more.</p>
 
 === try
 <p>Bring web3 back with the state <code>ready</code>, and watch the wait become shorter again.</p>
 
 === fix picture
-{"alt": "16 visitors in 20 seconds come to the balancer, lb. web1, web2 and web3 make 10 pages in 20 seconds each.", "caption": "In 20 seconds", "left": [["visitor", "16 come"]], "right": [["web1", "10 pages"], ["web2", "10 pages"], ["web3", "10 pages"]]}
+{"alt": "16 visitors in 30 seconds come to the balancer, lb. web1, web2 and web3 make 10 pages in 30 seconds each.", "caption": "In 30 seconds", "left": [["visitor", "16 come"]], "right": [["web1", "10 pages"], ["web2", "10 pages"], ["web3", "10 pages"]]}
 
 === fix
-<p><strong>This shop has fewer visitors: 16 in 20 seconds.</strong> The balancer's file has only web1 and web2. web3 runs too, at 10.0.2.13, but the balancer does not know it.</p>
+<p><strong>This shop has fewer visitors: 16 in 30 seconds.</strong> The balancer's file has only web1 and web2. web3 runs too, at 10.0.2.13, but the balancer does not know it.</p>
 <p><strong>Should work:</strong> any one of the servers can be taken out, and every visitor still gets a page.</p>
-<p class="step-how">Work out how many servers the shop needs, and correct the file. Every server makes one page at a time. Then choose <strong>Reload</strong> and <strong>Check</strong>. The check takes web1 out for about ten seconds, and brings it back.</p>
+<p class="step-how">Work out how many servers the shop needs, and correct the file. Every server makes one page at a time. Then choose <strong>Reload</strong> and <strong>Check</strong>. The check takes web1 out for about 15 seconds, and brings it back.</p>
 
 === manuals
-[{"tool": "HAProxy: timeout queue", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-timeout%20queue"}, {"tool": "HAProxy: set server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3-set%20server"}]
+[{"tool": "HAProxy: timeout queue", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-timeout%20queue", "page": "haproxy-4.2-timeout", "anchor": "timeout-queue"}, {"tool": "HAProxy: set server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3-set%20server", "page": "haproxy-management-9.3", "anchor": "set-server-9"}]

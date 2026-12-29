@@ -235,10 +235,10 @@
     {
      "folder": "very-large-sites",
      "title": "Very large sites",
-     "summary": "Take the balancer out of the way back, and replace it without cutting connections.",
+     "summary": "Follow the answers, change balancers under open connections, and move visitors to another site.",
      "lessons": [
-      "Answers that skip the balancer",
-      "The same choice on every balancer",
+      "The way back",
+      "Open connections when a balancer fails",
       "Two layers",
       "Two sites"
      ]
