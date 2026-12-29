@@ -118,7 +118,7 @@ const linked = ['web1', 'until redis-cli info replication | grep -q connected_sl
 const promote = to => ['guest', `on ${to} 'redis-cli replicaof no one'; ${WEBS.filter(web => web !== to).map(web => `on ${web} 'redis-cli replicaof ${ADDRESS[to]} 6379'`).join('; ')}`];
 const packers = ['inside', 'for n in 1 2; do setsid /etc/lab/packer $n </dev/null >/dev/null 2>&1 & done'];
 // In a scene built from nothing, the packers come when the balancer uses only the primary, as it has done for a long time on the shop.
-const settledOn = ['lb', 'i=0; until echo "show stat" | socat stdio /run/haproxy.sock | grep -c "^baskets,web[23],DOWN" | grep -q 2; do i=$((i + 1)); [ $i -gt 150 ] && break; sleep 0.2; done'];
+const settledOn = ['lb', 'i=0; until echo "show stat" | socat stdio /run/haproxy.sock | grep "^baskets,web[23]," | grep -c ",DOWN," | grep -q 2; do i=$((i + 1)); [ $i -gt 150 ] && break; sleep 0.2; done'];
 
 // The shop from nothing. file: the balancer's. visiting: look or buy. baskets: files, or Redis through lb.
 function build({file, visiting = 'buy', redis = false, setup = [], after = [], ready}) {
