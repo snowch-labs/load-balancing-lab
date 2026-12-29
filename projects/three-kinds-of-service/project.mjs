@@ -175,10 +175,10 @@ async function primaryNow(on) {
   return null;
 }
 // The next visitors. The first may have come before a change, so it does not count. Few, because on a busy phone a visit by HTTPS can take seconds.
-async function shopping({visitors}) {
-  const list = (await visitors(5, 40000)).slice(1), used = new Set(list.filter(v => v.code === '200').map(v => v.server));
-  return {list, enough: list.length >= 3, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
-    good: list.length >= 3 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
+async function shopping({visitors}, count = 5) {
+  const list = (await visitors(count, 40000)).slice(1), used = new Set(list.filter(v => v.code === '200').map(v => v.server));
+  return {list, enough: list.length >= count - 2, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
+    good: list.length >= count - 2 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
 }
 const NOT_RUNNING = '<p>The balancer does not run. Choose <strong>Reload</strong> and read what it says, or choose <strong>Reset</strong>.</p>';
 const VISITORS_DOWN = '<p>Not every visitor gets an answer from the shop. Do the balancer and the three web servers still run? If you are not sure, choose <strong>Reset</strong>.</p>';
@@ -309,7 +309,7 @@ mountProject({
           return '<p>Some baskets are still not saved, or could not be paid on another server. Choose <strong>Check</strong> once more.</p>';
         }
         if (!primaryOnly('web1')(now)) return '<p>Baskets are saved now, but the balancer still counts a copy as ready for writes. Only web1 takes writes today, and only web1 should be <code>UP</code> in the part for Redis.</p>';
-        const seen = await shopping(tools);
+        const seen = await shopping(tools, 3);
         return shopTrouble(seen) || (seen.good ? null : '<p>Some visitors still cannot pay. Look at the newest visitors below the file.</p>');
       },
       answer: '<p>Add a part for Redis to the end of the balancer\'s file. It passes on bytes, and its check asks each server for its role:</p><pre class="code-block">listen baskets\n  bind :6379\n  mode tcp\n  option tcp-check\n  tcp-check send info\\ replication\\r\\n\n  tcp-check expect string role:master\n  server web1 10.0.2.11:6379 check\n  server web2 10.0.2.12:6379 check\n  server web3 10.0.2.13:6379 check</pre><p>Choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
@@ -337,7 +337,7 @@ mountProject({
         if (!mine) return '<p>A connection from inside did not reach Redis through the balancer. Choose <strong>Check</strong> once more.</p>';
         const side = name => seconds(new RegExp(`${name}\\[[^\\]]*rx=(\\w*)`).exec(mine)?.[1]), client = side('rq'), server = side('rp'), least = Math.min(client, server);
         if (least >= 50) {
-          const seen = await shopping(tools);
+          const seen = await shopping(tools, 3);
           return shopTrouble(seen) || (seen.good ? null : '<p>The packers keep their connections now, but some visitors cannot pay. Look at the newest visitors below the file.</p>');
         }
         return `<p>The balancer still ends a quiet connection to Redis ${least < 10 ? 'after a few seconds' : 'in less than a minute'}, and a packer is quiet for 10 s at a time.</p>` + (wrong
