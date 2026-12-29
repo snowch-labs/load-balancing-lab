@@ -12,7 +12,7 @@ Visitors of the shop. The newest is on the right.
 === step 1
 <p>At noon the sale begins, and many buyers ask for the sale page at the same moment. A server needs about two seconds for this page, and it can make only a few at once. A buyer who comes when it is full gets the error 500. Nobody has measured yet how many each server can make. They are not all the same.</p>
 <p>Prepare the balancer, so that buyers who do not fit wait their turn.</p>
-<p><strong>Done when:</strong> twelve buyers who ask for the sale page at the same moment all get it, and no server answers with an error. The check sends them, and you can send them yourself under <strong>Terminals</strong>.</p>
+<p><strong>Done when:</strong> twelve buyers who ask for the sale page at the same moment all get it, no server answers with an error, and each server takes as many buyers at once as it can serve. The check sends them, and you can send them yourself under <strong>Terminals</strong>.</p>
 
 === hint 1.1
 <p>Two settings work together here: a limit for each server, and the time that a buyer may wait in the balancer. <a href="../../lessons/7-1/">Lesson 7.1</a> shows both.</p>
@@ -76,7 +76,7 @@ Visitors of the home page, and three buyers who load the sale page one after ano
 <p>The stats show how many visitors each server has right now, in the column <code>scur</code>. Wait for 0 before you stop it.</p>
 
 === hint 3.3
-<p>If a visitor lost a page, the check says so until you choose <strong>Reset</strong>. Then begin again.</p>
+<p>If a visitor lost a page, the check says so until you choose <strong>Reset</strong>. Then begin again. A reload forgets a drain: change the file at the end.</p>
 
 === outline 3
 <ol>
@@ -119,7 +119,7 @@ Visitors of the home page, buyers of the sale page, and visitors who open the ca
 === step 5
 <p>lb2 is away for a repair of its own, so lb alone holds the shop's address. Version 2 has a cart, at <code>/cart</code>. For each cart, the web server asks the price service on the host inside. Now the price service has become slow: it needs about four seconds. Many visitors keep asking for the cart.</p>
 <p>The cart may be slow. But look at the visitors of the home page: they wait too, although their page does not need the prices.</p>
-<p><strong>Done when:</strong> while the price service is slow, the home page answers within a second (the check asks ten times, and lets two be slower), and no buyer of the sale page gets an error. When the price service is quick again, the cart works. To see that, the check makes it quick.</p>
+<p><strong>Done when:</strong> while the price service is slow, the home and sale pages have free places on the servers and nobody waits in the queue, the home page answers within a second (the check asks ten times, and lets two be slower), and no buyer of the sale page gets an error. When the price service is quick again, the cart works. To see that, the check makes it quick.</p>
 
 === hint 5.1
 <p>Ask lb for its stats while the home page waits. How many visitors does each server have, and how many may it have?</p>

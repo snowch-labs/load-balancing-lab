@@ -36,12 +36,15 @@ How to read this document: the words of the page are in `project.html`; what eac
 ## Step 1: Ready for the sale
 
 **Check:** all three servers UP; twelve buyers at once; passes when all twelve get the page. It reads `hrsp_5xx` of each server
-before and after, to tell the servers' errors from the balancer's.
+before and after, to tell the servers' errors from the balancer's. When all twelve got the page, each server's `slim` must be
+its measured number (2, 2, 3): lower limits pass twelve buyers, but they leave places empty that step 5 needs (with 1, 1, 1 the
+carts take every place and the home page waits), so the step asks for the measured limits of lesson 10.2.
 
 | Result | Hint |
 |---|---|
 | A server's `hrsp_5xx` grew | N of 12 got the page; SERVERS got more buyers at once than they can serve (then: measure as in 10.2, set as in 7.1) |
 | No server error, and a 503 | No server got too many, but the others waited in the balancer and were sent away with 503. How long may a buyer wait? |
+| All twelve, and a `slim` under the measured number | SERVER can make N, and gets only M; measure as in 10.2 |
 | Anything else | General: Check again, or Reset |
 
 **Measured** (12 buyers at once, home visitors running):
@@ -61,7 +64,7 @@ Measuring while the sale visitors run gives noisy numbers, so steps 1 and 2 have
 
 **Begin:** web3 gets the broken version 2.
 
-**Check:** waits up to 12 s for web3 out and web1, web2 UP; 12 visitors without 500. Then it repairs web3, waits up to 20 s for
+**Check:** waits up to 20 s for web3 out (on a fast computer it took 8 s) and web1, web2 UP; 12 visitors without 500. Then it repairs web3, waits up to 20 s for
 it to be UP, and counts 25 visitors: web3 must get 3 to 7. When the step has not passed after the repair, it breaks web3 again,
 so that the next Check sees the fault too. On a pass web3 stays repaired.
 
@@ -80,8 +83,8 @@ repair it was UP within 6 s.
 **Begin:** version 2 and `/etc/lab/upgrade` on each web server, three sale visitors, and an empty `/tmp/errors.log`.
 
 **Check:** any line in the log fails the step, with what was lost (cut sale pages, errors) and Reset. Then each server must answer
-version 2. Then the check reloads the balancer, waits for all three UP, and counts 30 visitors: each server between a fifth and
-a little under a half.
+version 2. Then the check reloads the balancer, waits for all three UP, and counts 30 visitors: each server between a quarter and
+a little under a half. Keeping `weight 2` gives web3 about 6 of 30, under a quarter.
 
 **Measured:**
 
@@ -101,11 +104,15 @@ sale visitors one comes within a second or two; after a drain none comes, and it
 ## Step 4: A spare balancer
 
 **Begin:** keepalived on both; lb2's HAProxy starts with the old file (no limits), then lb's file is copied over it; a firewall on
-lb2 drops VRRP; the visitors move to 10.0.1.100.
+lb2 drops VRRP (its file starts with `flush ruleset`, as in lesson 9.3, so that loading it again with the rule taken out works); the visitors move to 10.0.1.100.
 
-**Check:** only lb holds the address, unchanged for 8 s (it waits up to 25 s: right after a start, lb2 needs some seconds before
-it takes the address that it does not hear lb hold). Then lb's `eth0` goes down; lb2 must hold it within 20 s; twelve buyers through
-10.0.1.100 must all get the page; `eth0` comes up again in every case (`finally`); lb must hold it alone again, for 4 s, within 30 s.
+**Check:** the holders of the address must stay the same for 6 s, within 20 s, and be lb alone (when nobody or lb2 alone holds it,
+the check wakes keepalived with a HUP and waits 12 s more for 4 s). Then the three sale visitors stop, so that the check's twelve
+buyers meet the same places and queue as in step 1 (with them, 15 buyers on 7 places waited about 4 s, and a `timeout queue 3s`
+that passed step 1 gave 503 here). lb's `eth0` goes down; lb2 must hold it for 2 s within 12 s (else a wake and 8 s more); twelve
+buyers through 10.0.1.100 must all get the page. The hint follows the errors: 500 means the old file on lb2, 503 the queue.
+`eth0` comes up again and the sale visitors start again in every case (`finally`); lb must hold it alone for 3 s within 15 s (else
+a wake and 10 s more).
 The first version looked for three equal answers in a row, and on a busy computer it saw lb alone before lb2 had taken the address.
 
 **Measured:** at the start both held the address. After `nft flush ruleset` on lb2, only lb within 5 s. With lb cut off, lb2 had
@@ -119,7 +126,9 @@ address back within 6 s.
 during the check, and visitors got no answer: lb alone keeps it still.
 
 **Check:** waits until lb holds the address, for the old HAProxy of a reload to end, and four seconds for the carts to fill the
-places. Then up to ten requests for the home page (it stops after three slow ones, so that the check ends within 90 s), all 200 and at most two slower than a second (on a very busy computer, one took 1.2 s with the right file); no sale visitor in the error log meanwhile; then it
+places. Then it reads the backend `servers` four times in two seconds: its queue must be empty and its sessions under the sum of
+the servers' limits. (A global `timeout server 3s` sends each cart away with 504 after 3 s, and at times the home page was quick
+enough without this; the carts still fill every place.) Then up to ten requests for the home page (it stops after three slow ones, so that the check ends within 90 s), all 200 and at most two slower than a second (on a very busy computer, one took 1.2 s with the right file); no sale visitor in the error log meanwhile; then it
 removes the delay, and the cart must answer 200 within five tries. When that fails, the delay comes back.
 
 **Measured** (twelve cart visitors, one home and one sale visitor; six home pages, then twelve buyers):

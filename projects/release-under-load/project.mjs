@@ -117,7 +117,8 @@ while :; do
 done
 `;
 // A rule left over from a test: lb2 does not hear lb.
-const FIREWALL = `table ip filter {
+const FIREWALL = `flush ruleset
+table ip filter {
   chain input {
     type filter hook input priority 0; policy accept;
     ip protocol vrrp drop
@@ -214,7 +215,12 @@ mountProject({
         const before = await stat('servers', {field: 'hrsp_5xx'});
         const said = crowdSaid((await on('visitor', `/etc/lab/crowd ${BUYERS}`)).text);
         if (!said) return '<p>The buyers did not come. Choose <strong>Check</strong> once more.</p>';
-        if (said.pages === BUYERS) return null;
+        if (said.pages === BUYERS) {
+          // Every place counts in the sale, and later in the release: each server takes as many buyers as it can serve.
+          const slim = await stat('servers', {field: 'slim'}), few = WEBS.filter(name => +slim[name] < CAN[name]);
+          if (!few.length) return null;
+          return `<p>All ${BUYERS} buyers got the sale page. But ${few.map(name => `${name} can make ${CAN[name]} sale pages at once, and gets only ${slim[name]}`).join('; ')}. The shop needs every place in the sale. Measure each server from lb, as in lesson 10.2.</p>`;
+        }
         const after = await stat('servers', {field: 'hrsp_5xx'}), full = WEBS.filter(name => +after[name] > +before[name]);
         if (full.length) return `<p>${said.pages} of ${BUYERS} buyers got the sale page. ${names(full)} got more buyers at once than ${full.length > 1 ? 'they' : 'it'} can serve, and answered the others with the error 500.</p>` +
           (wrong ? '<p>How many sale pages can each server make at once? Measure each one from lb, as in lesson 10.2, and tell the balancer the number, as in lesson 7.1.</p>'
@@ -230,7 +236,7 @@ mountProject({
 <pre class="code-block">  server web1 10.0.2.11:80 check maxconn 2
   server web2 10.0.2.12:80 check maxconn 2
   server web3 10.0.2.13:80 check maxconn 3</pre>
-<p>Then choose <strong>Reload</strong>, and <strong>Check</strong>. Lower limits are right too, if the queue is long enough.</p>`,
+<p>Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>`,
       passed: 'All twelve buyers got the sale page. Those who did not fit waited in the balancer, and no server got more than it can make.',
     },
     // 2. web3 has the new version, which fails. The check needs a page (6.2), and the share is a weight (8.2). The check repairs web3 to
@@ -245,7 +251,7 @@ mountProject({
         if (!await allThere(stat)) return notThere;
         const tools = {stat, pause};
         // The new version fails: web3 must be out, and web1 and web2 in.
-        const broken = await settle(tools, now => now.web3 !== 'UP' && now.web1 === 'UP' && now.web2 === 'UP', 12);
+        const broken = await settle(tools, now => now.web3 !== 'UP' && now.web1 === 'UP' && now.web2 === 'UP', 20);
         const seen = (await visitors(14, 30000)).slice(2);
         if (seen.some(v => v.code === '500') || broken.now.web3 === 'UP') return wrong ? '<p>The balancer still sends visitors to web3, and they get the error 500. A check that only connects sees nothing wrong: nginx is there. What should the check ask for? Lesson 6.2 shows it.</p>'
           : '<p>Some visitors still get the error 500 from web3. The balancer does not notice that the new version fails.</p>';
@@ -297,7 +303,7 @@ mountProject({
         await pause(1000);
         const list = await visitors(30, 40000), counts = WEBS.map(name => list.filter(v => v.server === name).length);
         if (list.length < 24) return '<p>Too few visitors came while the check counted. Choose <strong>Check</strong> once more.</p>';
-        if (counts.every(n => n >= list.length / 5 && n <= list.length / 2.2)) return null;
+        if (counts.every(n => n >= list.length / 4 && n <= list.length / 2.2)) return null;
         return `<p>Every server runs version 2, and nobody lost anything. But after a reload, web1, web2 and web3 got ${counts.join(', ')} of ${list.length} visitors. Now that all three run the same version, each should get a third. What is in the file stays after a reload, and a command does not.</p>`;
       },
       answer: `<p>Do it for web1, and then for web2. First, on lb, stop new visitors for the server:</p>
@@ -331,17 +337,25 @@ mountProject({
         if (now !== 'lb') return `<p>${now ? 'Only lb2 holds' : 'Nobody holds'} the shop's address now. While lb works, lb should have it. Choose <strong>Reset</strong> if a program on lb was stopped.</p>`;
         let hint = null;
         try {
+          // The sale buyers stop while the check's twelve come, so that these meet the same places and queue as in step 1.
+          await on('visitor', 'pkill -f "/etc/lab/visits /sale"');
           await on('lb', 'ip link set eth0 down');
           if (await held(tools, 'lb2', 12) !== 'lb2' && (await wake(on), await held(tools, 'lb2', 8)) !== 'lb2') hint = '<p>Only lb holds the address, and that is right. But when the check cut lb off, lb2 did not take the address over. Is keepalived running on lb2?</p>';
           else {
             const said = crowdSaid((await on('visitor', `/etc/lab/crowd ${BUYERS} ${ADDRESS}`)).text);
             if (!said) hint = '<p>The buyers did not come. Choose <strong>Check</strong> once more.</p>';
-            else if (said.pages < BUYERS) hint = `<p>When the check cut lb off, lb2 took over. But only ${said.pages} of ${BUYERS} buyers got the sale page from lb2.</p>` + (wrong
-              ? '<p>The file on lb2 is the same as on lb. Which settings does HAProxy on lb2 really use? The stats show its limits. Lesson 8.3 shows how a balancer reads its file again without a break.</p>'
-              : '<p>Your file was copied to lb2 this morning. HAProxy on lb2 has run since last week.</p>');
+            else if (said.pages < BUYERS) {
+              const codes = [...new Set(said.errors)];
+              hint = `<p>When the check cut lb off, lb2 took over. But only ${said.pages} of ${BUYERS} buyers got the sale page from lb2${codes.length ? ` (the others got ${codes.map(code => code === '000' ? 'no answer' : 'the error ' + code).join(', ')})` : ''}.</p>`;
+              if (codes.includes('500')) hint += wrong
+                ? '<p>The error 500 comes from a server that got more buyers than it can serve. The file on lb2 is the same as on lb. Which settings does HAProxy on lb2 really use? The stats show its limits. Lesson 8.3 shows how a balancer reads its file again without a break.</p>'
+                : '<p>Your file was copied to lb2 this morning. HAProxy on lb2 has run since last week.</p>';
+              else if (codes.includes('503')) hint += '<p>The error 503 means that buyers waited in the queue of lb2 until their time there was up. How long may a buyer wait?</p>';
+            }
           }
         } finally {
           await on('lb', 'ip link set eth0 up');
+          for (const [host, command] of sales(ADDRESS)) await on(host, command);
         }
         if (hint) return hint;
         let last = await held(tools, 'lb', 15, 3);
@@ -367,7 +381,7 @@ mountProject({
       begin: {files: {'inside:/etc/nginx/nginx.conf': PRICES}, setup: [['lb2', 'pkill keepalived; sleep 1; pkill haproxy'], ...priceService], after: carts, ready: atAddress},
       hosts: ['lb', 'inside', 'visitor'],
       chips: [STAT, `curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' http://${ADDRESS}/`, `curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' http://${ADDRESS}/cart`],
-      async check({on, pause, wrong}) {
+      async check({on, stat, pause, wrong}) {
         if (await held({on, pause}, 'lb', 20, 3) !== 'lb') return '<p>lb does not hold the shop\'s address now. Choose <strong>Reset</strong>.</p>';
         // Visitors who still wait in the old HAProxy, from before the last reload, wait behind the carts there: let them finish first.
         // Each command here is one loop in the guest: on a busy computer every command takes a while, and the check has to end
@@ -376,6 +390,14 @@ mountProject({
         // The carts take some seconds to fill the places, after a start or a reload.
         await pause(4000);
         await on('visitor', ': > /tmp/errors.log');
+        // While the prices are slow, the backend of the home page and the sale must have free places, and nobody in its queue.
+        const slim = await stat('servers', {field: 'slim'}), places = WEBS.reduce((sum, name) => sum + (+slim[name] || 0), 0);
+        const samples = (await on('lb', `for i in 1 2 3 4; do echo "show stat" | socat -t 10 stdio /run/haproxy.sock | awk -F, '$1 == "servers" && $2 == "BACKEND" {print $3, $5}'; sleep 0.5; done`))
+          .text.trim().split('\n').map(line => line.trim().split(' ').map(Number)).filter(([qcur, scur]) => !isNaN(qcur) && !isNaN(scur));
+        const full = samples.find(([qcur, scur]) => qcur > 0 || (places && scur >= places));
+        if (full) return `<p>While the price service is slow, the servers of the home page and the sale have ${full[1]} visitors on ${places} places, and ${full[0]} wait in the queue. The home page and the sale need free places.</p>` + (wrong
+          ? '<p>Who takes the places? The carts wait for the prices. The cart could have places of its own, in a backend of its own. Lesson 4.3 sends a path to its own backend.</p>'
+          : '<p>Who takes those places, and for how long?</p>');
         // The home page, up to ten times, while the price service is slow. It stops when three were slow.
         const times = (await on('visitor', `n=0; for i in 1 2 3 4 5 6 7 8 9 10; do r=$(curl -s -o /dev/null -m 8 -w '%{http_code} %{time_total}' http://${ADDRESS}/); echo "$r"; case "\${r#* }" in 0.*) ;; *) n=$((n + 1));; esac; [ $n -ge 3 ] && break; sleep 0.4; done`))
           .text.trim().split('\n').map(line => line.trim().split(' ')).filter(([code]) => /^\d+$/.test(code)).map(([code, time]) => ({code, time: +time}));
