@@ -111,10 +111,9 @@ until that program no longer gets READONLY. Then it puts an order of its own at 
 
 ## Test runs
 
-With the final code, on a machine shared with other agents (load average 13 to 23 on 4 cores): `node tests/lesson.mjs p3 phone` passed in
-full twice, and `node tests/lesson.mjs p3 phone slow` passed once. In `node tests/lesson.mjs p3` the wide run failed once in step 3, where
-the test waited more than 90 s for HAProxy's reload while visits took 17 to 39 s. Earlier runs on the same machine taught the checks to wait
-for the new balancer's health checks, and to watch only a few visitors.
+With the final code (after the review): `node tests/lesson.mjs p3` passed at both sizes (76 ok), and `node tests/lesson.mjs p3 phone slow`
+passed (38 ok). The machine was shared with other agents (load average 8 to 24 on 4 cores). Earlier runs on it taught the checks to wait for the
+new balancer's health checks, to watch only a few visitors, and not to wait inside step 5's loop.
 
 ## After the review
 
