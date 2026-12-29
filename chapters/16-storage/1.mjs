@@ -6,6 +6,8 @@ import { store, curl, nginx } from './shared.mjs';
 
 const s3 = store('web1', {'/pictures/cup.txt': 'a blue cup\n'}), ask = `${curl} http://shop.example/pictures/cup.txt`;
 const balancer = shop({}, {frontend: ['http-request set-header Host files.inside']})
+  // The small store needs some seconds on a slow phone.
+  .replace('timeout client 10s', 'timeout client 40s').replace('timeout server 5s', 'timeout server 40s')
   .replace(/\nbackend servers[^]*$/, '\nbackend servers\n  server web1 10.0.2.11:9000 check\n');
 
 mountLesson({
@@ -28,9 +30,9 @@ mountLesson({
     chips: [ask, 'cat /etc/lab/s3'],
     file: {},
     async check({on, wrong}) {
-      const {text} = await on('visitor', `${ask} -m 20`);
+      const {text} = await on('visitor', `${ask} -m 40`);
       if (/a blue cup/.test(text)) {
-        const bad = (await on('visitor', `${ask.replace(/--user \S+/, '--user shop:wrong')} -m 20`)).text;
+        const bad = (await on('visitor', `${ask.replace(/--user \S+/, '--user shop:wrong')} -m 40`)).text;
         return /SignatureDoesNotMatch/.test(bad) ? null : '<p>The visitor gets the file, but now the store takes a wrong key too. Choose <strong>Reset</strong>, and change only the balancer\'s file.</p>';
       }
       if (/SignatureDoesNotMatch/.test(text)) return wrong ? '<p>Which line of the balancer\'s file works on the header <code>Host</code>? Think of what the visitor signed.</p>'

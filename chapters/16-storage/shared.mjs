@@ -10,7 +10,8 @@ files=\${FILES:-/srv/store} host='' body='' LC_ALL=C
 declare -A head
 
 answer() {  # answer STATUS CODE MESSAGE [REQUEST]: an error, in S3's form. REQUEST: what the store used for the signature
-  local text="<Error>"$'\\n'"<Code>$2</Code>"$'\\n'"<Message>$3</Message>"$'\\n'"\${4:+<CanonicalRequest>$4</CanonicalRequest>"$'\\n'"}</Error>"
+  local n=$'\\n' more=''; [ "$4" ] && more="<CanonicalRequest>$4</CanonicalRequest>$n"
+  local text="<Error>$n<Code>$2</Code>$n<Message>$3</Message>$n$more</Error>"
   printf 'HTTP/1.1 %s\\r\\nContent-Type: application/xml\\r\\nContent-Length: %d\\r\\nConnection: close\\r\\n\\r\\n' "$1" $((\${#text} + 1))
   [ "$method" = HEAD ] || echo "$text"
   rm -f "$body"
