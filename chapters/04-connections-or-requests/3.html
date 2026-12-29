@@ -1,0 +1,62 @@
+=== intro
+<p>A shop keeps its photos on a server of their own, web3. All other pages are on web1 and web2. In front stands the <strong>load balancer</strong> HAProxy, on the host lb. It reads the <strong>path</strong> of each request, the part of the address after the name of the shop.</p>
+
+=== picture
+{"alt": "A visitor connects to the balancer, lb. Behind it, web1 and web2 have the pages, and web3 has the photos.", "right": [["web1", "pages"], ["web2", "pages"], ["web3", "photos"]]}
+
+=== read
+<p>These lines tell the balancer which requests go to web3, the only server in the backend <code>pictures</code>. A backend is a group of servers.</p>
+<pre class="code-block">acl photos path_beg /photos
+use_backend pictures if photos
+default_backend servers</pre>
+<p>A visitor asks for three things, on one connection:</p>
+<pre class="code-block">/photos/red.jpg
+/shoes
+/shoes/photos/red.jpg</pre>
+
+=== question
+Which of them go to web3?
+
+=== choice A
+Only the first.
+=== choice B
+The first and the last.
+=== choice C
+All three.
+
+=== feedback A
+The test asks whether the path begins with /photos. Only the first one does.
+=== feedback B
+The last one has /photos in the middle of its path. The test looks only at the beginning: <code>beg</code> is short for "begin".
+=== feedback C
+The balancer reads each request, and chooses again for each, also when they come on one connection.
+
+=== run
+<p>The visitor asks for all three. Each server answers with the path and its own name.</p>
+=== command
+visitor: curl -s shop.example/photos/red.jpg shop.example/shoes shop.example/shoes/photos/red.jpg
+
+=== why
+<ul>
+<li><strong>The first line gives a name to a test.</strong> The word <code>acl</code> stands for "access control list", but here it only describes a request. This test is called photos, and is true when the path begins with /photos.</li>
+<li><strong>The second line is the rule.</strong> When the test is true, <code>use_backend</code> sends the request to the backend with that name.</li>
+<li><strong>The last line is for all other requests.</strong> They go to the backend <code>servers</code>, with web1 and web2.</li>
+</ul>
+<p>There can be several rules, and one request can pass the tests of two of them. The balancer goes through the <code>use_backend</code> lines from top to bottom, and takes the first one that is true. It does not look for the one that fits best.</p>
+<p>Such rules need HTTP mode. In TCP mode the balancer does not read the path.</p>
+<p class="takeaway"><strong>Remember:</strong> a rule sends a request to servers of its own, and the first rule that is true decides.</p>
+
+=== try
+<p>Guess first, and then ask for these: /photos, /photoshop, and /Photos with a capital letter. Ask each more than once, because web1 and web2 take turns.</p>
+
+=== fix picture
+{"alt": "The same network. web1 has the pages, web2 has the shoes, and web3 has the photos of shoes.", "caption": "Another shop: a server for each kind of page", "right": [["web1", "pages"], ["web2", "shoes"], ["web3", "shoe photos"]]}
+
+=== fix
+<p><strong>In this shop, web3 should have all photos of shoes, but it gets no visitors.</strong> The visitors below the file all ask for one photo, and all of them come to web2:</p>
+<pre class="code-block">/shoes/photos/red.jpg</pre>
+<p><strong>Should work:</strong> paths that begin with /shoes/photos go to web3, other paths that begin with /shoes go to web2, and all else goes to web1.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: use_backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-use_backend"}, {"tool": "HAProxy: acl", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#7.1"}]
