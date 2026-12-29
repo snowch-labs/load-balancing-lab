@@ -1,0 +1,61 @@
+=== intro
+<p>Some visitors wait longer for a page than others. One number is often used for all of them: the average.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3. web3 is slow.", "right": ["web1", "web2", ["web3", "slow"]]}
+
+=== read
+<p>Here web1 and web2 answer almost at once, but web3 needs a whole second for each page. The balancer sends visitors to the three servers in turn.</p>
+<p>The program <code>ab</code> (ApacheBench) plays 60 visitors, measures how long each one waits, and works out the average.</p>
+
+=== question
+How many of the 60 visitors wait about as long as the average?
+
+=== choice A
+Most of them.
+=== choice B
+About half of them.
+=== choice C
+Almost none of them.
+
+=== feedback A
+Most visitors were served much faster than the average. The others waited about a second, which is much longer.
+=== feedback B
+Two thirds of the visitors were served much faster than the average, and one third waited about a second. Hardly anyone was in between.
+=== feedback C
+Two thirds were served much faster, and one third waited about a second. The average is a time in between, which hardly anyone had.
+
+=== run
+<p>This command asks for 60 pages (<code>-n</code>), three at a time (<code>-c</code>). To keep the output short, <code>-S</code> leaves out some statistics, and <code>grep</code> keeps the lines that matter here.</p>
+=== command
+visitor: ab -S -n 60 -c 3 http://shop.example/ | grep -E 'min|Total:|%'
+
+=== why
+<p>All times are in milliseconds: 1000 is one second. These are four lines of one run:</p>
+<pre class="code-block">              min   avg   max
+Total:         14   365  1075
+  50%     32
+  95%   1047</pre>
+<ul>
+<li><strong>Total, avg:</strong> the average wait. Two fast servers and a slow one give a number in between.</li>
+<li><strong>50%:</strong> half of the visitors had their page within this time.</li>
+<li><strong>95%:</strong> 95 of 100 visitors had their page within this time. The other five waited at least as long. People also call it the 95th percentile, or p95.</li>
+</ul>
+<p>The average does not show that anybody waited for a second. The 95% line does.</p>
+<p class="takeaway"><strong>Remember:</strong> do not stop at the average. Look at how long the slowest visitors wait.</p>
+
+=== try
+<p>To see which server a visitor gets, run <code>curl</code> a few times. Every third page comes from web3, after a second.</p>
+
+=== fix picture
+{"alt": "The balancer lb sends visitors to web1 at 10.0.2.11, web2 at 10.0.2.12 and web3 at 10.0.2.13.", "caption": "One of these servers is at fault"}
+
+=== fix
+<p><strong>Now another server is at fault.</strong> It answers most visitors at once, but makes one in five wait for a whole second.</p>
+<p><strong>Should work:</strong> no visitor waits that long. Until the bad server is repaired, the balancer uses only the two good ones.</p>
+<p class="step-how">Open <strong>Terminals</strong>. On lb you can measure one server by itself. This is web1:</p>
+<pre class="code-block">ab -S -n 40 -c 2 http://10.0.2.11/ | grep -E 'min|Total:|%'</pre>
+<p>Measure all three. Then delete the line of the bad server from the file, choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "ab", "version": "2.3 (Apache 2.4)", "command": "ab -h", "docs": "https://httpd.apache.org/docs/2.4/programs/ab.html"}]

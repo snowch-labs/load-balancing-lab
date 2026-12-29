@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know how a balancer shares visitors between servers, and how to change its file and reload it.",
+ "lessons": [
+  {"title": "The average hides the slow ones", "objective": "Read how long the slowest visitors wait, and find the server that makes them wait."},
+  {"title": "How much can it take?", "objective": "Find the point where more visitors bring no more pages, only longer waits."},
+  {"title": "How many spare servers?", "objective": "Work out whether the servers that are left can carry all the work."}
+ ],
+ "task": {"title": "Three good servers", "objective": "Measure the servers of a shop, replace the bad one, and set its limit."}
+}
