@@ -23,8 +23,8 @@ mountLesson({
       after({list}) {
         const at = list.findIndex(large), others = list.filter(v => !large(v));
         if (at < 0 || cutOff(list[at]) || list[at].server !== 'web2') return {odd: 'This run was unusual: nobody was loading the large file from web2. Choose Run to see it again.'};
-        // A visitor who was on the way when the command ran may still come from web2.
-        const late = others.slice(2).filter(v => v.server === 'web2').length;
+        // While the command runs, up to a second or two, web2 may still get a visitor or two.
+        const late = others.slice(8).filter(v => v.server === 'web2').length;
         return {text: `In your run, the visitor stayed on web2 for ${Math.round(took)} more seconds and got the whole file. Meanwhile web1 and web3 answered ${list.slice(0, at).filter(v => v.server !== 'web2').length} others.`,
           odd: late ? 'This run was unusual: web2 got new visitors. Choose Run to see it again.' : ''};
       },
