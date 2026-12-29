@@ -98,3 +98,13 @@ until that program no longer gets READONLY. Then it puts an order of its own in 
 
 - Step 5 asks the learner to notice that a reload leaves the stuck connections with the old HAProxy. The third hint and the answer say it.
 - Step 4 does not check that the shop's own limits stay short; the answer and the passed text say why they should.
+
+## Right ways that the test tries
+
+| Step | Ways |
+|---|---|
+| 1 | `set-header`; `del-header` and then `add-header` |
+| 2 | `cookie SRV insert` with values `w1` to `w3`; another cookie name, other values and `balance leastconn` |
+| 3 | one `listen` part; a `frontend` on 10.0.2.1:6379 with a `backend` and `default-server check` |
+| 4 | limits in the part for Redis; limits of an hour in `defaults` (it passes, and the passed text says why the part of its own is better) |
+| 5 | `default-server on-marked-down shutdown-sessions` and `pkill redis-cli` on inside; the setting on each server line, and `kill` of the old HAProxy |

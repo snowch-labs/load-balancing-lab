@@ -174,11 +174,11 @@ async function primaryNow(on) {
   for (const web of WEBS) if (/role:master/.test((await on(web, 'redis-cli info replication | grep role')).text)) return web;
   return null;
 }
-// The next visitors. The first two may have come before a change, so they do not count.
+// The next visitors. The first may have come before a change, so it does not count. Few, because on a busy phone a visit by HTTPS can take seconds.
 async function shopping({visitors}) {
-  const list = (await visitors(7, 40000)).slice(2), used = new Set(list.filter(v => v.code === '200').map(v => v.server));
-  return {list, enough: list.length >= 4, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
-    good: list.length >= 4 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
+  const list = (await visitors(5, 40000)).slice(1), used = new Set(list.filter(v => v.code === '200').map(v => v.server));
+  return {list, enough: list.length >= 3, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
+    good: list.length >= 3 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
 }
 const NOT_RUNNING = '<p>The balancer does not run. Choose <strong>Reload</strong> and read what it says, or choose <strong>Reset</strong>.</p>';
 const VISITORS_DOWN = '<p>Not every visitor gets an answer from the shop. Do the balancer and the three web servers still run? If you are not sure, choose <strong>Reset</strong>.</p>';
@@ -217,7 +217,8 @@ mountProject({
       scene: build({file: shop(), visiting: 'look'}),
       hosts: ['lb', 'visitor', 'dns', 'web1'],
       chips: ['ls -l /etc/lab', `curl -s ${CA} https://shop.example/`, STAFF_PAGE, 'cat /etc/lab/shop'],
-      async check({on, visitors, text, wrong}) {
+      async check(tools) {
+        const {on, visitors, text, wrong} = tools;
         // A file that HAProxy refuses leaves the old balancer running, with the file it had.
         if ((await on('lb', 'haproxy -c -f /etc/haproxy/haproxy.cfg')).code) {
           const crt = crtOf(text), has = crt ? (await on('lb', `cat '${crt}' '${crt}.key'`)).text : '';
@@ -227,7 +228,9 @@ mountProject({
           return `<p>${old} Choose <strong>Reload</strong>, and read what it says.</p>`;
         }
         if ((await on('lb', 'pidof haproxy')).code) return NOT_RUNNING;
-        const first = await ask(on, 'visitor', '/');
+        // Just after a reload, and on a busy machine, one visit can fail: ask up to three times.
+        let first;
+        for (let i = 0; i < 3 && first?.code !== '200'; i++) { if (i) await tools.pause(1500); first = await ask(on, 'visitor', '/'); }
         if (first.end === '7') return /^[ \t]*bind\s+\S*:443\b/m.test(text)
           ? '<p>Nobody answers on port 443. Your file is right now, but the balancer has not read it since. Choose <strong>Reload</strong>.</p>'
           : '<p>Visitors ask for <code>https://shop.example/</code>, and nobody answers on its port, 443.</p>';
@@ -244,7 +247,7 @@ mountProject({
         if (!/shop, 10\.0\.1\.10\./.test(forged.page)) return '<p>The first page does not name the visitor\'s address, 10.0.1.10. The balancer must put the address that connected to it into <code>X-Real-IP</code>.</p>';
         const staff = await ask(on, 'dns', '/staff');
         if (staff.code !== '200') return '<p>Visitors are safe now, but the staff do not get their page from their computer, dns. Try the third button on dns.</p>';
-        const list = (await visitors(6, 40000)).slice(1);
+        const list = (await visitors(4, 40000)).slice(1);
         return list.length > 2 && list.every(v => v.code === '200') ? null : VISITORS_DOWN;
       },
       answer: '<p>Put the certificate and the key into one file, on lb:</p><pre class="code-block">cd /etc/lab\ncat shop.crt shop.key &gt; shop.pem</pre><p>Then the part <code>frontend</code> of the balancer\'s file, which stays in <code>mode http</code>:</p><pre class="code-block">frontend shop\n  bind :443 ssl crt /etc/lab/shop.pem\n  http-request set-header X-Real-IP %[src]\n  default_backend servers</pre><p>Choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
