@@ -25,7 +25,9 @@ is not in the guest; the project builds the idea with the course's own tools. Ev
 - Web servers: nginx with `/alive` (always 200) and every other page 503 until `/srv/ready` exists. web2 listens at 8080 in every step.
 - Visitors: `/etc/lab/visit` on visitor, a bash loop that picks a person of `/etc/lab/people` at random and visits with
   `curl --interface ADDRESS` and a cookie jar per person. `/etc/lab/ask` lets each person visit once and prints name, address, status and server;
-  the checks of steps 3 and 4 use it rather than the row of visitors, so that they know who got which server.
+  the checks of steps 3 and 4 use it rather than the row of visitors, so that they know who got which server. It keeps its own cookie
+  jars: when it shared them with the visitors, a jar read while the visitors wrote it lost its cookie, and in one run of step 4 a person
+  moved to another server under HAProxy.
 - `tcp_syn_retries=1` on visitor, as in chapter 19: a lost answer fails after 3 s.
 
 ## Step 1: One address for the shop

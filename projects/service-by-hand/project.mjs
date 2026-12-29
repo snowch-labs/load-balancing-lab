@@ -114,12 +114,13 @@ while :; do
   sleep 0.4
 done 2>/dev/null
 `;
-// For the checks and the learner: each person visits once, and the line says who, from where, the status and the server.
+// For the checks and the learner: each person visits once, and the line says who, from where, the status and the server. Its cookie
+// jars are its own: the visitors write theirs at the same time, and a jar read while it is written loses its cookie (measured: a person moved).
 const ASK = 'sh /etc/lab/ask';
 const ask = `# Each person visits the shop once: name, address, status, server.
 while read -r name from; do
   rm -f /tmp/answer
-  code=$(curl -s -m 10 --interface $from -b /tmp/jar-$name -c /tmp/jar-$name -o /tmp/answer -w '%{http_code}' http://10.0.9.1/)
+  code=$(curl -s -m 10 --interface $from -b /tmp/ask-$name -c /tmp/ask-$name -o /tmp/answer -w '%{http_code}' http://10.0.9.1/)
   line=-; [ "$code" = 200 ] && read -r line < /tmp/answer
   echo "$name $from $code \${line##* }"
 done < /etc/lab/people
