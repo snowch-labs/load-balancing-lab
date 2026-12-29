@@ -25,6 +25,8 @@ ${check.map(line => `    ${line}\n`).join('')}  }
 export const KEEPALIVED = {host: 'lb', path: '/etc/keepalived/keepalived.conf', name: 'balancer',
   test: 'keepalived -t -f /etc/keepalived/keepalived.conf', reload: 'kill -HUP $(cat /run/keepalived.pid)'};
 export const KEEPALIVED_START = 'keepalived -C -p /run/keepalived.pid';
+// The scene is ready when IPVS has the last server, and two seconds later: a reload that comes while keepalived still starts is lost.
+export const keepalivedRuns = last => ['lb', `ipvsadm -Ln | grep -q ${SERVERS[last]} && sleep 2`];
 
 // One visitor after another asks lb for the address of a name. For who.example each server gives its own
 // address, so the row web1 stands for the answer 10.0.2.11. With OLD and NEW, the rows are old and new.

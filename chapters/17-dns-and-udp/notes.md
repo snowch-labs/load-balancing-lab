@@ -17,6 +17,7 @@ Tried in the guest on 2026-12-28 and 29: IPVS and HAProxy 2.6.12 on lb, dnsmasq 
 | keepalived, `UDP_CHECK` with `require_reply` | All three servers go: dnsmasq does not reply to a packet that is not a question |
 | keepalived, `TCP_CHECK` | A hanging server stays in the list, because the kernel still accepts connections |
 | `DNS_CHECK` for a name that the servers do not know, or without `type A` (it then asks for SOA) | All servers go |
+| keepalived, a reload (`HUP`) at once after its start | One in seven was lost, and the old checks went on. A second reload worked. After a wait of 0.5 s or 2 s none of 14 was lost, so the scenes wait 2 s |
 
 ## Choices
 
