@@ -1,0 +1,55 @@
+=== intro
+<p>Two balancers, lb and lb2, share the shop's address, 10.0.1.100. The one that has it says so once a second, in a message of the protocol <strong>VRRP</strong>. lb has the higher priority, so it has the address, and lb2 waits.</p>
+
+=== picture
+{"alt": "Visitors reach the shop at 10.0.1.100, which is on lb. The second balancer, lb2, waits.", "caption": "The shop's address is on lb now", "middle": [["lb", "10.0.1.100"], ["lb2", "waits"]]}
+
+=== read
+<p>Now somebody changes the <strong>firewall</strong> on lb2, the rules for what the machine lets in. It throws away the messages from lb. Both balancers still work, and lb still hears lb2.</p>
+
+=== question
+Which balancer has the address after ten seconds?
+
+=== choice A
+Only lb. It works, and it has the higher priority.
+=== choice B
+Only lb2. It takes the address, so lb no longer has it.
+=== choice C
+Both have it.
+
+=== feedback A
+lb did keep the address. But lb2 no longer heard lb, and to lb2 that looks the same as a balancer that is gone. So it took the address too.
+=== feedback B
+lb2 did take the address. But nothing takes it away from lb: lb gives it up only for a balancer with a higher priority.
+=== feedback C
+lb2 no longer heard lb, and to lb2 that looks the same as a balancer that is gone. lb had no reason to stop.
+
+=== run
+<p>This command adds a rule to the firewall on lb2. The program for that is <code>nft</code>. For what comes in, the rule says: when the protocol is VRRP, drop it.</p>
+<p>Nine seconds later, the page asks both balancers for the addresses of <code>eth0</code>, their network card on the visitors' side.</p>
+=== command
+lb2: nft add rule ip filter input ip protocol vrrp drop
+
+=== why
+<ol>
+<li><strong>lb2 heard nothing, and took the address.</strong> It cannot tell a balancer that is gone from one that it cannot hear.</li>
+<li><strong>lb heard lb2, and did not give way.</strong> The priority of lb2 is lower, so lb kept the address.</li>
+<li><strong>Both told the network that the address was theirs.</strong> Visitors go to the one that was heard last. When that changes in the middle of a request, the visitor's connection is cut.</li>
+</ol>
+<p>This is called <strong>split brain</strong>. The row of visitors can look almost normal, so look at the addresses of both balancers, as in step 2: there 10.0.1.100 stands in both answers.</p>
+<p>Then find out why they do not hear each other. The pair may have two different numbers for <code>virtual_router_id</code>, or a firewall may be in the way. In a rule, <code>drop</code> throws a message away and <code>accept</code> lets it in.</p>
+<p class="takeaway"><strong>Remember:</strong> a balancer that hears nothing takes the address, so the two must be able to hear each other.</p>
+
+=== try
+<p>Run the first command on lb and on lb2. The fourth shows the messages that reach a balancer for five seconds. The third empties the firewall on lb2.</p>
+
+=== fix picture
+{"alt": "Both balancers, lb and lb2, have the address 10.0.1.100.", "caption": "Both have the address", "middle": [["lb", "10.0.1.100"], ["lb2", "10.0.1.100"]]}
+
+=== fix
+<p><strong>lb2 has a new, strict firewall, and now both balancers have the address.</strong> In its file, <code>policy</code> says what happens to everything that no line below it accepts.</p>
+<p><strong>Should work:</strong> only lb has the address, and lb2 waits. The firewall still drops what nobody needs.</p>
+<p class="step-how">Correct the firewall's file on lb2 and choose <strong>Reload</strong>. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nft: rules of the firewall", "version": "1.0.6", "docs": "https://manpages.debian.org/bookworm/nftables/nft.8.en.html"}, {"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}]
