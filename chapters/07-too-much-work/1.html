@@ -1,0 +1,63 @@
+=== intro
+<p>A shop has a sale. A server needs about two seconds to make the sale page, and it can make only one at a time. If a second visitor comes meanwhile, the server answers with an error.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes them on to web1, web2 and web3."}
+
+=== read
+<p>So the balancer sends each server one visitor at a time. Visitors for whom no server is free wait in the balancer. This is called a <strong>queue</strong>. The balancer lets a visitor wait there for at most three seconds.</p>
+<p>Now 12 visitors ask for the sale page at the same moment.</p>
+
+=== question
+What do the 12 visitors get?
+
+=== choice A
+Three get a page. The other nine get an error at once, because every server is busy.
+=== choice B
+All 12 get a page. The last ones wait longest.
+=== choice C
+Six get a page. The other six wait three seconds and get an error.
+
+=== feedback A
+That is what happens without a queue. Here nine visitors waited in the balancer, and three of them got a server when the first pages were ready.
+=== feedback B
+All 12 would need four rounds of about two seconds. The visitors who had waited three seconds were turned away before their round came.
+=== feedback C
+The first three got a server at once, and three more after about two seconds. The next servers were free only after more than four seconds. That is longer than a visitor may wait here.
+
+=== run
+<p>This command sends 12 visitors to the sale page at the same moment. It is a small script of this lesson:</p>
+=== command
+visitor: /etc/lab/crowd 12
+
+=== visitors
+One mark for each visitor, in the order of the answers. The newest is on the right.
+
+=== why
+<ol>
+<li><strong>Three visitors got a server at once,</strong> one at each server. The other nine waited in the queue.</li>
+<li><strong>After a little more than two seconds</strong> the three pages were ready. The three visitors at the front of the queue went to the servers.</li>
+<li><strong>After three seconds</strong> the balancer turned the last six away with the error <code>503</code>, which means "Service Unavailable".</li>
+</ol>
+<p>These lines in the balancer's file do it:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  timeout queue 3s
+  server web1 10.0.2.11:80 check maxconn 1</pre>
+<ul>
+<li><code>maxconn</code> at the end of a server's line is the most connections that the balancer makes to this server at once. web2 and web3 have the same limit.</li>
+<li><em>timeout queue</em> is the longest time that a visitor waits for a server.</li>
+</ul>
+<p>A long queue does not make the servers faster. It only suits a rush that ends soon.</p>
+<p class="takeaway"><strong>Remember:</strong> when every server is full, visitors wait in the balancer, and after a set time they get an error.</p>
+
+=== try
+<p>Send other numbers of visitors, and see how many get a page.</p>
+
+=== fix
+<p><strong>Now nine visitors come at once, again and again.</strong> Three get a page. The other six get an error, although the servers could make their pages in a few seconds.</p>
+<p><strong>Should work:</strong> all nine visitors get a page. A server still makes only one page at a time.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the next nine visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: timeout queue", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20queue"}, {"tool": "HAProxy: maxconn of a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn"}]
