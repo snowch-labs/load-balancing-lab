@@ -40,7 +40,7 @@ export default {steps: [
     also: [{commands: [['lb2', 'nft flush ruleset'], ['lb2', 'kill $(cat /run/haproxy.pid); sleep 1; haproxy -D -f /etc/haproxy/haproxy.cfg -p /run/haproxy.pid']]}],
     solve: {commands: [['lb2', 'nft flush ruleset'], ['lb2', RELOAD]]}},
   {first: /home page took/,
-    wrong: [{file: text => text.replace('timeout server 5s', 'timeout server 3s'), hint: /home page took/}],
+    wrong: [{file: text => text.replace('  default_backend servers', '  http-request deny if { path_beg /cart }\n  default_backend servers'), hint: /cart still got/}],
     also: [{file: cart(false)}],
     solve: {file: cart(true)}},
 ]};

@@ -114,10 +114,10 @@ Visitors of the home page, and three buyers who load the sale page one after ano
 Visitors of the home page, buyers of the sale page, and visitors who open the cart. The newest is on the right.
 
 === picture 5
-{"alt": "Visitors come to 10.0.1.100 on lb, which passes them to web1, web2 and web3. lb2 waits. For a cart, each web server asks the host inside for the prices, and inside is slow.", "caption": "For a cart, each web server asks the host inside, which is slow now", "middle": [["lb", "10.0.1.100"], ["lb2", "spare"]], "right": [["web1", "asks inside"], ["web2", "asks inside"], ["web3", "asks inside"]]}
+{"alt": "Visitors come to 10.0.1.100 on lb, which passes them to web1, web2 and web3. lb2 is off. For a cart, each web server asks the host inside for the prices, and inside is slow.", "caption": "For a cart, each web server asks the host inside, which is slow now", "middle": [["lb", "10.0.1.100"], ["lb2", "away"]], "off": ["lb2"], "right": [["web1", "asks inside"], ["web2", "asks inside"], ["web3", "asks inside"]]}
 
 === step 5
-<p>Version 2 has a cart, at <code>/cart</code>. For each cart, the web server asks the price service on the host inside. Now the price service has become slow: it needs about four seconds. Many visitors keep asking for the cart.</p>
+<p>lb2 is away for a repair of its own, so lb alone holds the shop's address. Version 2 has a cart, at <code>/cart</code>. For each cart, the web server asks the price service on the host inside. Now the price service has become slow: it needs about four seconds. Many visitors keep asking for the cart.</p>
 <p>The cart may be slow. But look at the visitors of the home page: they wait too, although their page does not need the prices.</p>
 <p><strong>Done when:</strong> while the price service is slow, the home page answers within a second, and no buyer of the sale page gets an error. When the price service is quick again, the cart works. To see that, the check makes it quick.</p>
 

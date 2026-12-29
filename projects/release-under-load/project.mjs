@@ -358,19 +358,23 @@ mountProject({
     // 5. The cart asks inside for the prices, and inside now needs 4 s. Twelve visitors keep asking for the cart, and their requests
     // take every place that maxconn gives, so the home page waits seconds in the queue. Only places of its own for the cart help.
     {
-      scene: {files: {...webs[4], ...visitorFiles, ...pairFiles, [CFG]: FILE[3], 'lb2:/etc/haproxy/haproxy.cfg': FILE[3], 'inside:/etc/nginx/nginx.conf': PRICES},
-        setup: [...reloadWebs, ...priceService], balancer: ['lb', 'lb2'],
-        after: [...pairUp, visit('/', ADDRESS), ...sales(ADDRESS), ...carts], ready: atAddress, visitors: false},
-      begin: {files: {'inside:/etc/nginx/nginx.conf': PRICES}, setup: priceService, after: carts},
+      // lb2 is away for a repair of its own: one keepalived alone holds the address, and nothing moves it while the check measures.
+      scene: {files: {...webs[4], ...visitorFiles, ...pairFiles, [CFG]: FILE[3], 'inside:/etc/nginx/nginx.conf': PRICES},
+        setup: [...reloadWebs, ...priceService],
+        after: [pairUp[0], pairUp[2], visit('/', ADDRESS), ...sales(ADDRESS), ...carts], ready: atAddress, visitors: false},
+      begin: {files: {'inside:/etc/nginx/nginx.conf': PRICES}, setup: [['lb2', 'pkill keepalived; sleep 1; pkill haproxy'], ...priceService], after: carts, ready: atAddress},
       hosts: ['lb', 'inside', 'visitor'],
       chips: [STAT, `curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' http://${ADDRESS}/`, `curl -s -o /dev/null -w '%{http_code} %{time_total}\\n' http://${ADDRESS}/cart`],
       async check({on, pause, wrong}) {
+        if (await held({on, pause}, 'lb', 20, 3) !== 'lb') return '<p>lb does not hold the shop\'s address now. Choose <strong>Reset</strong>.</p>';
         // Visitors who still wait in the old HAProxy, from before the last reload, wait behind the carts there: let them finish first.
         for (let i = 0; i < 40 && (await on('lb', 'pgrep haproxy')).text.trim().split(/\s+/).length > 1; i++) await pause(500);
+        // The carts take some seconds to fill the places, after a start or a reload.
+        await pause(4000);
         await on('visitor', ': > /tmp/errors.log');
-        // The home page, six times, while the price service is slow.
+        // The home page, ten times, while the price service is slow.
         const times = [];
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 10; i++) {
           const [code, time] = (await on('visitor', `curl -s -o /dev/null -m 15 -w '%{http_code} %{time_total}' http://${ADDRESS}/`)).text.trim().split(' ');
           times.push({code, time: +time});
           await pause(400);
@@ -380,8 +384,8 @@ mountProject({
         if (slowest > 1) return `<p>While the price service is slow, the home page took up to ${slowest.toFixed(1)} s. It does not need the prices, so it should answer within a second.</p>` + (wrong
           ? '<p>Look at the stats on lb: how many places does each server have, and how many are taken? The cart could have places of its own, in a backend of its own. Lesson 4.3 sends a path to its own backend.</p>'
           : '<p>Why does the home page wait? Look at the stats on lb while it does.</p>');
-        const sale = (await on('visitor', 'grep -c "/sale" /tmp/errors.log')).text.trim();
-        if (+sale) return `<p>The home page answers quickly. But ${sale} buyer${+sale > 1 ? 's' : ''} of the sale page got an error while the check watched.</p>`;
+        const sale = (await on('visitor', 'grep " /sale " /tmp/errors.log')).text.trim().split('\n').filter(Boolean).map(line => line.split(' ')[0]);
+        if (sale.length) return `<p>The home page answers quickly. But ${sale.length} buyer${sale.length > 1 ? 's' : ''} of the sale page got ${sale.length > 1 ? 'errors' : 'an error'} (${sale.map(code => code === '000' ? 'no answer' : code).join(', ')}) while the check watched.</p>`;
         // The price service is quick again: the cart has to work.
         await on('inside', 'tc qdisc del dev eth0 root');
         let cart = '';
@@ -402,7 +406,7 @@ mountProject({
   server web2 10.0.2.12:80 check maxconn 1
   server web3 10.0.2.13:80 check maxconn 1</pre>
 <p>Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>`,
-      passed: 'The cart waits for the prices in places of its own, and the home page and the sale do not wait behind it. The check made the price service quick again, and the cart works. lb2 still has the old file: copy it there too, as in step 4, before lb is off again.',
+      passed: 'The cart waits for the prices in places of its own, and the home page and the sale do not wait behind it. The check made the price service quick again, and the cart works. When lb2 is back from its repair, it needs this file too.',
     },
   ],
 });
