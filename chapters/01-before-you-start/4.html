@@ -1,0 +1,55 @@
+=== intro
+<p>The next chapters use <strong>HAProxy</strong>, a program that shares visitors between web servers. It reads its settings from a file. The manual of these settings has more than 23,000 lines. Nobody reads it from start to end: you search it for one answer.</p>
+
+=== read
+<p>One of the settings is <code>mode</code>, and it can have two values. With <code>http</code>, HAProxy reads each request. With <code>tcp</code>, it passes everything on without reading it.</p>
+<p>Somebody writes a file for HAProxy and leaves out this setting.</p>
+
+=== question
+What does HAProxy do?
+
+=== choice A
+It does not start, because a setting is missing.
+=== choice B
+It works as if the file said <code>http</code>, because it stands in front of web servers.
+=== choice C
+It works as if the file said <code>tcp</code>.
+
+=== feedback A
+Most settings can be left out. HAProxy then uses a value that its makers chose, and the manual names it.
+=== feedback B
+That sounds reasonable, but the manual says about <code>tcp</code>: "This is the default mode."
+=== feedback C
+The manual says about <code>tcp</code>: "This is the default mode."
+
+=== run
+<p>A file on lb holds a few entries of the manual, word for word. <code>grep</code> prints the lines that match a pattern. Here <code>^</code> means "at the start of a line", and <code>-A</code> with a number adds that many lines after it:</p>
+=== command
+lb: grep -A 20 "^mode {" /srv/haproxy-manual.txt
+
+=== why
+<p>The value that a program uses when you name none is the <strong>default</strong>. For <code>mode</code> it is <code>tcp</code>. Most entries in this manual have the same parts:</p>
+<ul>
+<li><strong>The first line</strong> has the name of the setting and what can follow it. A bar between two words means "one or the other". A word in angle brackets, such as <code>&lt;number&gt;</code>, stands for a value that you choose.</li>
+<li><strong>The next line</strong> says what the setting is for. It tells you whether this is the right entry.</li>
+<li><strong>May be used in sections</strong> matters only when you write such a file. Skip it for now.</li>
+<li><strong>Arguments</strong>, and the text below it, explain the values. The default is often there.</li>
+</ul>
+<p>The whole manual is one web page, and <strong>Manuals</strong> at the top of this page has the link. To search a web page, press Ctrl+F, or Command+F on a Mac. On a phone, look for "Find in page" in the menu of the browser.</p>
+<p class="takeaway"><strong>Remember:</strong> a setting that you leave out often has a default. Search the manual for the name of the setting, and read its entry for the word "default".</p>
+
+=== try
+<p>Search for the bare word <code>mode</code>, with the first command. It also finds lines that only mention the word.</p>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 84" role="img" aria-label="The visitor's computer is connected to lb, address 10.0.1.1, where HAProxy runs."><line class="net-wire" x1="124" y1="36" x2="244" y2="36"/><rect class="net-box" x="40" y="16" width="84" height="40" rx="8"/><text class="net-name" x="82" y="42" text-anchor="middle">visitor</text><text class="net-addr" x="82" y="74" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="244" y="16" width="84" height="40" rx="8"/><text class="net-name" x="286" y="42" text-anchor="middle">lb</text><text class="net-addr" x="286" y="74" text-anchor="middle">10.0.1.1</text></svg>
+
+=== fix
+<p><strong>HAProxy has a page of statistics,</strong> which shows how much work it does. This line in its file turns the page on:</p>
+<pre class="code-block">stats enable</pre>
+<p>Another setting, called "stats uri", would say at which path the page is. The file does not have it.</p>
+<p><strong>Should work:</strong> the visitor gets the page of statistics from lb, at the address 10.0.1.1.</p>
+<p class="step-how">Find the path that HAProxy uses when "stats uri" is left out. Search the file on lb, or the web page under <strong>Manuals</strong>. Then ask for that path on visitor with <code>curl</code>, and choose <strong>Check</strong>. The page that comes back is long, because it is written for a browser.</p>
+
+=== manuals
+[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-mode"}, {"tool": "HAProxy: the whole manual", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html"}, {"tool": "grep", "version": "BusyBox 1.35", "docs": "https://busybox.net/downloads/BusyBox.html#grep", "command": "grep --help"}]

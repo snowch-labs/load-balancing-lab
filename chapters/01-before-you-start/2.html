@@ -1,0 +1,61 @@
+=== intro
+<p>A visitor's browser sends a <strong>request</strong> to a web server, and the server sends an <strong>answer</strong>. The browser usually hides most of both.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 84" role="img" aria-label="The visitor's computer, address 10.0.1.10, is connected to web1, address 10.0.2.11."><line class="net-wire" x1="124" y1="36" x2="244" y2="36"/><rect class="net-box" x="40" y="16" width="84" height="40" rx="8"/><text class="net-name" x="82" y="42" text-anchor="middle">visitor</text><text class="net-addr" x="82" y="74" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="244" y="16" width="84" height="40" rx="8"/><text class="net-name" x="286" y="42" text-anchor="middle">web1</text><text class="net-addr" x="286" y="74" text-anchor="middle">10.0.2.11</text></svg>
+
+=== read
+<p>The last part of an address, after the computer's name or number, is the <strong>path</strong>. It says which page the visitor wants. In this address the path is <code>/offers</code>:</p>
+<pre class="code-block">http://10.0.2.11/offers</pre>
+<p>The shop on web1 has no page with that path.</p>
+
+=== question
+What does web1 send back?
+
+=== choice A
+Nothing. The visitor waits, and then gives up.
+=== choice B
+An answer that says there is no such page.
+=== choice C
+The front page of the shop, because that page does exist.
+
+=== feedback A
+The server did get the request, so it answers, also when it has to say no.
+=== feedback B
+The server answers every request that it gets, also when it has to say no.
+=== feedback C
+A server does not choose another page by itself. It says that this one is not there.
+
+=== run
+<p>With <code>-v</code> (verbose), <code>curl</code> also shows the request and the parts of the answer that a browser hides:</p>
+=== command
+visitor: curl -v http://10.0.2.11/offers
+
+=== why
+<p>Lines with <code>&gt;</code> are what the visitor sent. Lines with <code>&lt;</code> are what came back before the page. Lines with <code>*</code> are notes from <code>curl</code> itself. These two lines matter most:</p>
+<pre class="code-block">&gt; GET /offers HTTP/1.1
+&lt; HTTP/1.1 404 Not Found</pre>
+<ul>
+<li><strong>The request</strong> begins with <code>GET</code>, which means "send me this page", and then the path. At the end stands the version of <strong>HTTP</strong>, the language that browsers and web servers speak.</li>
+<li><strong>The answer</strong> begins with the <strong>status</strong>, a number with a few words. The status 404 means that the server has no page at this path. When all is well, the status is 200, with the word "OK".</li>
+</ul>
+<p>The other lines with an arrow are <strong>headers</strong>: a name, a colon and a value. For example, <code>Content-Length</code> says how many bytes of text follow. That text is the page. An error has one too, and without <code>-v</code> you would see only this:</p>
+<pre class="code-block">There is no such page here.</pre>
+<p>The status is not in that text.</p>
+<p class="takeaway"><strong>Remember:</strong> the status says how the request went. Read it before you trust the page.</p>
+
+=== try
+<p>Compare the first two commands. Which status does the page about hats have?</p>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 84" role="img" aria-label="The visitor's computer, address 10.0.1.10, is connected to web2, address 10.0.2.12."><line class="net-wire" x1="124" y1="36" x2="244" y2="36"/><rect class="net-box" x="40" y="16" width="84" height="40" rx="8"/><text class="net-name" x="82" y="42" text-anchor="middle">visitor</text><text class="net-addr" x="82" y="74" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="244" y="16" width="84" height="40" rx="8"/><text class="net-name" x="286" y="42" text-anchor="middle">web2</text><text class="net-addr" x="286" y="74" text-anchor="middle">10.0.2.12</text></svg>
+
+=== fix
+<p><strong>The visitor looks for the winter sale on web2.</strong> A friend sent this address:</p>
+<pre class="code-block">http://10.0.2.12/sale</pre>
+<p>A friendly text comes back, but it is not about the sale.</p>
+<p><strong>Should work:</strong> the visitor gets the page of the winter sale, with status 200.</p>
+<p class="step-how">Ask for the page on visitor, and read the status and the text. Then ask for the right page, and choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html#-v", "command": "curl --help"}, {"tool": "HTTP: what each status means", "version": "RFC 9110", "docs": "https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes"}]
