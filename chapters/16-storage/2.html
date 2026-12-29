@@ -1,0 +1,55 @@
+=== intro
+<p>A visitor sends a photo to the shop. The balancer, <strong>nginx</strong>, passes it to web1, which keeps it.</p>
+
+=== picture
+{"middle": [["lb", "nginx"]], "right": [["web1", "keeps files"]], "alt": "The visitor sends a photo to the balancer, lb, which passes it to web1."}
+
+=== read
+<p>The photo has 2 MB. On web1 there is space for it, and web1 takes files of any size. The balancer's file says where web1 is, and nothing about sizes.</p>
+
+=== question
+What happens to the photo?
+
+=== choice A
+web1 keeps it. The balancer only passes it on.
+=== choice B
+The balancer refuses it, and web1 never hears of it.
+=== choice C
+The balancer passes on the first part, and then the upload breaks off.
+
+=== feedback A
+The whole photo has to go through the balancer, and nginx has a limit of its own for what a visitor may send.
+=== feedback B
+nginx takes 1 MB from a visitor when its file does not say more. The photo was larger.
+=== feedback C
+The request says at its start how large the photo is. nginx compared that with its limit, and refused before it passed anything on.
+
+=== run
+<p>The option <code>-T</code> sends a file to the address:</p>
+=== command
+visitor: curl -T /srv/photo.jpg http://shop.example/photo.jpg
+
+=== why
+<ol>
+<li><strong>The visitor said how much was coming.</strong> The request has a header <code>Content-Length</code>, with the size in bytes.</li>
+<li><strong>nginx compared it with its limit.</strong> The limit is 1 MB when the file does not set one. The answer <code>413</code> means "Request Entity Too Large", and the last line of the page names who sent it: nginx.</li>
+</ol>
+<p>This line in the balancer's file sets the limit to 2 MB (<code>m</code> stands for megabyte, and 0 would mean no limit):</p>
+<pre class="code-block">client_max_body_size 2m;</pre>
+<p>It can stand in the <code>server</code> block, for every address, or inside a <code>location</code>, for the addresses that begin with its path. Where both have one, the one inside <code>location</code> counts.</p>
+<p>A store like S3 can also give out signed links. With such a link the visitor sends the file straight to the store, and the balancer has no part in it.</p>
+<p class="takeaway"><strong>Remember:</strong> a file that passes through the balancer has to fit the balancer's limits, and not only those of the server behind it.</p>
+
+=== try
+<p>The balancer writes down what it refuses, in its error log on lb. On web1, <code>/srv/files</code> is the folder for the photos.</p>
+
+=== fix picture
+{"caption": "The same network", "middle": [["lb", "nginx"]], "right": [["web1", "keeps files"]], "alt": "The same network."}
+
+=== fix
+<p><strong>Now a visitor sends a film of 2.5 MB</strong> to an address that begins with /films/. The balancer refuses it, although somebody has already set a limit of 3 MB.</p>
+<p><strong>Should work:</strong> the film gets to web1, and files over 3 MB are still refused.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>, then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nginx: client_max_body_size", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size"}]

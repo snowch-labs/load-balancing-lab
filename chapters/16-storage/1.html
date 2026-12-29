@@ -1,0 +1,62 @@
+=== intro
+<p>A shop keeps its pictures in a <strong>store</strong>: a server that takes and gives files over HTTP. Many stores understand the requests of S3, Amazon's service for files.</p>
+<p>The visitor here is a program that has a key for the store. Between them stands a balancer, <strong>nginx</strong>.</p>
+
+=== picture
+{"middle": [["lb", "nginx"]], "right": [["web1", "the store"]], "alt": "The visitor's requests go to the balancer, lb, which runs nginx. It passes them to the store on web1."}
+
+=== read
+<p>With each request the visitor sends a <strong>signature</strong>: a long number, worked out from the request and the secret key. The store has the same key. It works the number out again from the request that arrives, and compares.</p>
+<p>The key is right. The balancer's file has only one line about the store, which says where it is:</p>
+<pre class="code-block">proxy_pass http://10.0.2.11:9000;</pre>
+
+=== question
+What does the visitor get, when it asks for a file through the balancer?
+
+=== choice A
+The file. The balancer passes the request on, with its signature.
+=== choice B
+A refusal from the store: the signature does not match.
+=== choice C
+An error from the balancer, because it does not have the key.
+
+=== feedback A
+The signature arrived, but the request was no longer the one that the visitor had signed. nginx had changed the name in it.
+=== feedback B
+nginx had changed a part of the request that the visitor had signed, so the store worked out another number.
+=== feedback C
+The balancer needs no key, because it does not look at the signature. It passed the request on, and the store refused it.
+
+=== run
+<p>The option <code>--user</code> gives the key and its secret. With <code>--aws-sigv4</code>, curl signs the request in the way that S3 asks for, "signature version 4":</p>
+=== command
+visitor: curl -s --aws-sigv4 aws:amz:us-east-1:s3 --user shop:blue-teapot http://shop.example/pictures/cup.txt
+
+=== why
+<ol>
+<li><strong>The visitor signed the name of the host.</strong> Every request has a header <code>Host</code> with the name that the visitor asked for, here <code>shop.example</code>. S3's rules say that it must be signed.</li>
+<li><strong>nginx sent another name.</strong> Unless its file says otherwise, nginx puts the address from <code>proxy_pass</code> in that header.</li>
+<li><strong>The store worked out another number.</strong> Its answer shows what it used, after <code>CanonicalRequest</code>. It has this line, with the changed name:</li>
+</ol>
+<pre class="code-block">host:10.0.2.11:9000</pre>
+<p>This line in nginx's file passes on the name that the visitor sent:</p>
+<pre class="code-block">proxy_set_header Host $http_host;</pre>
+<p>HAProxy leaves the name as it is, unless a line in its file changes it. Such a line begins with <code>http-request</code> and then says <code>set-header</code>.</p>
+<p class="takeaway"><strong>Remember:</strong> a balancer in front of a store like S3 has to pass on the host name exactly as the visitor signed it.</p>
+
+=== try
+<p>Put a wrong secret in the visitor's command, and see what the store says.</p>
+<p>The store is a small one, written for this lab, and not Amazon's software. It checks real signatures. It has no lists of files, no signed links and no uploads in parts. The last command shows its whole program.</p>
+
+=== fix picture
+{"caption": "Now the balancer is HAProxy", "middle": [["lb", "HAProxy"]], "right": [["web1", "the store"]], "alt": "The same network, with HAProxy on lb."}
+
+=== fix
+<p><strong>Now the balancer is HAProxy, and the store refuses the signature again.</strong></p>
+<p><strong>Should work:</strong> the visitor's signed request gets the file, a blue cup, and a wrong key is still refused.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>, then <strong>Check</strong>. The visitor's command is under <strong>Terminals</strong>.</p>
+
+=== manuals
+[{"tool": "nginx: proxy_set_header", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header"},
+ {"tool": "HAProxy: http-request", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2"},
+ {"tool": "Amazon S3: signature version 4", "version": "4", "docs": "https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html"}]
