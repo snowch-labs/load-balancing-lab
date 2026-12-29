@@ -288,10 +288,13 @@ def project_page(parts, index):
     for n, title in enumerate(titles, 1):
         need(found.get(f'step {n}'), f'{where}: no part "step {n}"')
         hints = sorted((k for k in found if re.fullmatch(rf'hint {n}\.\d+', k)), key=lambda k: int(k.split('.')[1]))
-        known |= {f'step {n}', f'picture {n}', f'outline {n}', *hints}
+        known |= {f'step {n}', f'picture {n}', f'outline {n}', f'visitors {n}', *hints}
         more = ''.join(f'<details class="step-more"><summary>Hint {k.split(".")[1]}</summary>{found[k]}</details>' for k in hints)
         if found.get(f'outline {n}'):
             more += f'<details class="step-more"><summary>Show an outline</summary>{found[f"outline {n}"]}</details>'
+        # The line above the row of visitors in this step, when it is not the project's own.
+        if found.get(f'visitors {n}'):
+            more += f'<template data-visitors-line>{found[f"visitors {n}"]}</template>'
         steps += (f'<li class="step" data-step="{n}">\n<h2 class="step-title" id="step-{n}">{esc(title)}</h2>\n<div class="step-body">\n'
                   f'{figure(found, f"picture {n}", f"step-{n}")}{found[f"step {n}"]}\n{more}\n</div>\n</li>\n')
     extra = set(found) - known
