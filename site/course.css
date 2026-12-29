@@ -120,3 +120,7 @@
   .file .edit-area textarea{padding:.5rem .2rem}
   .file .edit-lines{padding:.5rem .15rem;max-width:2.4ch;box-sizing:content-box}
 }
+/* A part's project (project.mjs): the bench stands in the learner's step, and the project's row ends its part. */
+.project-steps .step-body>.project-bench{margin-top:1rem}
+.project-bench-title{margin:1rem 0 .5rem;font-size:1.05rem}
+.home-project{list-style:none}
