@@ -3,16 +3,21 @@
 import { web } from '../../configs.mjs';
 
 const WEBS = ['web1', 'web2', 'web3'];
-// nginx sends 1000 bytes a second of a page of about 2400 bytes, so the sale page takes a little more than two seconds. A second
-// visitor meanwhile gets error 500. The other pages are quick. X-Server names the server, for curl.
+// A small program behind nginx makes the sale page, and takes two seconds for it. A second visitor meanwhile gets error 500 from
+// nginx. The other pages are quick. X-Server names the server, for curl. (nginx's limit_rate cannot do this: it counts whole
+// seconds of the clock, so on a slow machine a page of two seconds is now and then ready after one.)
 const nginx = web({
   http: '  limit_conn_zone $hostname zone=busy:32k;\n',
   extra: `    add_header X-Server $hostname always;
-    location = /sale { root /srv; limit_conn busy 1; limit_conn_status 500; limit_rate 1000; }
+    location = /sale { limit_conn busy 1; limit_conn_status 500; proxy_pass http://127.0.0.1:9000; }
 `});
+const PAGE = `#!/bin/sh
+sleep 2
+printf 'HTTP/1.0 200 OK\\r\\n\\r\\nhello from %s\\n' $(hostname)
+`;
 export const sale = {
-  files: Object.fromEntries(WEBS.map(name => [`${name}:/etc/nginx/nginx.conf`, nginx])),
-  setup: WEBS.map(name => [name, `{ echo hello from ${name}; head -c 2400 /dev/zero | tr '\\0' .; } > /srv/sale; nginx -s reload`]),
+  files: Object.fromEntries(WEBS.flatMap(name => [[`${name}:/etc/nginx/nginx.conf`, nginx], [`${name}:/etc/lab/page`, {text: PAGE, mode: '755'}]])),
+  setup: WEBS.map(name => [name, 'setsid socat TCP-LISTEN:9000,bind=127.0.0.1,reuseaddr,fork EXEC:/etc/lab/page </dev/null >/dev/null 2>&1 & nginx -s reload']),
 };
 
 const script = text => ({text, mode: '755'});

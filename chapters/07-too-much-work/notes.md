@@ -4,9 +4,11 @@ All of it was measured in the guest (HAProxy 2.6.12, nginx 1.22.1, curl 7.88.1).
 
 ## What the scripts and servers do
 
-- **The sale page (7.1, task)** is really slow and really limited: nginx sends it at 1000 bytes a second (`limit_rate`), and `limit_conn` answers a
+- **The sale page (7.1, task)** is really slow and really limited: a small program behind nginx makes it in two seconds, and `limit_conn` answers a
   second visitor with 500. So a server without `maxconn 1` gives real errors, and a higher limit is not a way round the queue.
-  A page takes 2.1 to 2.3 s. 500 instead of nginx's usual 503 keeps the servers' errors apart from the balancer's.
+  A page takes 2.0 to 2.3 s. 500 instead of nginx's usual 503 keeps the servers' errors apart from the balancer's.
+  Before, nginx's `limit_rate` made the page slow. It counts whole seconds of the clock: at a quarter of the speed, 1 of 16 pages was ready after
+  1.1 s, and then 7.1 gave seven pages in place of six.
 - **`crowd`** sends visitors at once with one curl (`-Z`). A lock keeps the check's crowd apart from the crowds that keep coming.
 - **The robot** uses a second address on visitor, 10.0.1.66. It asks in one burst each second, so that a slow phone changes its rate little.
 - **`slow`** holds its connections in one bash process and sends one letter a second to each, so *timeout client* never ends them.

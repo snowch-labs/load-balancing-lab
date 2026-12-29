@@ -1,5 +1,5 @@
-// 7.1 A queue. A server makes one sale page at a time, in 2.2 s, so 12 visitors would need four rounds: they would wait 0, 2.2, 4.4
-// and 6.6 s for a server. With a queue of 3 s two rounds get a page. In the fix the third round waits 4.4 s, so 5 s are enough,
+// 7.1 A queue. A server makes one sale page at a time, in a little more than 2 s, so 12 visitors would need four rounds: they would wait
+// 0, 2.2, 4.4 and 6.6 s for a server. With a queue of 3 s two rounds get a page. In the fix the third round waits 4.4 s, so 5 s are enough,
 // and neither the example's 3 s nor 4 s are.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
