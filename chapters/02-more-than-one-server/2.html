@@ -1,0 +1,74 @@
+=== intro
+<p>HAProxy does what its file says. The two parts that every balancer needs are the <strong>frontend</strong>, for the visitors, and the <strong>backend</strong>, for the servers.</p>
+
+=== picture
+{"alt": "Visitors connect to lb at 10.0.1.1. The balancer connects to web1, web2 and web3."}
+
+=== read
+<p>You try your first balancer on another port, 8080, before you open the shop. These are the two parts of its file:</p>
+<pre class="code-block">frontend shop
+  bind :8080
+  default_backend servers
+
+backend servers
+  balance roundrobin
+  server web1 10.0.2.11:80
+  server web2 10.0.2.12:80
+  server web3 10.0.2.13:80</pre>
+
+=== question
+A visitor asks shop.example for a page twice: first on port 8080, then on port 80. Which request gets a page?
+
+=== choice A
+Both: port 8080 leads to the balancer, and port 80 to the servers.
+=== choice B
+Only the one on port 8080.
+=== choice C
+Only the one on port 80, because that is the port of the servers.
+
+=== feedback A
+The servers do listen on port 80, but at their own addresses. The name shop.example leads to lb, where nothing listens on port 80.
+=== feedback B
+The <code>bind</code> line of the frontend says where visitors can connect. The ports in the backend are only for the balancer.
+=== feedback C
+Port 80 is where the balancer finds the servers. Visitors connect to the balancer, at the port in the <code>bind</code> line.
+
+=== run
+<p>This asks on port 8080, and then on port 80, which is the port of web pages when none is given. The option <code>-s</code> hides curl's progress, and <code>-S</code> still shows its errors.</p>
+=== command
+visitor: curl -sS http://shop.example:8080/; curl -sS http://shop.example/
+
+=== why
+<ul>
+<li><strong>The frontend is the visitors' side.</strong> Its <code>bind</code> line opens port 8080 on lb. The line <code>default_backend</code> names the backend that gets its visitors.</li>
+<li><strong>The backend is the servers' side.</strong> It lists the servers, each with the address and port where the balancer finds it.</li>
+</ul>
+<p>So the first request got a page, and the second was refused. The names <code>shop</code> and <code>servers</code> are your own choice.</p>
+<p>Above these two, the file has settings that you will see in most lessons:</p>
+<pre class="code-block">global
+  stats socket /run/haproxy.sock level admin
+  maxconn 200
+
+defaults
+  mode http
+  timeout connect 2s
+  timeout client 10s
+  timeout server 5s</pre>
+<ul>
+<li><code>global</code> is for the whole program. The socket is a file through which commands on lb can ask HAProxy questions and change its state. At most 200 connections can be open at once.</li>
+<li><code>defaults</code> is for every frontend and backend below it. The mode <code>http</code> means that HAProxy reads each web request. Chapter 4 shows another mode.</li>
+<li>The three times say how long HAProxy waits: for a server to accept a connection, for a visitor who is silent, and for a server that is silent.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a frontend says where visitors connect, and names the backend that lists the servers.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The command <code>ss</code> on lb lists the ports that are open there.</p>
+
+=== fix
+<p><strong>The shop should open on port 80,</strong> but its balancer does not start, so every visitor is refused.</p>
+<p><strong>Should work:</strong> the balancer starts, and every visitor gets a page.</p>
+<p class="step-how">Choose <strong>Test the file</strong>, and read the lines marked <code>ALERT</code>. Correct the file, choose <strong>Reload</strong>, which also starts a balancer that is off, and then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: bind", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-bind"},
+ {"tool": "HAProxy: default_backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-default_backend"}]
