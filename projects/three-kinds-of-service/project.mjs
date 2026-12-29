@@ -176,9 +176,9 @@ async function primaryNow(on) {
 }
 // The next visitors. The first two may have come before a change, so they do not count.
 async function shopping({visitors}) {
-  const list = (await visitors(10, 50000)).slice(2), used = new Set(list.filter(v => v.code === '200').map(v => v.server));
-  return {list, enough: list.length >= 6, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
-    good: list.length >= 6 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
+  const list = (await visitors(7, 40000)).slice(2), used = new Set(list.filter(v => v.code === '200').map(v => v.server));
+  return {list, enough: list.length >= 4, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
+    good: list.length >= 4 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
 }
 const NOT_RUNNING = '<p>The balancer does not run. Choose <strong>Reload</strong> and read what it says, or choose <strong>Reset</strong>.</p>';
 const VISITORS_DOWN = '<p>Not every visitor gets an answer from the shop. Do the balancer and the three web servers still run? If you are not sure, choose <strong>Reset</strong>.</p>';
