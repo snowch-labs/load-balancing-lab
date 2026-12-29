@@ -20,7 +20,7 @@ server is busy. With the wait inside nginx, `limit_conn` refuses the request tha
 | 10.2 example | `ab` waits for its first answer before it sends more, so the number is about 5.5 a second and not 6. With pages of 1 s and 24 of them it was 2.5 instead of 3, which is why there are 36 of 0.5 s |
 | 10.2 fix | 1, 2, 4 at once: 1.9, 3.8, 7.5 a second and no errors. 5 at once: errors |
 | 10.3 example | With three servers each visitor waits a little over 3 s. Without web3 the wait grows by about 0.25 s for each visitor. The first error comes about eight visitors later, and then about one in six |
-| Task | web1: average 0.5 s, 95% 2 s. web2 and web3: average and 95% about 0.5 s. The new server: 3 at once without errors, 4 at once with errors |
+| Task | web1: average 0.5 s, 95% 2 s (calculated from its settings, not measured). web2 and web3: average and 95% about 0.5 s. The new server: 3 at once without errors, 4 at once with errors |
 
 ## Changed from the plan
 
@@ -35,7 +35,8 @@ server is busy. With the wait inside nginx, `limit_conn` refuses the request tha
 
 ## Not sure
 
-- On a very slow phone the visitors of 10.3 may come faster than three servers can answer. Tested at half and at a quarter of a desktop's speed only, not on a real phone.
+- On a very slow phone the visitors of 10.3 may come faster than three servers can answer. At a quarter of a desktop's speed the run and the
+  right answers worked, but two wrong answers got the hint of another mistake. Half speed was fine. Not tested on a real phone.
 - The manual of `ab` could not be opened from the development machine. The answer to the task's question was checked in the manual page of Debian's
   apache2-utils 2.4.68, and in the output of `ab -h`.
 
