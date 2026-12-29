@@ -275,8 +275,9 @@ mountProject({
       async check({on, stat, visitors, pause, wrong}) {
         const lost = (await on('visitor', 'cat /tmp/errors.log 2>/dev/null')).text.trim().split('\n').filter(line => /^\w+ \//.test(line));
         if (lost.length) {
-          const cut = lost.filter(line => line.startsWith('cut')).length, other = lost.length - cut;
-          const what = [cut && `${cut} buyer${cut > 1 ? 's' : ''} lost the sale page in the middle`, other && `${other} visitor${other > 1 ? 's' : ''} got an error or no answer`].filter(Boolean).join(', and ');
+          const cut = lost.filter(line => line.startsWith('cut')).length, other = lost.filter(line => !line.startsWith('cut')).map(line => line.split(' ')[0]);
+          const what = [cut && `${cut} buyer${cut > 1 ? 's' : ''} lost the sale page in the middle`,
+            other.length && `${other.length} visitor${other.length > 1 ? 's' : ''} got ${other.every(code => code === '000') ? 'no answer' : `an error (${other.map(code => code === '000' ? 'no answer' : code).join(', ')})`}`].filter(Boolean).join(', and ');
           return `<p>Since this step began, ${what}. Choose <strong>Reset</strong> to begin the release again.</p>` + (wrong
             ? '<p>Before a server stops, the balancer has to stop sending it new visitors, and the buyers who are on it have to finish. Lesson 8.1 shows how, and how to see that nobody is left on it.</p>'
             : '<p>A server that stops takes the visitors who are on it with it, and the balancer goes on sending it new ones for some seconds.</p>');
@@ -363,18 +364,16 @@ mountProject({
       async check({on, pause, wrong}) {
         if (await held({on, pause}, 'lb', 20, 3) !== 'lb') return '<p>lb does not hold the shop\'s address now. Choose <strong>Reset</strong>.</p>';
         // Visitors who still wait in the old HAProxy, from before the last reload, wait behind the carts there: let them finish first.
-        for (let i = 0; i < 30 && (await on('lb', 'pgrep haproxy')).text.trim().split(/\s+/).length > 1; i++) await pause(500);
+        // Each command here is one loop in the guest: on a busy computer every command takes a while, and the check has to end
+        // well within a minute and a half.
+        await on('lb', 'i=0; while [ $(pgrep haproxy | wc -l) -gt 1 ] && [ $i -lt 30 ]; do sleep 0.5; i=$((i + 1)); done');
         // The carts take some seconds to fill the places, after a start or a reload.
         await pause(4000);
         await on('visitor', ': > /tmp/errors.log');
-        // The home page, ten times, while the price service is slow.
-        const times = [];
-        // It stops when three were slow: the check has to stay well within a minute and a half.
-        for (let i = 0; i < 10 && times.filter(t => t.time > 1).length < 3; i++) {
-          const [code, time] = (await on('visitor', `curl -s -o /dev/null -m 8 -w '%{http_code} %{time_total}' http://${ADDRESS}/`)).text.trim().split(' ');
-          times.push({code, time: +time});
-          await pause(400);
-        }
+        // The home page, up to ten times, while the price service is slow. It stops when three were slow.
+        const times = (await on('visitor', `n=0; for i in 1 2 3 4 5 6 7 8 9 10; do r=$(curl -s -o /dev/null -m 8 -w '%{http_code} %{time_total}' http://${ADDRESS}/); echo "$r"; case "\${r#* }" in 0.*) ;; *) n=$((n + 1));; esac; [ $n -ge 3 ] && break; sleep 0.4; done`))
+          .text.trim().split('\n').map(line => line.trim().split(' ')).filter(([code]) => /^\d+$/.test(code)).map(([code, time]) => ({code, time: +time}));
+        if (!times.length) return '<p>The check could not ask for the home page. Choose <strong>Check</strong> once more.</p>';
         const slowest = Math.max(...times.map(t => t.time));
         if (times.some(t => t.code !== '200')) return `<p>While the price service is slow, the home page answered with ${names([...new Set(times.filter(t => t.code !== '200').map(t => t.code === '000' ? 'no answer' : 'the error ' + t.code))])}. It should not depend on the prices at all.</p>`;
         // A busy computer can delay one or two of them.
@@ -386,11 +385,7 @@ mountProject({
         if (sale.length) return `<p>The home page answers quickly. But ${sale.length} buyer${sale.length > 1 ? 's' : ''} of the sale page got ${sale.length > 1 ? 'errors' : 'an error'} (${sale.map(code => code === '000' ? 'no answer' : code).join(', ')}) while the check watched.</p>`;
         // The price service is quick again: the cart has to work.
         await on('inside', 'tc qdisc del dev eth0 root');
-        let cart = '';
-        for (let i = 0; i < 5 && cart !== '200'; i++) {
-          await pause(1500);
-          cart = (await on('visitor', `curl -s -o /dev/null -m 8 -w '%{http_code}' http://${ADDRESS}/cart`)).text.trim();
-        }
+        const cart = (await on('visitor', `i=0; until c=$(curl -s -o /dev/null -m 8 -w '%{http_code}' http://${ADDRESS}/cart); [ "$c" = 200 ] || [ $i = 5 ]; do sleep 1.5; i=$((i + 1)); done; echo "$c"`)).text.trim().split('\n').at(-1).trim();
         if (cart === '200') return null;
         await on('inside', 'tc qdisc add dev eth0 root netem delay 2s');
         return `<p>The home page and the sale page answer quickly. Then the check made the price service quick again, but the cart still got ${cart === '000' ? 'no answer' : 'the error ' + cart}. Visitors need the cart when the prices come back. (The check has made the price service slow again.)</p>`;
