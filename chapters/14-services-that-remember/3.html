@@ -1,0 +1,61 @@
+=== intro
+<p>A shop runs on three web servers behind a balancer, HAProxy. The balancer sends each request to the next server in turn, and it leaves out a server that does not work.</p>
+
+=== picture
+{"left": ["lb"], "middle": ["web1", "web2", "web3"], "right": [["inside", "Redis"]], "off": ["web1"], "alt": "The balancer, lb, passes requests to web1, web2 or web3. Each of them is connected to the host inside, where Redis runs. web1 is off.", "caption": "Behind the balancer"}
+
+=== read
+<p>The web servers do not keep the baskets in their own files. They send every basket to <strong>Redis</strong>, a program that keeps data in memory for other programs. It runs on a host of its own, <code>inside</code>.</p>
+<p>Anna put tea and bread in her basket, and both times web1 answered her. Then web1 stopped. The balancer has noticed, and uses web2 and web3.</p>
+
+=== question
+Anna looks at her basket again. What does she see?
+
+=== choice A
+Nothing: her basket was on web1
+=== choice B
+Tea and bread
+=== choice C
+An error, because her server is off
+
+=== feedback A
+web1 answered her, but it kept nothing itself. The tea and the bread were in Redis, and the other servers ask there too.
+=== feedback B
+The basket was never on web1. It is in Redis, so another server could find it.
+=== feedback C
+The balancer sent her to a server that works. That server found her basket in Redis, so there was no need for web1.
+
+=== run
+<p>This command asks the shop for Anna's basket:</p>
+=== command
+visitor: curl -s http://shop.example/anna/basket
+
+=== why
+<ol>
+<li><strong>Another server answered.</strong> It had never seen Anna before.</li>
+<li><strong>It asked Redis for her basket.</strong> web1 had put the tea and the bread there.</li>
+</ol>
+<p>So the balancer does not have to bring a visitor back to the same server, and a server can stop without taking baskets with it. The shop's setting for this is one line in the file <code>/etc/lab/shop.conf</code> on each web server. This command writes it, with the address of <code>inside</code>:</p>
+<pre class="code-block code-form">echo baskets=10.0.2.50 > /etc/lab/shop.conf</pre>
+<p>With the word <code>files</code> in place of the address, a server keeps the baskets in its own files. The shop is a short script made for this course, and it reads its setting at each request.</p>
+<p>Now everything depends on Redis: when it stops, no server can find a basket. That is why large shops run more than one Redis, with copies of the data.</p>
+<p class="takeaway"><strong>Remember:</strong> when all servers keep what they know in one shared place, any server can answer any visitor.</p>
+
+=== try
+<p>On inside, the program <code>redis-cli</code> asks Redis what it has. The first button shows the names of all baskets, and the second shows what is in Anna's.</p>
+
+=== visitors
+Each visitor puts tea in a basket and then pays. A tick is in the row of the server that took the money. The newest is on the right.
+
+=== fix picture
+{"left": ["lb"], "middle": ["web1", "web2", "web3"], "right": [["inside", "Redis"]], "alt": "The balancer lb, the servers web1, web2 and web3, and Redis on the host inside. All servers run.", "caption": "All three servers run"}
+
+=== fix
+<p><strong>All three servers run, but many visitors lose their basket.</strong> The row below shows visitors who pay. The error <code>404</code> means that the server found no basket for this visitor.</p>
+<p><strong>Should work:</strong> every visitor can pay, whichever server answers.</p>
+<p class="step-how">Look at the web servers in the terminals, and correct the one that is different. The balancer's file is right. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "Redis: KEYS", "version": "7.0.15", "docs": "https://redis.io/docs/latest/commands/keys/"},
+ {"tool": "Redis: LRANGE", "version": "7.0.15", "docs": "https://redis.io/docs/latest/commands/lrange/"},
+ {"tool": "redis-cli", "version": "7.0.15", "docs": "https://redis.io/docs/latest/develop/tools/cli/"}]

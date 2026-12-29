@@ -81,7 +81,8 @@ mountLesson({
 
 **The run** has one of two forms, or both:
 
-- `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one.
+- `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one. `fresh: true` sets the
+  scene up again before each run, when a second run would show something else.
 - `until(list, seconds)`: the page watches the visitors, and the run ends when this is true. `list` has `{code, server, ms}` for each
   visitor since the command. `before(list)` says when the command may start, `note` is written in the row of visitors, `limit` is the
   longest time in ms. `fresh: true` sets the scene up again before the first run too, when the run depends on how long ago it began.
@@ -124,7 +125,8 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
 ```
 
-`example.scene.visitors: false` hides the row of visitors.
+`example.scene.visitors: false` hides the row of visitors. When the rows are kinds of visitors and not servers (`rows: ['buyer', 'robot']`),
+`ownErrors: true` beside `rows` puts each error in the row of the visitor that got it. The script then names the visitor in every line, also with an error.
 
 The first measurements are in Network Lab: `spike/proxy/` (branch `claude/proxy-lab-plan` of snowch-labs/network-lab), with working configurations
 for most of the later chapters in `spike/proxy/guest/bench/` (`balance*.sh`, `protocols.sh`, `advanced*.sh`) and results in `spike/proxy/results/`.
