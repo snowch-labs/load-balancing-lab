@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a balancer does, and that a server is found by an address and a port.",
+ "lessons": [
+  {"title": "Nothing to follow", "objective": "See why a balancer for connections never gets a question over UDP, and let Linux share the questions."},
+  {"title": "Balance the name servers", "objective": "Find the one name server that gives visitors an old answer."},
+  {"title": "Check a service without connections", "objective": "Choose a check that notices when a name server says nothing."}
+ ],
+ "task": {"title": "The chat has moved", "objective": "Get the new address to every visitor, then find a setting in keepalived's manual."}
+}
