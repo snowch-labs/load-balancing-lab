@@ -44,7 +44,7 @@ mountLesson({
       after({list}) {
         const errors = of(list, 'HAProxy').filter(bad), others = of(list, 'nginx');
         if (!errors.length) return {odd: 'This run was unusual: no visitor of HAProxy met web2 before the check found out. Choose Run to see it again.'};
-        return {text: `In your run, ${errors.length === 1 ? 'one visitor' : 'two visitors'} of HAProxy waited ${(errors[0].ms / 1000).toFixed(1)} seconds and got an error. In that time nginx had ${others.length} visitors, and ${others.some(bad) ? 'some of them got an error' : 'all of them got a page'}.`,
+        return {text: `In your run, ${['one visitor', 'two visitors'][errors.length - 1] ?? 'some visitors'} of HAProxy waited ${(errors[0].ms / 1000).toFixed(1)} seconds and got an error. In that time nginx had ${others.length} visitors, and ${others.some(bad) ? 'some of them got an error' : 'all of them got a page'}.`,
           odd: others.some(bad) ? 'This run was unusual: a visitor of nginx got an error too. Choose Run to see it again.'
             : errors.length > 2 ? 'This run was unusual: more than two visitors got an error. Choose Run to see it again.' : ''};
       },
