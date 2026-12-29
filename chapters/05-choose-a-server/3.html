@@ -37,7 +37,7 @@ visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[
 <li><strong>It compared only these two.</strong> A slow server has visitors who wait, so it often lost the comparison.</li>
 </ol>
 <p>The number in brackets says how many servers are drawn. With <code>random(1)</code> there is nothing to compare, and a slow server gets as much as chance gives it.</p>
-<p>web2 and web3 did not get the same number either. Draws by chance do not share evenly, and here they favour web3 a little.</p>
+<p>web2 and web3 rarely get the same number either. Draws by chance do not share evenly, and here they favour web3 a little.</p>
 <p>With three servers, the balancer could just as well compare all of them. Two are useful when there are many servers and several balancers. If every balancer sent its next visitor to the one server that is least busy, they could all choose the same one, and it would suddenly be full. Balancers that draw choose different servers.</p>
 <p class="takeaway"><strong>Remember:</strong> draw two servers and take the less busy one. That is enough to keep most visitors away from a slow server.</p>
 
