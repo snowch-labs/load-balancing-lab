@@ -21,7 +21,7 @@ ipvsadm -Ln</pre>
 
 === question
 <p>Direct routing needs the servers on the same network as the balancer. The shop now rents servers in another building, on another network, and their answers should still go straight to the visitors.</p>
-<p>The balancer can pack each packet into another one, addressed to the server. This is called tunnelling. Which option of <code>ipvsadm</code> does that, in the place of <code>-g</code>? Open the manual of <a href="https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html">ipvsadm</a> and look for the ways to pass on packets.</p>
+<p>The balancer can pack each packet into another one, addressed to the server. This is called tunnelling. Which option of <code>ipvsadm</code> does that, in the place of <code>-g</code>? Open the manual of <a href="?manual=ipvsadm.8" data-manual-page="ipvsadm.8">ipvsadm</a> and look for the ways to pass on packets.</p>
 
 === manuals
-[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}, {"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}]
+[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html", "page": "ipvsadm.8"}, {"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html", "page": "keepalived.conf.5"}]
