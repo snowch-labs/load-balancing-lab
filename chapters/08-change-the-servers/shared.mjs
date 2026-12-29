@@ -8,13 +8,16 @@ export const SERVERS_NOW = 'echo "show stat" | socat stdio /run/haproxy.sock | g
 
 // A visitor who loads a large file from one server, in bash like guest/bin/visitors, so that no program has to start. nginx
 // sends 20 kB each second. `film web2 once` stops after one file; without `once` the next begins when one has ended. If the
-// server is not to be had in 8 tries, any server will do. The page hears of each visitor when the file has ended: code 200
+// server is not to be had in 8 tries, any server will do. With `once` it tries for much longer: a slow machine may need some seconds
+// before the server gets visitors. The page hears of each visitor when the file has ended: code 200
 // for a whole file, and 000 with the server's name for one that was cut off (a visitor who got no answer at all has no name).
 // /tmp/film.log on visitor says the same, with the word `cut`.
 const FILM = `#!/bin/bash
 trap '' PIPE      # a connection that is cut must not end this script
 while :; do
-  for try in 1 2 3 4 5 6 7 8; do
+  last=8; [ "$2" ] && last=60
+  for ((try = 1; try <= last; try++)); do
+    [ $try -gt 8 ] && sleep 0.2
     from=\${EPOCHREALTIME/./} who=- size=0 code=000
     exec 3<>/dev/tcp/10.0.1.1/80 || { sleep 0.3; continue; }
     printf 'GET /film HTTP/1.1\\r\\nHost: shop.example\\r\\nConnection: close\\r\\n\\r\\n' >&3
@@ -25,7 +28,7 @@ while :; do
       case \${line,,} in x-server:*) who=\${line#* };; content-length:*) size=\${line#* };; esac
     done
     [ "$who" = "$1" ] && break
-    [ $try = 8 ] || exec 3<&- 3>&-
+    [ $try = $last ] || exec 3<&- 3>&-
   done 2>/dev/null
   if [ "$code" = 200 ]; then
     got=$(cat <&3 | wc -c)
