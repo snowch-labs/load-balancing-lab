@@ -4,8 +4,9 @@ import { redis, file, CHECKED, COUNT, settled } from './shared.mjs';
 
 const balancer = {'lb:/etc/haproxy/haproxy.cfg': file({redis: {lines: ['balance roundrobin'], servers: CHECKED}})};
 const calls = 'redis-cli info commandstats | grep get:', servers = ['web1', 'web2', 'web3'];
-const program = `# This program looks up prices, all day long.
-# Each worker runs in the background, because of the & at the end.
+const program = `# Looks up prices, all day long.
+# The & at the end of a worker's
+# line lets the next line start.
 redis-cli -h shop.example -r -1 -i 0.5 get price &
 `;
 const restart = `pkill -f workers.sh
