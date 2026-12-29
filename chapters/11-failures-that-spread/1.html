@@ -1,0 +1,59 @@
+=== intro
+<p>The shop's three servers are small. In ten seconds each one can answer 25 requests, and in the same time 55 visitors come. When more requests come than a server can answer, they wait in line at the server.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes them to web1, web2 and web3.", "right": [["web1", "25 in 10 s"], ["web2", "25 in 10 s"], ["web3", "25 in 10 s"]], "caption": "55 visitors in ten seconds, and what each server can answer"}
+
+=== visitors
+Visitors come at a steady rate. The newest answer is on the right.
+
+=== read
+<p>Every two seconds the balancer also asks each server for a page. This is its <strong>health check</strong>. A server that has not answered within two seconds has failed the check. After two failed checks in a row it gets no more visitors.</p>
+<p>Now web2 stops. A visitor who meets a stopped server is passed on to another one at once.</p>
+
+=== question
+What do the visitors get in the next minute?
+
+=== choice A
+All of them get a page. web1 and web3 take the visitors of web2, so some wait a little longer.
+=== choice B
+About one visitor in ten gets an error, because two servers can answer only 50 of the 55.
+=== choice C
+For some time every visitor gets an error, although web1 and web3 still run.
+
+=== feedback A
+web1 and web3 had more to do than they could finish. They answered their health checks too late, and the balancer stopped using them too.
+=== feedback B
+That would be so if web1 and web3 had stayed in use. But they answered their health checks too late, so the balancer stopped using them as well.
+=== feedback C
+web1 and web3 had more to do than they could finish. They answered their health checks too late, and the balancer stopped using them too.
+
+=== run
+<p>This command stops the web server on web2:</p>
+=== command
+web2: nginx -s stop
+
+=== why
+<ol>
+<li><strong>The lines grew.</strong> web1 and web3 now shared 55 visitors in ten seconds, and the health checks came on top. That is more than two servers can answer, so more and more requests waited.</li>
+<li><strong>The health checks waited in the same lines.</strong> When a line was longer than two seconds, the check failed. After two failed checks the balancer marked the server as <code>DOWN</code>.</li>
+<li><strong>No server was left.</strong> Every visitor got the error <code>503</code> at once. web1 and web3 then finished their lines, answered their checks and got visitors again. If web2 stays off, it all happens again.</li>
+</ol>
+<p>This is a <strong>cascading failure</strong>: one failure causes the next. The balancer can prevent it with a limit:</p>
+<pre class="code-block">  default-server maxconn 20</pre>
+<p>What stands after <code>default-server</code> is true for each server in the list. With <code>maxconn</code> at 20, the balancer sends at most 20 requests at the same time to a server. The others wait in the balancer, here for two seconds at most, and then get an error. Health checks do not count towards the limit. A check has to wait only behind those 20.</p>
+<p class="takeaway"><strong>Remember:</strong> a server with too much work fails its health checks too, so one failure can take out all the others. With a limit for each server, some visitors are turned away and the servers go on working.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The command with <code>socat</code> on lb shows the state of each server. To start web2 again, run <code>nginx</code> on web2.</p>
+
+=== fix picture
+{"alt": "The same network. web2 is off.", "caption": "Now web2 is off", "off": ["web2"], "right": [["web1", "25 in 10 s"], "web2", ["web3", "25 in 10 s"]]}
+
+=== fix
+<p><strong>Now web2 is off for a repair, and each server has a limit.</strong> But web1 and web3 still go out of use, again and again.</p>
+<p><strong>Should work:</strong> while web2 is off, web1 and web3 stay in use, and most visitors get a page.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>. It watches the visitors, and then sends 40 more at once. This can take up to a minute.</p>
+
+=== manuals
+[{"tool": "HAProxy: maxconn for a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn"}]

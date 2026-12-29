@@ -1,0 +1,55 @@
+=== intro
+<p>When a server answers with an error, the balancer can send the same request once more. This is called a <strong>retry</strong>.</p>
+<p>Today all three servers have too much to do. They answer every request with <code>503</code>, which means "Service Unavailable".</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes them to web1, web2 or web3. All three servers answer 503.", "right": [["web1", "answers 503"], ["web2", "answers 503"], ["web3", "answers 503"]], "caption": "All three servers are overloaded"}
+
+=== read
+<p>These two lines in the balancer's file ask for retries when the answer is <code>503</code>:</p>
+<pre class="code-block">  retries 3
+  retry-on 503</pre>
+
+=== question
+Ten visitors ask for the page once each. How many requests do the servers get in all?
+
+=== choice A
+10
+=== choice B
+30
+=== choice C
+40
+
+=== feedback A
+Ten requests came to the balancer. But it sent each of them again after every <code>503</code>, up to three times.
+=== feedback B
+The number after <code>retries</code> counts only the extra tries. The first request comes on top, so each visitor cost the servers four requests.
+=== feedback C
+Each visitor cost the servers four requests: the first one and three retries.
+
+=== run
+<p>This script asks for the page ten times. Then it shows how many requests HAProxy sent to each server:</p>
+=== command
+lb: /etc/lab/ten-visitors
+
+=== why
+<ol>
+<li><strong>The balancer tried four times for each visitor.</strong> After the first <code>503</code> came three retries, and each one got <code>503</code> too.</li>
+<li><strong>Nobody got a page.</strong> The servers had too much to do already, and now they had to answer four times as many requests.</li>
+<li><strong>The overload feeds itself.</strong> More errors cause more retries, and more retries keep the servers busy. This is often called a <strong>retry storm</strong>.</li>
+</ol>
+<p>Retries can also do good. When only one server fails, a second try at another server gets the visitor a page. This line sends every retry to another server:</p>
+<pre class="code-block">  option redispatch 1</pre>
+<p>The number in it says after how many retries the balancer changes the server. It does not limit the retries.</p>
+<p class="takeaway"><strong>Remember:</strong> a retry helps when one server fails. When all of them are overloaded, retries add to the overload, so allow very few.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Run <code>curl</code> on visitor to see the answer that a visitor gets.</p>
+
+=== fix
+<p><strong>This shop sends every retry to another server, but it retries too often.</strong> All three servers are overloaded and answer <code>503</code>.</p>
+<p><strong>Should work:</strong> ten visitors cause at most 20 requests. When only one server fails, its visitors still get a page from another one.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. To count the requests, open <strong>Terminals</strong> and tap <code>/etc/lab/ten-visitors</code> on lb. Then choose <strong>Check</strong>. It tries both cases.</p>
+
+=== manuals
+[{"tool": "HAProxy: retries", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-retries"}, {"tool": "HAProxy: retry-on", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-retry-on"}, {"tool": "HAProxy: option redispatch", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-option%20redispatch"}]
