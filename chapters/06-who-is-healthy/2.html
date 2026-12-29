@@ -1,0 +1,64 @@
+=== intro
+<p>Three web servers stand behind a load balancer, HAProxy. Every two seconds the balancer checks each server: it connects to the web server, and sees whether the connection is accepted. This is a <strong>health check</strong>.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3."}
+
+=== read
+<p>On web2, the folder with the shop's pages gets another name by mistake. The web server on web2 still runs, but it no longer finds its pages.</p>
+
+=== question
+What do the visitors get from now on?
+
+=== choice A
+A few visitors get an error. Then the balancer finds out, and all get a page again.
+=== choice B
+Every third visitor gets an error, for as long as the folder has the wrong name.
+=== choice C
+All get a page. The web server on web2 still runs, so nothing changes for them.
+
+=== feedback A
+The balancer never found out. It could still connect to web2, so web2 passed every check.
+=== feedback B
+The balancer could still connect to web2, so web2 passed every check and got its visitors as before. The errors do not stop by themselves.
+=== feedback C
+The web server on web2 still answers, but only to say that it has no such page. That is an error for the visitor.
+
+=== run
+<p>This command gives the folder <code>/srv/www</code> on web2 another name:</p>
+=== command
+web2: mv /srv/www /srv/old
+
+=== why
+<ol>
+<li><strong>web2 answered with an error.</strong> It could not find the page, so it sent the status <code>404</code>, which means "Not Found". It did so at once, and no visitor had to wait.</li>
+<li><strong>web2 passed its checks.</strong> The check only connected. It never asked for a page, so it could not see the error.</li>
+</ol>
+<p>One more line in the balancer's file makes the check ask for a page:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  option httpchk GET /
+  server web1 10.0.2.11:80 check
+  server web2 10.0.2.12:80 check
+  server web3 10.0.2.13:80 check</pre>
+<ul>
+<li><code>httpchk</code> stands for "HTTP check". The balancer now sends each server a request, as a browser does.</li>
+<li><code>GET</code> means "send me this page", and the <code>/</code> after it is the page: the shop's front page.</li>
+</ul>
+<p>A status from 200 to 399 passes the check. Any other status fails it, and so does no answer. With this line, HAProxy marks web2 as <code>DOWN</code> and sends no more visitors there.</p>
+<p class="takeaway"><strong>Remember:</strong> a check finds only the faults that its question can show. Ask for something that the visitors need.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The first command, on lb, asks web2 for its front page and prints the status too. To put web2 right, give the folder its old name on web2:</p>
+<pre class="code-block">mv /srv/old /srv/www</pre>
+
+=== fix picture
+{"alt": "The same network. The program that makes the cart page is off on web3.", "caption": "Now web3 cannot make the cart page", "right": ["web1", "web2", ["web3", "no cart"]]}
+
+=== fix
+<p><strong>Now the shop has a cart, and every visitor below asks for the page <code>/cart</code>.</strong> On each server, a second program makes that page. On web3 this program has stopped, so web3 answers with the error <code>502</code>, "Bad Gateway". The balancer's check asks for a page already, but every third visitor still gets the error.</p>
+<p><strong>Should work:</strong> every visitor gets the cart while the program on web3 is off, and web3 gets visitors again when it is back.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: option httpchk", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20httpchk"}]

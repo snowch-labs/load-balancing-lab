@@ -1,0 +1,22 @@
+=== intro
+<p>This task uses what the chapter's lessons have shown. More than one thing is wrong here.</p>
+
+=== fix picture
+{"alt": "Visitors come to the balancer, lb, in front of web1, web2 and web3. web1 is slow, and web2 cannot make the cart page.", "caption": "One server is slow, and one cannot make the cart page", "right": [["web1", "slow"], ["web2", "no cart"], "web3"]}
+
+=== fix
+<p>Every visitor of this shop asks for the page <code>/cart</code>. A second program on each web server makes that page.</p>
+<ul>
+<li><strong>web1</strong> is an old machine. Its cart page is right, but it takes almost a second. Its other pages are fast.</li>
+<li><strong>web2</strong> cannot make the cart page: that program has stopped, and web2 answers with the error <code>502</code>.</li>
+<li><strong>web3</strong> works.</li>
+</ul>
+<p><strong>Should work:</strong> every visitor gets the cart, from web1 or from web3. When web2 can make the cart again, the balancer finds out by itself and sends visitors there.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it: when one fault is gone, another may show. Then choose <strong>Check</strong>.</p>
+
+=== question
+<p>Suppose that you want to check every half second, and still give each server two seconds to answer. The time between two checks and the time for an answer then need a setting each. The lessons have shown only the first, <code>inter</code>.</p>
+<p>Open HAProxy's manual and read what it says about <code>inter</code>: <a href="https://docs.haproxy.org/2.6/configuration.html#5.2-inter">docs.haproxy.org, HAProxy 2.6, inter</a>. Which setting gives the checks a time limit of their own? Type its name, two words.</p>
+
+=== manuals
+[{"tool": "HAProxy: inter", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-inter"}, {"tool": "HAProxy: option httpchk", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20httpchk"}]
