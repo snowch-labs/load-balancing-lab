@@ -35,7 +35,7 @@ lb: grep -A 20 "^mode {" /srv/haproxy-manual.txt
 <li><strong>May be used in sections</strong> matters only when you write such a file. Skip it for now.</li>
 <li><strong>Arguments</strong>, and the text below it, explain the values. The default is often there.</li>
 </ul>
-<p>The whole manual is one web page, and <strong>Manuals</strong> at the top of this page has the link. To search a web page, press Ctrl+F, or Command+F on a Mac. On a phone, look for "Find in page" in the menu of the browser.</p>
+<p>The whole manual comes with this course, cut into pages. <strong>Manuals</strong> at the top of this page opens it, and has a search for all of them. To search the page that is open, press Ctrl+F, or Command+F on a Mac. On a phone, look for "Find in page" in the menu of the browser.</p>
 <p class="takeaway"><strong>Remember:</strong> a setting that you leave out often has a default. Search the manual for the name of the setting, and read its entry for the word "default".</p>
 
 === try
@@ -49,7 +49,7 @@ lb: grep -A 20 "^mode {" /srv/haproxy-manual.txt
 <pre class="code-block">stats enable</pre>
 <p>Another setting, called "stats uri", would say at which path the page is. The file does not have it.</p>
 <p><strong>Should work:</strong> the visitor gets the page of statistics from lb, at the address 10.0.1.1.</p>
-<p class="step-how">Find the path that HAProxy uses when "stats uri" is left out. Search the file on lb, or the web page under <strong>Manuals</strong>. Then ask for that path on visitor with <code>curl</code>, and choose <strong>Check</strong>. The page that comes back is long, because it is written for a browser.</p>
+<p class="step-how">Find the path that HAProxy uses when "stats uri" is left out. Search the file on lb, or the manual under <strong>Manuals</strong>. Then ask for that path on visitor with <code>curl</code>, and choose <strong>Check</strong>. The page that comes back is long, because it is written for a browser.</p>
 
 === manuals
-[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-mode"}, {"tool": "HAProxy: the whole manual", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html"}, {"tool": "grep", "version": "BusyBox 1.35", "docs": "https://busybox.net/downloads/BusyBox.html#grep", "command": "grep --help"}]
+[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-mode", "page": "haproxy-4.2-http-response", "anchor": "mode"}, {"tool": "HAProxy: the whole manual", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html", "page": "haproxy-contents"}, {"tool": "grep", "version": "BusyBox 1.35", "docs": "https://busybox.net/downloads/BusyBox.html#grep", "command": "grep --help"}]

@@ -23,4 +23,8 @@ Visitors who all ask for the same photo, one after another. The newest is on the
 /shoes/2.jpg
 /hats/1.jpg</pre>
 <p>All photos of one folder should come from the same server. The balancer must then not use the whole address for the hash, but only its first folder. After <code>uri</code>, one more word can stand in the line, and then a number that counts the slashes. Which word?</p>
-<p>Look in HAProxy's <a href="https://docs.haproxy.org/2.6/configuration.html#4.2-balance">configuration manual</a>, at <code>balance</code>. In the list of ways to choose, read the part about <code>uri</code>.</p>
+<p>Look in HAProxy's <a href="?manual=haproxy-4.2-acl&manual-at=balance" data-manual-page="haproxy-4.2-acl" data-manual-anchor="balance">configuration manual</a>, at <code>balance</code>. In the list of ways to choose, read the part about <code>uri</code>.</p>
+
+=== manuals
+[{"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance", "page": "haproxy-4.2-acl", "anchor": "balance"},
+ {"tool": "HAProxy: hash-type", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-hash-type", "page": "haproxy-4.2-cookie", "anchor": "hash-type"}]
