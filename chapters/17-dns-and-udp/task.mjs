@@ -1,6 +1,6 @@
 // The task of chapter 17. Two faults: the service is over TCP (17.1), and web2 has an old answer (17.2), which its check cannot see (17.3).
 import { mountTask } from '../../lesson.mjs';
-import { START, PID, ASK, KEEPALIVED, KEEPALIVED_START, keepalived, askers, saidAddress, shared, answer } from './shared.mjs';
+import { START, PID, ASK, KEEPALIVED, KEEPALIVED_START, keepalivedRuns, keepalived, askers, saidAddress, shared, answer } from './shared.mjs';
 
 const servers = ['web1', 'web2', 'web3'], NEW = '10.0.1.21';
 
@@ -9,7 +9,7 @@ mountTask({
     scene: {
       files: {...Object.fromEntries(servers.map(host => [`${host}:/etc/lab/names`, `${host === 'web2' ? '10.0.1.20' : NEW} chat.example\n`])), 'visitor:/etc/lab/ask': {text: ASK, mode: '755'},
         'lb:/etc/keepalived/keepalived.conf': keepalived({protocol: 'TCP', check: ['DNS_CHECK {', '  name chat.example', '  type A', '}']})},
-      setup: [...servers.map(host => [host, START]), ['lb', KEEPALIVED_START]], balancer: false, after: [askers('chat.example', ['10.0.1.20', NEW])], visitors: null, ready: ['lb', 'ipvsadm -Ln | grep -q 10.0.2.13'],
+      setup: [...servers.map(host => [host, START]), ['lb', KEEPALIVED_START]], balancer: false, after: [askers('chat.example', ['10.0.1.20', NEW])], visitors: null, ready: keepalivedRuns('web3'),
     },
     hosts: ['lb', 'web1', 'web2', 'web3', 'visitor'],
     rows: ['old', 'new'],

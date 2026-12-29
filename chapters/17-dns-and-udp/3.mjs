@@ -1,7 +1,7 @@
 // 17.3 Check a service without connections. A hanging program (kill -STOP) and not a host that is off: when the host is off, Linux on
 // lb notices after a few seconds (no ARP answer), and a UDP_CHECK with a long enough connect_timeout fails after all.
 import { mountLesson } from '../../lesson.mjs';
-import { START, PID, ASK, KEEPALIVED, KEEPALIVED_START, sharing, keepalived, askers, said, shared } from './shared.mjs';
+import { START, PID, ASK, KEEPALIVED, KEEPALIVED_START, keepalivedRuns, sharing, keepalived, askers, said, shared } from './shared.mjs';
 
 const HANG = `kill -STOP ${PID}`;
 const files = servers => ({...Object.fromEntries(servers.map(host => [`${host}:/etc/lab/names`, `10.0.2.1${host.at(-1)} who.example\n`])), 'visitor:/etc/lab/ask': {text: ASK, mode: '755'}});
@@ -28,7 +28,7 @@ mountLesson({
   },
   fix: {
     scene: {files: {...files(two), 'lb:/etc/keepalived/keepalived.conf': keepalived({servers: two, check: ['UDP_CHECK {', '}']})},
-      setup: [...two.map(host => [host, START]), ['web2', HANG], ['lb', KEEPALIVED_START]], balancer: false, after: [askers('who.example')], visitors: null, ready: ['lb', 'ipvsadm -Ln | grep -q 10.0.2.12']},
+      setup: [...two.map(host => [host, START]), ['web2', HANG], ['lb', KEEPALIVED_START]], balancer: false, after: [askers('who.example')], visitors: null, ready: keepalivedRuns('web2')},
     hosts: ['lb', 'visitor', 'web1', 'web2'],
     rows: two,
     said,
