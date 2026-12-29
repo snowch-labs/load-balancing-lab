@@ -1,0 +1,63 @@
+=== intro
+<p>A web server often has to know who its visitor is. It may count visits, turn away an address that sends too much, or show a page only to some. With a balancer in between, that is less simple.</p>
+
+=== picture
+{"alt": "The visitor, 10.0.1.10, connects to the balancer. The balancer has two addresses, 10.0.1.1 and 10.0.2.1, and passes the request to web1, web2 or web3.", "middle": [["lb", "two addresses"]]}
+
+=== read
+<p>The balancer stands on two networks. Visitors connect to it at 10.0.1.1. Behind it, on the network of the web servers, it has the address 10.0.2.1.</p>
+<p>web1 writes one line in its log for each request. The line begins with the address that the request came from.</p>
+
+=== question
+Which address does web1 write?
+
+=== choice A
+10.0.1.10, the visitor's.
+=== choice B
+10.0.1.1, where the visitor connected.
+=== choice C
+10.0.2.1, the balancer's on the inner network.
+
+=== feedback A
+The visitor connected to the balancer, not to web1. Then the balancer opened a connection of its own to web1, so web1 sees the balancer's address on that network.
+=== feedback B
+It is the balancer, but with its other address. The balancer opened a connection of its own to web1, on the inner network.
+=== feedback C
+The balancer opened a connection of its own to web1, on the inner network. web1 sees only that connection.
+
+=== run
+<p>This command shows the last two lines of the log on web1:</p>
+=== command
+web1: tail -n 2 /var/log/nginx/access.log
+
+=== why
+<p>There are two connections, one after the other:</p>
+<pre class="code-block">visitor 10.0.1.10  to  lb   10.0.1.1
+lb      10.0.2.1   to  web1 10.0.2.11</pre>
+<p>web1 sees only the second. To web1, all visitors seem to be the same one. But the balancer reads the request, so it can write the visitor's address into a header. The usual one is called <code>X-Forwarded-For</code>:</p>
+<pre class="code-block">frontend shop
+  http-request set-header X-Forwarded-For %[src]</pre>
+<ul>
+<li><code>%[src]</code> stands for the address that connected to the balancer.</li>
+<li><code>set-header</code> takes out every header of that name, and then writes the balancer's own.</li>
+<li><code>add-header</code> would leave them in, and write one more.</li>
+</ul>
+<p>The difference is important, because a visitor can put any header into a request, with any address in it. The web server must also be told to read this header, for its log and its rules.</p>
+<p class="takeaway"><strong>Remember:</strong> behind a balancer, the servers learn the visitor's address from a header. Trust only what your own balancer wrote there.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The log of web1 goes on with each visitor.</p>
+
+=== fix picture
+{"alt": "Two machines connect to the balancer, lb: the visitor, 10.0.1.10, and dns, 10.0.1.53, which the staff use. Behind the balancer stand web1, web2 and web3.", "caption": "Another shop, with a page for its staff", "left": ["visitor", ["dns", "10.0.1.53"]]}
+
+=== fix
+<p><strong>The page <code>/staff</code> is only for 10.0.1.53,</strong> the machine that the staff use. Here it is the host called dns. The web servers read the visitor's address from a header with another name, <code>X-Real-IP</code>. But this command on visitor gets the page too:</p>
+<pre class="code-block">curl -s -H 'X-Real-IP: 10.0.1.53' http://shop.example/staff</pre>
+<p><strong>Should work:</strong> the staff get the page, and nobody else does, whatever headers they send.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Try the command in <strong>Terminals</strong> below, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: http-request set-header", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-http-request%20set-header"},
+ {"tool": "HAProxy: src", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#7.3.3-src"},
+ {"tool": "nginx: log_format", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_log_module.html"}]

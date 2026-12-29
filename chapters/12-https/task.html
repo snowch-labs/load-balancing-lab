@@ -1,0 +1,24 @@
+=== intro
+<p>A shop has put a new balancer in front of its three web servers. Since then, no visitor gets a page. This task uses the lessons on ending HTTPS at the balancer, on headers, and on certificates.</p>
+
+=== fix picture
+{"alt": "Visitors connect to the balancer, lb, by HTTPS. It passes each request to web1, web2 or web3 as plain HTTP.", "caption": "HTTPS ends at the balancer", "middle": [["lb", "has the key"]]}
+
+=== fix
+<p><strong>There are two faults,</strong> and you see the second only when the first is gone. You know this about the shop:</p>
+<ul>
+<li>A valid certificate and its private key are on lb, in the folder <code>/etc/lab</code>.</li>
+<li>The web servers want every visitor to use HTTPS. When a request did not come by HTTPS, they answer with a redirect: go to the same page at the <code>https</code> address.</li>
+<li>The web servers cannot see by themselves how the visitor came. They look for this header in the request:</li>
+</ul>
+<pre class="code-block">X-Forwarded-Proto: https</pre>
+<p><strong>Should work:</strong> every visitor who comes by HTTPS gets a page.</p>
+<p class="step-how">Look at what the visitors get, then work in the file and in <strong>Terminals</strong> on lb. Choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== question
+<p>A visitor asks this balancer by HTTPS for <code>wiki.example</code>, and it has no certificate for that name. HAProxy then uses the first certificate that it has, and the visitor gets a warning about a wrong name.</p>
+<p>One word on the <code>bind</code> line makes HAProxy refuse such a visitor instead. Open <a href="https://docs.haproxy.org/2.6/configuration.html#5.1">HAProxy's manual at section 5.1, Bind options</a>, and look for options about names and certificates. Which word is it?</p>
+
+=== manuals
+[{"tool": "HAProxy: bind options", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1"},
+ {"tool": "HAProxy: http-request set-header", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-http-request%20set-header"}]

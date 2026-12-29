@@ -1,0 +1,68 @@
+=== intro
+<p>With HTTPS, only the holder of the private key can decrypt what a visitor sends. Some sites do not give their key to the balancer. It then passes on the encrypted bytes, and the web server decrypts them.</p>
+
+=== picture
+{"alt": "Visitors connect to the balancer, lb. web1 and web2 hold the key of shop.example, and web3 holds the key of pay.example.", "middle": [["lb", "no key"]], "right": [["web1", "shop.example"], ["web2", "shop.example"], ["web3", "pay.example"]]}
+
+=== read
+<p>This balancer has no key. A visitor asks for this page, which is on web3:</p>
+<pre class="code-block">https://pay.example/orders/17</pre>
+
+=== question
+What can the balancer read of what the visitor sends?
+
+=== choice A
+Nothing. All of it is encrypted.
+=== choice B
+The name <code>pay.example</code>, but not the page.
+=== choice C
+The name <code>pay.example</code> and the page <code>/orders/17</code>.
+
+=== feedback A
+The very first message is not encrypted yet, and it has the name of the site in it. Everything after that is hidden.
+=== feedback B
+The first message is not encrypted yet, and it has the name of the site in it. The page is asked for later, when all is encrypted.
+=== feedback C
+The first message has only the name in it. The page is asked for later, when all is encrypted.
+
+=== run
+<p>The program <code>tcpdump</code> prints what goes over a network. This command waits for the first message of the next visitor. The program <code>strings</code> then leaves out all that is not text, and all that is shorter than 8 characters:</p>
+=== command
+lb: tcpdump -i eth0 -c 1 -w - 'dst port 443 and greater 500' 2>/dev/null | strings -n 8
+
+=== why
+<ol>
+<li><strong>The visitor's first message is not encrypted.</strong> It says which site the visitor wants, so that the server can answer with the right certificate. This part of the message is called <strong>SNI</strong>, for Server Name Indication. The other word, <code>http/1.1</code>, is a version of HTTP that the visitor can use.</li>
+<li><strong>The balancer read the name, and chose web3.</strong> It passed on this message and all that followed, without opening them.</li>
+<li><strong>The page came later, encrypted.</strong> Only web3 has the key, so only web3 could read <code>/orders/17</code>.</li>
+</ol>
+<p>These are the lines in the balancer's file:</p>
+<pre class="code-block">frontend https
+  mode tcp
+  bind :443
+  tcp-request inspect-delay 5s
+  tcp-request content accept if { req.ssl_hello_type 1 }
+  use_backend pay if { req.ssl_sni -i pay.example }
+  default_backend shop</pre>
+<ul>
+<li><code>tcp</code> means that the balancer passes on bytes, and does not read requests.</li>
+<li>The two <code>tcp-request</code> lines make it wait until the first message is there, for up to 5 seconds.</li>
+<li><code>req.ssl_sni</code> is the name in that message. With <code>-i</code>, capital letters make no difference.</li>
+</ul>
+<p>Some sites also hide the name, with an addition called Encrypted Client Hello. A balancer without the key cannot choose by name then.</p>
+<p class="takeaway"><strong>Remember:</strong> without the key, a balancer can choose by the name in the first message. It cannot see the page or the headers.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The lab signed its own certificates, so <code>--cacert</code> tells <code>curl</code> to trust the lab.</p>
+
+=== fix picture
+{"alt": "Visitors connect to the balancer, lb. web1 holds the key of help.example, and web2 and web3 hold the key of shop.example.", "caption": "Another shop, with a help desk on web1", "middle": [["lb", "no key"]], "right": [["web1", "help.example"], ["web2", "shop.example"], ["web3", "shop.example"]]}
+
+=== fix
+<p><strong>Every second visitor here wants the help desk,</strong> <code>help.example</code>, and gets an error. They are sent to a server of the shop, which has the certificate of another name.</p>
+<p><strong>Should work:</strong> visitors for <code>help.example</code> get a page from web1. The others get one from web2 or web3.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: req.ssl_sni", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#7.3.5-req.ssl_sni"},
+ {"tool": "HAProxy: tcp-request inspect-delay", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-tcp-request%20inspect-delay"}]
