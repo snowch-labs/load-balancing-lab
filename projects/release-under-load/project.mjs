@@ -186,18 +186,21 @@ async function holders(on) {
   for (const host of ['lb', 'lb2']) if ((await on(host, HOLDS)).text.includes(` ${ADDRESS}/`)) found.push(host);
   return found.join(' ');
 }
-// Waits until the holders are `who` and stay so for `stable` seconds, or until `seconds` are up: what they are then. keepalived on a
-// busy guest can need some seconds to settle, after a start and after a move.
-async function held({on, pause}, who, seconds, stable = 2) {
+// Waits until the holders are `who` and stay so for `stable` seconds, or until `seconds` are up: what they are then. With `any`, it
+// also ends when any other answer has stayed the same for `stable` seconds. keepalived on a busy guest can need some seconds to settle.
+async function held({on, pause}, who, seconds, stable = 2, any = false) {
   let now = await holders(on), since = Date.now();
   for (const end = Date.now() + seconds * 1000; ; ) {
-    if (now === who && Date.now() - since >= stable * 1000) return now;
+    if ((now === who || any) && Date.now() - since >= stable * 1000) return now;
     if (Date.now() > end) return now;
     await pause(500);
     const next = await holders(on);
     if (next !== now) { now = next; since = Date.now(); }
   }
 }
+// keepalived in this guest can miss its timer and wait for ever (chapter 9's notes); a signal to read its file wakes it. It changes
+// nothing when keepalived does not run, or when HAProxy has stopped.
+const wake = on => Promise.all(['lb', 'lb2'].map(host => on(host, '[ -s /run/keepalived.pid ] && kill -HUP $(cat /run/keepalived.pid)')));
 
 mountProject({
   file: {},
@@ -323,15 +326,16 @@ mountProject({
       chips: [HOLDS, STAT, 'nft list ruleset', `/etc/lab/crowd ${BUYERS} ${ADDRESS}`],
       async check({on, pause, wrong}) {
         const tools = {on, pause};
-        // Right after a start lb2 may not have taken the address yet, although it does not hear lb: wait until it stays the same.
-        const now = await held(tools, 'lb', 25, 8);
+        // Right after a start lb2 may not have taken the address yet, although it does not hear lb: an answer has to last 6 s.
+        let now = await held(tools, 'lb', 20, 6, true);
+        if (now !== 'lb' && now !== 'lb lb2') { await wake(on); now = await held(tools, 'lb', 12, 4, true); }
         if (now === 'lb lb2') return wrong ? '<p>Both balancers hold the shop\'s address. lb2 takes it when it does not hear lb. What could keep the messages of lb away from lb2? Lesson 9.3 shows two causes.</p>'
           : '<p>Both lb and lb2 hold the shop\'s address now. Only one of them should.</p>';
         if (now !== 'lb') return `<p>${now ? 'Only lb2 holds' : 'Nobody holds'} the shop's address now. While lb works, lb should have it. Choose <strong>Reset</strong> if a program on lb was stopped.</p>`;
         let hint = null;
         try {
           await on('lb', 'ip link set eth0 down');
-          if (await held(tools, 'lb2', 20) !== 'lb2') hint = '<p>Only lb holds the address, and that is right. But when the check cut lb off, lb2 did not take the address over. Is keepalived running on lb2?</p>';
+          if (await held(tools, 'lb2', 12) !== 'lb2' && (await wake(on), await held(tools, 'lb2', 8)) !== 'lb2') hint = '<p>Only lb holds the address, and that is right. But when the check cut lb off, lb2 did not take the address over. Is keepalived running on lb2?</p>';
           else {
             const said = crowdSaid((await on('visitor', `/etc/lab/crowd ${BUYERS} ${ADDRESS}`)).text);
             if (!said) hint = '<p>The buyers did not come. Choose <strong>Check</strong> once more.</p>';
@@ -343,7 +347,8 @@ mountProject({
           await on('lb', 'ip link set eth0 up');
         }
         if (hint) return hint;
-        const last = await held(tools, 'lb', 30, 4);
+        let last = await held(tools, 'lb', 15, 3);
+        if (last !== 'lb') { await wake(on); last = await held(tools, 'lb', 10, 3); }
         if (last === 'lb') return null;
         if (last === 'lb lb2') return '<p>lb2 took over, and every buyer got the sale page. But when lb came back, both held the address. Do lb and lb2 hear each other?</p>';
         return '<p>lb2 took over, and every buyer got the sale page. But lb did not take the address back when it came back. Its priority is higher: what keeps it from taking over?</p>';
