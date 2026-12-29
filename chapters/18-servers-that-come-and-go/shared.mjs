@@ -36,6 +36,18 @@ export async function inPlaces(on) {
   const lines = (await on('lb', places)).text.trim().split('\n').map(line => line.split(','));
   return Object.fromEntries(lines.filter(([, , at]) => /^\d/.test(at ?? '')).map(([, state, at]) => [at.replace(/:\d+$/, ''), state]));
 }
+// How long, in seconds, the balancer still uses server n: it asks until the server is gone, or the limit has passed. It asks the balancer
+// and not the visitors: on a slow device they are too few to tell 5 s from 10 s.
+export async function stays({on, pause}, n, limit) {
+  const from = performance.now();
+  for (let last = 0; ;) {
+    const asked = (performance.now() - from) / 1000;
+    if (!(await inPlaces(on))[address(n)]?.startsWith('UP')) return last;
+    last = asked;
+    if (last > limit) return last;
+    await pause(200);
+  }
+}
 // Waits until every server of the list is up in the balancer: a command for a scene, at most 15 s.
 export const untilUp = count => `i=0; until [ "$(${places} | grep -c 'UP,')" = ${count} ]; do i=$((i + 1)); [ $i -gt 75 ] && break; sleep 0.2; done`;
 

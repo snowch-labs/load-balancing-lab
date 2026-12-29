@@ -20,7 +20,8 @@ Tried in the guest on 2026-12-28 and 29: HAProxy 2.6.12, dnsmasq 2.90, nginx 1.2
 
 - 18.1: the plan's fault, a wrong address of the name server, is a name server that moved to inside. So the example's line does not fix it.
 - 18.2: one change shows both sides, a server that joins and one that leaves. The example has a hold time of 10 s and the part to fix asks for 5 s, so the
-  example's line does not pass. Check allows 8 s, for the name server, the balancer and a visitor on the way. A reload forgets the old addresses, so any value looks
+  example's line does not pass. Check allows 7.5 s, for the name server and the balancer. It asks the balancer
+  how long web1 stays, not the visitors: on GitHub's slower machine, no visitor happened to come to web1 between 8 and 10 s, and a wrong answer passed. A reload forgets the old addresses, so any value looks
   right after it: Check therefore puts web1 on the list and takes it off again, and the text says so.
 - 18.3: a shell script on dns has the part of Kubernetes' readiness probes and EndpointSlices. The learner edits this script, not HAProxy's file. dns gets a route to
   the web servers for it. The page name stands on a line of its own, so that it is in view on a phone.

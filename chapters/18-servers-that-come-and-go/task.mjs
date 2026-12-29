@@ -1,9 +1,9 @@
 // The task of chapter 18: the whole chain, from a server that says that it is not ready to a balancer that lets it go. Two faults in
 // the balancer's file: a place too few, and a hold time of five minutes.
 import { mountTask } from '../../lesson.mjs';
-import { found, readyShop, untilUp, inPlaces, places, LIST, address } from './shared.mjs';
+import { found, readyShop, untilUp, inPlaces, stays, places, LIST, address } from './shared.mjs';
 
-const ENOUGH = 8;       // seconds: the five that are asked for, and time for a visitor who is on the way
+const ENOUGH = 8;       // seconds: the five that are asked for, and time for the list keeper, the name server and the balancer
 
 mountTask({
   fix: {
@@ -21,15 +21,11 @@ mountTask({
       if (used() < 3) return `<p>All three servers are ready and on the list, but the balancer uses only ${used()} of them. Look at what the balancer has in its places: where could one more server go?</p>`;
       await visitors(3, 10000);
       await on('web2', 'rm -f /srv/ready');
-      const from = performance.now(), seconds = () => (performance.now() - from) / 1000;
-      let last = 0;
-      const list = await visitors(so => {
-        if (so.at(-1).code !== '200') last = seconds();
-        return last > ENOUGH || (seconds() > 5 && so.length > 6 && so.slice(-6).every(v => v.code === '200'));
-      }, 20000);
+      const last = await stays({on, pause}, 2, ENOUGH);
+      const list = last > ENOUGH ? [] : (await visitors(8, 30000)).slice(2);         // the first two may have been on the way
       await on('web2', 'touch /srv/ready');
-      if (last > ENOUGH) return `<p>All three servers get visitors. But ${Math.floor(last)} seconds after web2 said that it was not ready, a visitor still got an error from it. web2 was off the list by then: why did the balancer keep it?</p>`;
-      return list.length < 7 ? '<p>Too few visitors came to be sure. Choose <strong>Check</strong> once more.</p>' : null;
+      if (last > ENOUGH) return `<p>All three servers get visitors. But ${Math.floor(last)} seconds after web2 said that it was not ready, the balancer still sent visitors to it, and they got errors. web2 was off the list by then: why did the balancer keep it?</p>`;
+      return list.length < 6 || list.some(v => v.code !== '200') ? '<p>The balancer let web2 go in time, but not every visitor got a page. Choose <strong>Check</strong> once more.</p>' : null;
     },
     answer: '<p>There are only two places for three servers, and an address stays for five minutes after it has left the list. Make more places, and a shorter wait. For example:</p><pre class="code-block">  hold obsolete 1s</pre><pre class="code-block">  server-template place 1-10 web.shop.example:80</pre><p>Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
     passed: 'All three servers get visitors. When web2 said that it was not ready, the balancer soon let it go, and nobody had to change a file.',

@@ -1,9 +1,9 @@
 // 18.2 Servers come and go. One change of the list shows both: web3 joins after one or two seconds, web1 leaves after the hold time.
 // The example keeps an old address for 10 s, and the part to fix allows 5 s: copying the example's line does not pass.
 import { mountLesson } from '../../lesson.mjs';
-import { found, listOf, setList, dnsmasq, places, inPlaces, untilUp, LIST, address } from './shared.mjs';
+import { found, listOf, setList, dnsmasq, places, inPlaces, untilUp, stays, LIST, address } from './shared.mjs';
 
-const ENOUGH = 8;       // seconds: the five that are asked for, and time for the name server, the balancer and the last visitor
+const ENOUGH = 7.5;     // seconds: the five that are asked for, and time for the name server and the balancer
 let joined = 0, left = 0;
 
 mountLesson({
@@ -43,14 +43,10 @@ mountLesson({
       if (!all()) return '<p>All three servers were on the list for ten seconds, and the balancer did not use all of them. It needs a place for each server, and the address of the name server. Every web server has to run.</p>';
       await visitors(3, 10000);
       await on('dns', setList([2, 3]));
-      const from = performance.now(), seconds = () => (performance.now() - from) / 1000;
-      let last = 0;
-      const list = await visitors(so => {
-        if (so.at(-1).server === 'web1') last = seconds();
-        return last > ENOUGH || (seconds() > 4 && so.length > 6 && so.slice(-6).every(v => v.server !== 'web1'));
-      }, 20000);
-      if (last > ENOUGH) return `<p>Check put web1 on the list and took it off again. After ${Math.floor(last)} seconds web1 still got a visitor. Which line says how long the balancer keeps an address that is no longer on the list?</p>`;
-      return list.length < 7 || list.some(v => v.code !== '200') ? '<p>web1 went in time, but not every visitor got a page. Choose <strong>Check</strong> once more.</p>' : null;
+      const last = await stays({on, pause}, 1, ENOUGH);
+      if (last > ENOUGH) return `<p>Check put web1 on the list and took it off again. ${Math.floor(last)} seconds later the balancer still sent visitors to web1. Which line says how long it keeps an address that is no longer on the list?</p>`;
+      const list = (await visitors(8, 30000)).slice(2);         // the first two may have been on the way
+      return list.length < 6 || list.some(v => v.code !== '200' || v.server === 'web1') ? '<p>web1 went in time, but not every visitor got a page from web2 or web3. Choose <strong>Check</strong> once more.</p>' : null;
     },
     answer: '<p>The balancer keeps an address for five minutes (<code>5m</code>) after it has left the list. Make this time shorter, for example:</p><pre class="code-block">  hold obsolete 2s</pre><p>Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
     passed: 'Check put web1 on the list and took it off again, and web1 lost its visitors in time. web2 and web3 served everyone else, and nobody got an error.',
