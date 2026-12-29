@@ -6,6 +6,7 @@ import { balancer, NGINX, DOWN, listed } from './shared.mjs';
 
 const VISITORS = `#!/bin/bash
 # Visitors of one balancer, one after another: visitors-of NAME ADDRESS
+trap '' PIPE      # a connection that is cut must not end this script
 mkfifo /tmp/.pause.$$; exec 9<>/tmp/.pause.$$
 while :; do
   code=000 a=\${EPOCHREALTIME/./}
