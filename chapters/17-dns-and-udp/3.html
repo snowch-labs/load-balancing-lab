@@ -1,0 +1,74 @@
+=== intro
+<p>Three <strong>name servers</strong> run on web1, web2 and web3. Visitors ask lb for the address of a name, with single packets over UDP. <strong>IPVS</strong>, a part of Linux, passes the questions to the three servers in turn.</p>
+
+=== picture
+{"alt": "Visitors ask lb, which passes each question to web1, web2 or web3.", "caption": "Three name servers behind lb"}
+
+=== read
+<p>Now the name server on web2 hangs: the program is still there, but it does nothing. Each visitor waits two seconds for an answer, and then gives up.</p>
+
+=== question
+What do the visitors get in the next half minute?
+
+=== choice A
+All get an answer. IPVS notices that web2 is silent, and asks another server.
+=== choice B
+One or two visitors get no answer. After that, IPVS leaves web2 out.
+=== choice C
+One visitor in three gets no answer, for as long as web2 hangs.
+
+=== feedback A
+IPVS passes a question on once. It does not wait for the answer, so it does not try another server.
+=== feedback B
+That would need something that checks the servers. IPVS does not do that by itself.
+=== feedback C
+IPVS does not check its servers, so web2 kept its turn.
+
+=== run
+<p>This command makes the name server on web2 hang:</p>
+=== command
+web2: kill -STOP $(cat /run/dnsmasq.pid)
+
+=== why
+<ol>
+<li><strong>web2 kept its turn.</strong> IPVS passed every third question to it, and nothing came back.</li>
+<li><strong>Silence is hard to notice.</strong> With UDP there is no connection that fails to open. A question without an answer leaves no other sign.</li>
+</ol>
+<p>So something has to ask the servers a question, and wait for the answer. The program <strong>keepalived</strong> can do that. It checks the servers, and changes the list in IPVS. This is a part of its file; each server has a part like the last one:</p>
+<pre class="code-block">virtual_server 10.0.1.1 53 {
+  protocol UDP
+  lvs_sched rr
+  lvs_method NAT
+  delay_loop 2
+  connect_timeout 1
+  retry 1
+  delay_before_retry 1
+
+  real_server 10.0.2.11 53 {
+    DNS_CHECK {
+      name shop.example
+      type A
+    }
+  }
+}</pre>
+<ul>
+<li>The first four lines are the service: its address and port, over UDP, shared in turn, with the answers coming back through lb.</li>
+<li>The next four are times for the checks: one check every 2 seconds, 1 second for an answer, and one more try after 1 second.</li>
+<li><code>DNS_CHECK</code> asks the server for a name. The server has to know that name. Type <code>A</code> means an address.</li>
+<li>There is also <code>UDP_CHECK</code>, for any service over UDP. It sends one packet, and fails when the packet is refused. When nothing comes back, it takes the server as healthy.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> with UDP, silence can mean anything. A good check asks a real question, and needs an answer.</p>
+
+=== try
+<p>To let the name server on web2 go on, run the command with <code>-CONT</code> on web2.</p>
+
+=== fix picture
+{"alt": "Visitors ask lb, which passes the questions to web1 or web2. web2 hangs.", "caption": "Two name servers, and web2 hangs", "right": ["web1", ["web2", "hangs"]]}
+
+=== fix
+<p><strong>Now there are two name servers, and keepalived runs on lb.</strong> web2 hangs, and keepalived has not noticed. Half of the visitors get no answer. The visitors ask for <code>who.example</code>.</p>
+<p><strong>Should work:</strong> when either name server hangs, keepalived takes it out, and visitors get their answers from the other one.</p>
+<p class="step-how">Leave web2 as it is. Correct keepalived's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}, {"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}]
