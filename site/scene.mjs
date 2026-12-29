@@ -27,7 +27,8 @@ export function sceneScript({files = {}, setup = [], balancer = 'lb', after = []
   if (ready) lines.push(`i=0; until on ${ready[0]} ${quote(ready[1])} >/dev/null 2>&1; do i=$((i + 1)); [ $i -gt 150 ] && break; sleep 0.2; done`);
   if (visitors) {
     const {port = 80, gap = 0.4, path = '/', to = '10.0.1.1'} = visitors;
-    lines.push(`on visitor ${quote(`setsid visitors ${port} ${gap} ${path} ${to} </dev/null >/dev/null 2>&1 &`)}`);
+    // Without the trap, a visitor who writes to a connection that was just reset ends the whole script (SIGPIPE).
+    lines.push(`on visitor ${quote(`trap "" PIPE; setsid visitors ${port} ${gap} ${path} ${to} </dev/null >/dev/null 2>&1 &`)}`);
   }
   lines.push('echo SCENE-READY');
   return lines.join('\n') + '\n';

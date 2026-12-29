@@ -1,7 +1,8 @@
 // The row of visitors: one mark for each visitor, in the row of the server that answered. A visitor who got an error
 // has a mark of its own row, with a cross and the seconds that it waited. Colour is never the only sign.
+// A visitor who waited long for a page has the seconds beside the tick.
 // own: the rows are kinds of visitors, not servers, and each kind has its errors in its own row.
-const KEEP = 60;
+const KEEP = 60, SLOW = 2000;
 
 // said: a lesson's own words for the newest visitor, as a function of {code, server, ms}, when visitors do not ask for pages.
 export function mountStrip(element, servers, said, own = false) {
@@ -31,7 +32,7 @@ export function mountStrip(element, servers, said, own = false) {
         now.textContent = 'Newest visitor: ' + (said ? said({code, server, ms}) : `${server}, ${good ? 'a page' : code === '000' ? 'no answer' : 'error ' + code}`);
         return;
       }
-      if (good) column(server, '✓', '');
+      if (good) column(server, '✓', ms >= SLOW ? seconds(ms) : '');
       else column('error', '✕', seconds(ms));
       count++;
       now.textContent = said ? `Newest visitor: ${said({code, server, ms})}, after ${seconds(ms)}` : good ? `Newest visitor: a page from ${server}, after ${seconds(ms)}`

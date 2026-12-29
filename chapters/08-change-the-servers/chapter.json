@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know how a balancer shares visitors between servers, and how it finds out that a server has stopped.",
+ "lessons": [
+  {"title": "Take a server out", "objective": "See what happens to the visitors of a server when you take it out."},
+  {"title": "A new version for a few visitors", "objective": "Choose how many visitors get a new version of the shop."},
+  {"title": "Change the settings without a break", "objective": "Load a changed file into a balancer that is at work."}
+ ],
+ "task": {"title": "Ready for tonight", "objective": "Prepare a repair and a new version so that both hold after a reload."}
+}
