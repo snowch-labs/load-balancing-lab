@@ -54,18 +54,24 @@ const ruleOfThree = rule.replace('mod 2', 'mod 3').replace('10.0.2.12 . 80', '10
 const keeper = ({page = '/alive', how = 'numgen inc mod 3'} = {}) => `# The Service of the shop, 10.0.9.1, as a program. Reload starts it again.
 # Every second it asks each server for a page, and writes the rule
 # with the servers that answer.
-servers='10.0.2.11:80 10.0.2.12:8080 10.0.2.13:80'
+# The servers, one on each line: the address, then the port.
+servers='10.0.2.11 80
+10.0.2.12 8080
+10.0.2.13 80'
 page=${page}
 
 while :; do
   # Each server that answers gets the next number in the map: 0, 1, 2.
+  # read takes one line of the list at a time, and splits it in two.
   n=0 map=''
-  for server in $servers; do
-    if curl -sf -m 1 http://$server$page > /dev/null; then
-      map="$map $n : \${server%:*} . \${server#*:},"
+  while read -r address port; do
+    if curl -sf -m 1 http://$address:$port$page > /dev/null; then
+      map="$map $n : $address . $port,"
       n=$((n + 1))
     fi
-  done
+  done <<LIST
+$servers
+LIST
   # A new rule only when the map has changed.
   if [ "$map" != "$last" ]; then
     last=$map
@@ -131,8 +137,8 @@ while read -r name from; do
   echo "$name $from $code \${line##* }"
 done < /etc/lab/people
 `;
-const EIGHT = Array.from({length: 8}, (_, i) => 21 + i), OFFICE = ['ann', 'ben', 'cat', 'dan', 'eve', 'fay'];
-const one = 'you 10.0.1.10\n', eight = EIGHT.map(n => `p${n} 10.0.1.${n}\n`).join(''), office = OFFICE.map(name => `${name} 10.0.1.10\n`).join('');
+const EIGHT = Array.from({length: 8}, (_, i) => 21 + i), OFFICE = [1, 2, 3, 4, 5, 6];
+const one = 'you 10.0.1.10\n', eight = EIGHT.map(n => `p${n} 10.0.1.${n}\n`).join(''), office = OFFICE.map(n => `o${n} 10.0.1.10\n`).join('');
 const addresses = ['visitor', EIGHT.map(n => `ip addr add 10.0.1.${n}/24 dev eth0`).join('; ')];
 
 // HAProxy's file for step 4: it keeps each browser on its server with a cookie, checks /ready, and sends a refused visitor elsewhere.
@@ -198,7 +204,7 @@ const NORULE = '<p>lb has no rule for 10.0.9.1 now, so no visitor gets a page. C
 const asked = async on => (await on('visitor', ASK)).text.trim().split('\n').map(line => line.split(' ')).filter(words => words.length === 4)
   .map(([name, from, code, server]) => ({name, from, code, server}));
 const failed = list => list.length === 0 || list.some(p => p.code !== '200');
-const who = p => p.name.startsWith('p') ? `The person at ${p.from}` : p.name[0].toUpperCase() + p.name.slice(1);
+const who = p => p.name.startsWith('o') ? `Person ${p.name.slice(1)} of the office` : `The person at ${p.from}`;
 // Waits until the rule is as wanted, at most about fifteen seconds.
 async function until({on, pause}, wanted) {
   const from = performance.now();
@@ -217,12 +223,19 @@ mountProject({
       hosts: ['lb', 'web1', 'web2', 'web3', 'visitor'],
       chips: [RULES, 'ss -ltn', 'ip route', 'curl -s http://10.0.9.1/'],
       async check({on, visitors, wrong}) {
+        if ((await on('web2', 'pidof nginx')).code) return '<p>The web server on web2 has stopped. Start it again: run <code>nginx</code> on web2.</p>';
         if (!/:8080\s/.test((await on('web2', 'ss -ltn')).text)) return '<p>The web server on web2 no longer listens at port 8080. It has to stay there. Choose <strong>Reset</strong>, and change the rule instead.</p>';
-        const list = await next(visitors), seen = serversOf(list);
+        let list = await next(visitors), seen = serversOf(list);
+        // A rule that chooses at random can leave a server out of six visitors: then watch up to 14 more.
+        if (good(list) && seen.size < 3) {
+          list = list.concat(await visitors(more => more.some(v => v.code !== '200') || serversOf([...list, ...more]).size === 3 || more.length >= 14, 60000));
+          seen = serversOf(list);
+        }
         if (good(list) && seen.size === 3) return null;
         const rules = await rulesOn(on);
         if (!rules.includes('10.0.9.1')) return NORULE;
         if (gaps(rules)) return `<p>${GAPS}</p>`;
+        if (good(list) && /jhash/.test(rules)) return `<p>Every visitor gets a page, but only from ${[...seen].join(' and ')}. All the visitors here come from one address, 10.0.1.10, so a hash of the address gives them all the same number. Let the number change from one visitor to the next.</p>`;
         if (good(list)) return `<p>Every visitor gets a page, but only ${[...seen].join(' and ')} answer${seen.size === 1 ? 's' : ''}. Each of the three servers needs its own number in the map.</p>`;
         const bad = list.filter(v => v.code !== '200'), slow = bad.some(v => v.ms >= 2000), quick = bad.some(v => v.ms < 2000), hints = [];
         if (quick) {

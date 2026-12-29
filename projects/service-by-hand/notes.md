@@ -24,17 +24,19 @@ is not in the guest; the project builds the idea with the course's own tools. Ev
   project was needed because the engine has one editor (see "Engine").
 - Web servers: nginx with `/alive` (always 200) and every other page 503 until `/srv/ready` exists. web2 listens at 8080 in every step.
 - Visitors: `/etc/lab/visit` on visitor, a bash loop that picks a person of `/etc/lab/people` at random and visits with
-  `curl --interface ADDRESS` and a cookie jar per person. `/etc/lab/ask` lets each person visit once and prints name, address, status and server. It runs one curl for each person, all at once, to be quick on a busy machine. (One curl for all, with `--next`, was
-  quicker, but it shares one set of cookies between the visits, and under HAProxy the whole office came to one server.)
-  the checks of steps 3 and 4 use it rather than the row of visitors, so that they know who got which server. It keeps its own cookie
-  jars: when it shared them with the visitors, a jar read while the visitors wrote it lost its cookie, and in one run of step 4 a person
-  moved to another server under HAProxy.
+  `curl --interface ADDRESS` and a cookie jar per person.
+- `/etc/lab/ask` lets each person visit once, and prints name, address, status and server. The checks of steps 3 and 4 use it rather than
+  the row of visitors, so that they know who got which server. It runs one curl for each person, all at once, to be quick on a busy machine.
+  One curl for all, with `--next`, was quicker, but it shares one set of cookies between the visits, and under HAProxy the whole office came
+  to one server. It also keeps cookie jars of its own: when it shared them with the visitors, a jar read while the visitors wrote it lost its
+  cookie, and in one run of step 4 a person moved to another server under HAProxy.
 - `tcp_syn_retries=1` on visitor, as in chapter 19: a lost answer fails after 3 s.
 
 ## Step 1: One address for the shop
 
 Faults: the map names `10.0.2.12 . 80`, and web2 listens at 8080; web3 is not in the map; web3's default route leads to 10.0.2.2.
-Done when every visitor gets a page and all three answer. Check refuses a web2 moved back to 80 (the text says it stays at 8080, because
+Done when every visitor gets a page and all three answer. Step 1 judges "all three answer" from six visitors, and watches up to 14 more when a server is missing, so that `numgen random`
+(the way kube-proxy chooses, lesson 19.2) passes too: with 20 visitors it misses a server in about 1 Check in 1000. Check refuses a web2 moved back to 80 (the text says it stays at 8080, because
 the program of step 2 names 8080).
 
 Hints after a wrong Check, in order: web2 not at 8080; no rule; numbers without a server (`gaps`); every page but fewer than three servers;
@@ -47,6 +49,9 @@ after 3.0 s. A number without a server (`mod 3` with two lines): curl fails at o
 which got a page 1 s late. So this project's hints call that "turned away at once".
 
 ## Step 2: Servers that come and go
+
+The program reads its list of servers line by line (`while read -r address port`), so that it needs no shell syntax beyond
+what chapter 18's list keeper showed and one comment. The two faults stand on plain lines: `page=/alive` and `mod 3`.
 
 `begin` replaces the Service with the program (a colleague's) and restarts it. Faults: `page=/alive`; `numgen inc mod 3` whatever the count.
 Check: stops nginx on web3, waits 3 s, the next four visitors (after one that may be on its way) must all get a page; starts web3 without
@@ -94,6 +99,6 @@ office on one server (only then the kernel-versus-cookie hint).
 
 ## Not sure of
 
-- Whether step 2's program (shell parameter expansion `${server%:*}`) reads well enough for a learner new to the shell; the faults are in
-  plain lines (`page=`, `mod 3`).
+- Whether step 2's program reads well enough for a learner new to the shell (`while read` and a heredoc list are explained only in
+  comments).
 - Kubernetes claims (readiness probe, EndpointSlice, kube-proxy) follow chapters 18 and 19, which checked them in its documentation.

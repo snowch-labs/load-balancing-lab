@@ -10,9 +10,11 @@ export default {steps: [
       {file: three, hint: /wait three seconds[\s\S]*answers/},
       {file: text => text.replace('10.0.2.12 . 80', '10.0.2.12 . 8080'), commands: [route], hint: /only web\d and web\d answer/},
       {file: text => text.replace('mod 2', 'mod 3').replace('10.0.2.12 . 80', '10.0.2.12 . 8080'), hint: /no server in the map/},
+      {file: text => three(text).replace('numgen inc', 'jhash ip saddr'), commands: [route], hint: /one address/},
     ],
     also: [{file: text => three(text).replace('10.0.2.11 . 80,\n      1 : 10.0.2.12 . 8080,\n      2 : 10.0.2.13 . 80', '10.0.2.13 . 80,\n      1 : 10.0.2.11 . 80,\n      2 : 10.0.2.12 . 8080'),
-      commands: [['web3', 'ip route add 10.0.1.0/24 via 10.0.2.1']]}],
+      commands: [['web3', 'ip route add 10.0.1.0/24 via 10.0.2.1']]},
+      {file: text => three(text).replace('numgen inc', 'numgen random'), commands: [route]}],
     solve: {file: three, commands: [route]},
   },
   {
@@ -37,7 +39,7 @@ export default {steps: [
       {file: () => rule('ip daddr 10.0.9.1 tcp dport 80 dnat to 10.0.2.1:80'), hint: /nothing listens at port 80/},
     ],
     also: [
-      {file: () => 'nft delete table ip shop\n', commands: [['lb', 'ip addr add 10.0.9.1/32 dev lo'], HAPROXY]},
+      {file: () => 'nft delete table ip shop 2>/dev/null || true\n', commands: [['lb', 'ip addr add 10.0.9.1/32 dev lo'], HAPROXY]},
       {file: () => rule('ip daddr 10.0.9.1 tcp dport 80 dnat to 10.0.1.1:80'), commands: [HAPROXY]},
     ],
     solve: {file: () => rule('ip daddr 10.0.9.1 tcp dport 80 dnat to 10.0.2.1:80'), commands: [HAPROXY]},
