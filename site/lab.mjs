@@ -4,7 +4,8 @@
 // useNetwork takes {id, label, script}. And the guest reports each visitor on the same serial line as the terminal.
 //
 // The page talks to the guest's shell over the serial line. Each command is framed by \x1eS<id> and \x1eE<id> <status>
-// markers. In the guest, `on HOST CMD` runs a command on a host, and `lab-reset` puts all hosts back.
+// markers. In the guest, `on HOST CMD` runs a command on a host. Before each scene the machine goes back to its saved state;
+// `lab-reset` does the same from inside the guest, and is there for a browser in which that fails.
 // Between \x1d and \x1f stands a visitor's result (guest/bin/visitors): it is taken out here, and sent as the event `visitor`.
 import { man } from './manuals.mjs';
 
@@ -14,7 +15,7 @@ const PATIENCE = 5000;
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export function createLab({base, status, noun = 'servers'}) {
-  let fresh = true, leave = '', emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = null, seq = 0;
+  let fresh = true, leave = '', saved = null, frame = null, emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = null, seq = 0;
   const listeners = new Set(), waiting = new Set();
   const url = name => new URL(name, base).href;
 
@@ -37,6 +38,30 @@ export function createLab({base, status, noun = 'servers'}) {
     waiting.clear();
   }
 
+  const unpacked = () => new Response(saved.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  // A restored machine would repeat its random numbers, and with them its private keys: give it new ones.
+  function reseed() {
+    const seed = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+    return shell(`echo ${seed} | base64 -d | newseed`);
+  }
+  // Puts the whole machine back as it was saved, whatever the learner did. That takes about a second. false: it did not work, and
+  // the guest has to put itself back (lab-reset), which takes much longer. It waits for the command that runs.
+  function restore() {
+    const job = busy.then(async () => {
+      const state = await unpacked();
+      await emulator.stop();
+      // v86 0.5.530 counts the processor's time from the offset of the restore before, so every second restore would leave the guest
+      // with a clock that stands still. Setting the counter to what it is now makes that offset zero.
+      const {cpu} = emulator.v86;
+      cpu.store_current_tsc();
+      cpu.set_tsc(cpu.current_tsc[0], cpu.current_tsc[1]);
+      try { await emulator.restore_state(state); } finally { frame = null; emulator.run(); }
+      return true;
+    }).catch(error => { console.info('restore', error.message); return false; });
+    busy = job;
+    return job;
+  }
+
   async function boot() {
     try {
       let got = 0;
@@ -48,7 +73,8 @@ export function createLab({base, status, noun = 'servers'}) {
       status(`Downloading the ${noun}…`, 0);
       const [bios, vga, snap] = await Promise.all([fetchBytes('seabios.bin', () => {}), fetchBytes('vgabios.bin', () => {}), fetchBytes('lab.bin.gz', tick)]);
       status(`Starting the ${noun}…`, 1);
-      const state = await new Response(snap.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      saved = snap;
+      const state = await unpacked();
       emulator = new globalThis.V86({wasm_path: url('v86.wasm'), memory_size: 128 << 20, vga_memory_size: 2 << 20, autostart: true,
         disable_keyboard: true, disable_mouse: true, bios: {buffer: await bios.arrayBuffer()}, vga_bios: {buffer: await vga.arrayBuffer()},
         initial_state: {buffer: state}});
@@ -59,7 +85,6 @@ export function createLab({base, status, noun = 'servers'}) {
           for (const listener of listeners) listener();
         }
       };
-      let frame = null;
       emulator.add_listener('serial0-output-byte', byte => {
         if (byte === 0x1d) frame = '';
         else if (frame === null) print(byte);
@@ -72,9 +97,7 @@ export function createLab({base, status, noun = 'servers'}) {
         } else if (byte < 0x20 || frame.length > 60) { frame = null; print(byte); } else frame += String.fromCharCode(byte);
       });
       emulator.add_listener('emulator-ready', async () => {
-        // A restored machine would repeat its random numbers, and with them its private keys: give it new ones.
-        const seed = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
-        await shell(`echo ${seed} | base64 -d | newseed`);
+        await reseed();
         booted = true;
         status(`The ${noun} are running.`, null);
         settle(true);
@@ -189,10 +212,12 @@ export function createLab({base, status, noun = 'servers'}) {
     status(`Setting up ${scene.label}…`, null);
     current = null;
     dispatchEvent(new CustomEvent('scene', {detail: {scene, ready: false}}));
+    const clear = fresh || await restore();
+    if (clear && !fresh) await reseed();
     // The script comes in pieces, because the guest's terminal takes no long lines.
     const parts = btoa(String.fromCharCode(...new TextEncoder().encode(scene.script))).match(/.{1,900}/g);
     for (const [i, part] of parts.entries()) await shell(`echo ${part} ${i ? '>>' : '>'} /tmp/.scene`);
-    const result = await shell(`base64 -d < /tmp/.scene > /tmp/.scene.sh; ${fresh ? '' : leave + 'lab-reset >/dev/null 2>&1; '}sh /tmp/.scene.sh; rm -f /tmp/.scene /tmp/.scene.sh`);
+    const result = await shell(`base64 -d < /tmp/.scene > /tmp/.scene.sh; ${clear ? '' : leave + 'lab-reset >/dev/null 2>&1; '}sh /tmp/.scene.sh; rm -f /tmp/.scene /tmp/.scene.sh`);
     fresh = false;
     leave = scene.leave ?? '';
     if (!/SCENE-READY/.test(result.text)) {
