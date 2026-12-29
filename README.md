@@ -8,6 +8,9 @@ A course on load balancing with real HAProxy, nginx and Linux, in the browser, o
 - [`docs/manuals.md`](docs/manuals.md): the manuals that the course ships, their licences, and how they are built
 - `chapters/`: one folder for each chapter. `site/`: the parts that all lessons share. `guest/`: the Linux machine, and how it is built
 - `build.py` makes the pages. Nothing generated is committed, except the manual set in `site/manuals/`
+- The course works without a connection once a learner saves it in Settings. `build.py` lists every file of the site, the machine
+  too, in `course-files.json`, and writes `sw.js`, which reads the saved copy. `node tests/offline.mjs` saves the course, ends every
+  connection, and opens every page
 
 It follows the rules of [course-and-lab-shared](https://github.com/snowch-labs/course-and-lab-shared), and began with the lessons and the machine of
 [Network Lab](https://github.com/snowch-labs/network-lab).

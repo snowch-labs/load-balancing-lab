@@ -12,10 +12,16 @@ import hashlib, html, json, re, shutil, subprocess, sys
 
 ROOT = Path(__file__).parent
 SHARED, OUT = ROOT/'.work/shared', ROOT/'.work/web/load-balancing-lab'
-SHELL = ['code-runner.css', 'header-controls.mjs', 'settings-choice.mjs', 'course-reset.mjs', 'chapter-end.mjs', 'manuals.mjs', 'manual-reader.mjs', 'manuals.css',
+SHELL = ['code-runner.css', 'course-copy.mjs', 'course-files.mjs', 'course-worker.js', 'course-offline.mjs', 'course-offline.css', 'header-controls.mjs', 'settings-choice.mjs', 'course-reset.mjs', 'chapter-end.mjs', 'manuals.mjs', 'manual-reader.mjs', 'manuals.css',
          'manual-reader.css', 'course-parts.css', 'app-status.css', 'editor.mjs', 'editor.css', 'header-controls.LICENSE.txt']
 NAME, TAGLINE = 'Load Balancing Lab', 'Load balancing on real Linux in your browser'
 REPO = 'https://github.com/snowch-labs/load-balancing-lab'
+# The offline copy (docs/offline-update-design.md in the shared repository, "A course of small pages"): course-files.json names every
+# file of the site with its size and SHA-256, and sw.js reads the saved copy. The machine is one of the course's own files, so the
+# list pins no runtime.
+LIST, WORKER = 'course-files.json', 'sw.js'
+SW = "// The course without a connection: shell/course-worker.js reads the copy that Settings saves. It stands beside the first\n" \
+     "// page, because a service worker serves only its own folder.\nself.COURSE_ID = 'load-balancing-lab';\nimportScripts('shell/course-worker.js');\n"
 STEPS = [('read', 'Read and guess'), ('run', 'Run it'), ('why', 'What happened'), ('fix', 'Fix it and check it')]
 
 
@@ -67,7 +73,7 @@ def page(title, body, depth, main='', head='', scripts=''):
 <title>{esc(title)} · {NAME}</title>
 <meta name="course-base" content="{base}">
 {manual}<link rel="icon" type="image/svg+xml" href="{base}icon.svg">
-{''.join(f'<link rel="stylesheet" href="{base}{name}">' + chr(10) for name in ['shell/course-parts.css', 'shell/app-status.css', 'shell/code-runner.css', 'shell/manuals.css', 'shell/manual-reader.css', 'shell/editor.css', 'course.css'])}<script src="{base}theme.js"></script>
+{''.join(f'<link rel="stylesheet" href="{base}{name}">' + chr(10) for name in ['shell/course-parts.css', 'shell/app-status.css', 'shell/course-offline.css', 'shell/code-runner.css', 'shell/manuals.css', 'shell/manual-reader.css', 'shell/editor.css', 'course.css'])}<script src="{base}theme.js"></script>
 {head}{scripts}<script type="module" src="{base}app.mjs"></script>
 <header class="site-header"><a class="brand" href="{base}" data-home><span aria-hidden="true">&gt;_</span> {NAME}</a><small class="header-subtitle" data-subtitle>{TAGLINE}</small><div class="header-actions"></div></header>
 <main{main}>
@@ -279,7 +285,7 @@ def home(parts):
     main = f'''<h1>Learn load balancing by breaking and mending it</h1>
 <p class="lead">Several servers do the work of one, and visitors should not notice when one stops, is full or is replaced. Each lab runs a real balancer and real servers in your browser, on a phone too.</p>
 <p class="how-link"><a href="how-it-works/">How can a browser tab run a balancer and its servers?</a></p>
-<ul class="home-facts"><li>Real HAProxy, nginx and Linux</li><li>Nothing to install</li><li>No sign-up</li><li>Works on a phone</li></ul>
+<ul class="home-facts"><li>Real HAProxy, nginx and Linux</li><li>Nothing to install</li><li>No sign-up</li><li>Works on a phone</li><li>Works offline once saved in Settings</li></ul>
 <p>It starts at the beginning of load balancing and goes on to very large sites. You should be able to type a command in a terminal. {status}</p>
 <p>By the end you can also find answers in the manuals of these programs without the course.</p>
 <section class="home-next" aria-labelledby="home-next-label">
@@ -336,13 +342,30 @@ def build():
     how = (ROOT/'site/how-it-works/index.html').read_text()
     put('how-it-works/index.html', page('How can a browser tab run a balancer and its servers?', how, 1, main=' data-how'))
     put('manuals/index.html', page('Manuals', MANUALS, 1))
+    put(WORKER, SW)
     # Every style and script is named with one version, so that no browser mixes an old one with a new one.
     mark = hashlib.sha256(b''.join(p.read_bytes() for p in sorted(OUT.rglob('*')) if p.suffix in ('.css', '.js', '.mjs'))).hexdigest()[:12]
     for path in OUT.rglob('*.html'):
         path.write_text(re.sub(r'((?:rel="stylesheet" href|script(?: type="module")? src)="[^":?]+\.(?:css|m?js))"', rf'\1?v={mark}"', path.read_text()))
     largest = max(p.stat().st_size for p in OUT.rglob('*') if p.is_file())
     need(largest < 50 << 20, 'a file is larger than 50 MB')
+    (OUT/LIST).write_text(course_files())
     print(len(online), 'chapters,', sum(len(c['pages']) for c in online), 'pages,', sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) >> 20, 'MB in', OUT.relative_to(ROOT))
+
+
+def course_files():
+    """The list of the site's files for the offline copy, as the shared course-files.mjs writes it with --no-runtime. Written last."""
+    rows = []
+    for path in sorted(OUT.rglob('*')):
+        name = path.relative_to(OUT).as_posix()
+        if not path.is_file() or name in (LIST, WORKER):
+            continue
+        data = path.read_bytes()
+        rows.append({'path': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+    rows.sort(key=lambda row: [ord(c) for c in row['path']])
+    known = ''.join(f"{row['sha256']}  {row['path']}\n" for row in rows)
+    return json.dumps({'schema': 1, 'id': hashlib.sha256(known.encode()).hexdigest(), 'runtime': None,
+                       'bytes': sum(row['bytes'] for row in rows), 'files': rows}, indent=1) + '\n'
 
 
 def manual_links(text):
@@ -384,8 +407,11 @@ def check():
         for code in re.findall(r'<code>(.*?)</code>', prose, re.S):
             if re.search(r'[ |=]', html.unescape(code)):
                 bad.append(f'{path.relative_to(OUT)}: inline code with a space or an operator: {code} (put it in a block)')
+    need((OUT/LIST).read_text() == course_files(), f'{LIST} does not list the files of the site as they are')
+    # The shared script reads the same list, and refuses a name that the copy cannot keep.
+    need(subprocess.run(['node', OUT/'shell/course-files.mjs', OUT, '--no-runtime', '--check']).returncode == 0, f'{LIST} differs from what the shared shell writes')
     need(not bad, '\n' + '\n'.join(bad))
-    print('every link leads somewhere')
+    print('every link leads somewhere, and', LIST, 'lists every file')
 
 
 if __name__ == '__main__':
