@@ -96,5 +96,3 @@ for `hash-type consistent`; the answer has it, and `balance uri` alone is one of
 ## Not sure
 
 - random(2) gave 16 once, close to the limit of 20. leastconn stays far below it.
-- The engine's classes (`project-steps`, `project-bench`, `project-bench-title`, `home-project`) have no style yet, so the style check fails; that is the
-  engine's, not this project's.
