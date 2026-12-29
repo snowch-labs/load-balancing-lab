@@ -2,7 +2,7 @@
 // to a web server. `greater 120` leaves out packets without a request, also those of the health checks.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { certificates, crtOf, visitorsFile, visitorsCome } from './shared.mjs';
+import { certificates, crtOf, visitorsFile, visitorsCome, said } from './shared.mjs';
 
 const file = crt => shop().replace('bind :80', `bind :443 ssl crt ${crt}`), come = visitorsCome('https://shop.example/orders/17');
 const both = [['lb', 'shop.crt', ['shop.crt']], ['lb', 'shop.key', ['shop.key']]];
@@ -13,6 +13,7 @@ mountLesson({
   example: {
     scene: {files: {...visitorsFile, 'lb:/etc/haproxy/haproxy.cfg': file('/etc/lab/shop.pem')}, visitors: null, after: [come],
       setup: certificates({shop: {}}, [...both, ['lb', 'shop.pem', ['shop.crt', 'shop.key']]])},
+    said,
     hosts: ['lb', 'visitor', 'web1'],
     chips: [get, "tcpdump -qtnAi eth0 -c 4 'port 443 and greater 120' 2>/dev/null", 'ls -l /etc/lab', 'cat /etc/lab/shop.crt'],
     run: {on: 'lb', command: "tcpdump -qtnAi eth1 -c 1 'dst port 80 and greater 120' 2>/dev/null", shows: /GET \/orders\/17 HTTP/},
@@ -20,6 +21,7 @@ mountLesson({
   fix: {
     scene: {files: {...visitorsFile, 'lb:/etc/haproxy/haproxy.cfg': file('/etc/lab/shop.crt')}, visitors: null, after: [come],
       setup: certificates({shop: {}}, both)},
+    said,
     hosts: ['lb', 'visitor'],
     chips: ['ls -l /etc/lab', 'cat /etc/lab/shop.crt', get],
     file: {},

@@ -16,8 +16,8 @@ export function certificates(issue, put) {
   ].map(line => ['guest', line]);
 }
 
-// One visitor after another over HTTPS, who trusts the lab's authority and asks for each of `urls` in turn. The row of visitors
-// shows "error with the certificate" when curl refuses it (60), and so on; \240 is a space that does not end the word.
+// One visitor after another over HTTPS, who trusts the lab's authority and asks for each of `urls` in turn. When curl gives up,
+// the reason stands in the place of the server's name, and `said` puts it into words below the row of visitors.
 const SCRIPT = `#!/bin/bash
 mkfifo /tmp/.pause.$$; exec 9<>/tmp/.pause.$$
 while :; do
@@ -26,9 +26,9 @@ while :; do
     last=\${out##*$'\\n'} page=\${out%$'\\n'*} code=\${last% *} s=\${last#* } who=-
     case $end in
       0) [ "$code" = 200 ] && who=\${page##* } who=\${who%$'\\n'};;
-      35) code=$'with\\240HTTPS';;
-      47) code=$'from\\240too\\240many\\240redirects';;
-      60) code=$'with\\240the\\240certificate';;
+      35) who=https;;
+      47) who=redirects;;
+      60) who=certificate;;
       *) code=000;;
     esac
     s=\${s/./}
@@ -42,3 +42,6 @@ export const visitorsCome = (...urls) => ['visitor', `setsid /etc/lab/visitors $
 
 // The file that HAProxy's `bind` line names after `crt`.
 export const crtOf = text => /^[ \t]*bind\s[^#\n]*?\scrt[ \t]+([^\s#]+)/m.exec(text)?.[1];
+
+const REASONS = {https: 'error, the balancer does not speak HTTPS', redirects: 'error, too many redirects', certificate: 'error, the certificate was refused'};
+export const said = ({code, server}) => code === '200' ? `a page from ${server}` : REASONS[server] ?? (code === '000' ? 'no answer from the balancer' : `error ${code}`);
