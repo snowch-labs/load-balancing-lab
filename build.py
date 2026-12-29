@@ -142,8 +142,8 @@ def parts_of(source):
     return found
 
 
-def strip(name):
-    return f'''<section class="strip" data-strip="{name}" aria-label="Visitors"><p class="strip-title">Visitors, one after another. The newest is on the right.</p>
+def strip(name, title=None):
+    return f'''<section class="strip" data-strip="{name}" aria-label="Visitors"><p class="strip-title">{title or 'Visitors, one after another. The newest is on the right.'}</p>
 <div class="strip-rows" data-strip-rows aria-hidden="true"></div><p class="strip-now" data-strip-now>The visitors come when the servers are ready.</p></section>'''
 
 
@@ -162,7 +162,7 @@ FIX = '''{text}
 
 def fix_part(parts, where):
     need(parts.get('fix'), f'{where}: no part "fix"')
-    return figure(parts, 'fix picture', 'fix') + FIX.format(text=parts['fix'], strip=strip('fix'))
+    return figure(parts, 'fix picture', 'fix') + FIX.format(text=parts['fix'], strip=strip('fix', parts.get('visitors')))
 
 
 def end_of(chapter, item, base, following):
@@ -226,7 +226,7 @@ def lesson_page(chapter, item, following):
 <div class="controls"><button type="button" class="primary" data-run>Run</button> <a class="source-link" href="#source-and-licences" data-source-link>Source and licences</a></div>
 <div data-output-box hidden><h3 class="output-title" id="output-title">Output</h3>
 <pre class="output output-tall" data-output tabindex="0" aria-labelledby="output-title" data-empty="Output appears here."></pre></div>
-{strip('example')}
+{strip('example', parts.get('visitors'))}
 </div>
 <div class="lesson-feedback feedback-text" data-verdict role="status" hidden></div>
 <div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>''') + step(2, f'''<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
