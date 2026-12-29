@@ -1,0 +1,69 @@
+=== intro
+<p>All visitors of the shop go through its balancer. If the balancer fails, nobody reaches the web servers, however well they work. So the shop has two balancers, lb and lb2, with the same HAProxy file.</p>
+
+=== picture
+{"alt": "Visitors reach the shop at 10.0.1.100, which is on lb. The second balancer, lb2, waits. Both can reach web1, web2 and web3.", "caption": "The shop's address is on lb now", "middle": [["lb", "10.0.1.100"], ["lb2", "waits"]]}
+
+=== read
+<p>Visitors know one address, 10.0.1.100. It does not belong to one machine for good: a program called <strong>keepalived</strong> runs on both balancers and gives the address to one of them. Now it is on lb.</p>
+<p>Then lb is cut off from the network, while visitors keep coming.</p>
+
+=== question
+What do the visitors get?
+
+=== choice A
+Errors, until somebody repairs lb or tells the visitors another address.
+=== choice B
+A page from lb2 at once, as if nothing had happened.
+=== choice C
+One visitor waits for some seconds. After that, lb2 answers at the same address.
+
+=== feedback A
+That happens with one balancer. Here lb2 took the address when it no longer heard from lb.
+=== feedback B
+lb2 did answer, but not at once. It cannot see that lb is gone. It only notices, after some seconds, that lb has gone quiet.
+=== feedback C
+lb2 noticed after some seconds that lb had gone quiet, and took the address. The visitors did not have to change anything.
+
+=== run
+<p>This command turns off the network card <code>eth0</code> on lb, which leads to the visitors. It is as if somebody had pulled out the cable.</p>
+=== command
+lb: ip link set eth0 down
+
+=== why
+<ol>
+<li><strong>lb went quiet.</strong> The balancer that has the address says so once a second, in a short message. The way they talk is called <strong>VRRP</strong>, the Virtual Router Redundancy Protocol.</li>
+<li><strong>lb2 waited for a little over three seconds.</strong> One lost message is no reason to act. After about three, lb2 took the address.</li>
+<li><strong>lb2 told the network.</strong> From then on everything for 10.0.1.100 went to lb2.</li>
+</ol>
+<p>This is keepalived's file on lb2:</p>
+<pre class="code-block">vrrp_instance shop {
+  state BACKUP
+  interface eth0
+  virtual_router_id 51
+  priority 100
+  virtual_ipaddress {
+    10.0.1.100/24
+  }
+}</pre>
+<ul>
+<li><code>virtual_ipaddress</code> holds the address to share. It is the same on both.</li>
+<li><code>virtual_router_id</code> is a number for the pair, also the same on both. A balancer ignores messages with another number.</li>
+<li><code>priority</code> decides between two that work: the higher number gets the address. lb has 110, so it takes the address back when it returns.</li>
+<li><code>state</code> is only how keepalived begins. The file on lb says <code>MASTER</code>, the one that has the address.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> visitors use an address that can move, and the second balancer takes it when the first goes quiet.</p>
+
+=== try
+<p>The first command shows the addresses of a balancer. Run it on lb2. Then connect lb again with the second command, and see where the address is after some seconds.</p>
+
+=== fix picture
+{"alt": "The shop now uses the address 10.0.1.150. lb is off, and lb2 waits.", "caption": "The shop has a new address, and lb is off", "middle": [["lb", "off"], ["lb2", "10.0.1.2"]], "off": ["lb"]}
+
+=== fix
+<p><strong>The shop has moved to a new address, 10.0.1.150, and lb is off for a repair.</strong> The visitors use the new address, but nobody answers there.</p>
+<p><strong>Should work:</strong> lb2 answers the visitors at 10.0.1.150 while lb is off.</p>
+<p class="step-how">Correct keepalived's file on lb2 and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "keepalived.conf: vrrp_instance", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html", "page": "keepalived.conf.5", "anchor": "vrrp-instance-s"}]
