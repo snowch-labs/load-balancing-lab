@@ -76,10 +76,12 @@ Begin: web2 answers pages and photos (port 80), `tc netem delay 800ms` on web1, 
 
 Check: 24 photos on one connection (a, b, c, d three times each, and 1 to 12): all 200; web2 among them; no photo from two servers
 (first: names the photo; later: links lesson 5.4); then the backend that holds web1: web1 still there and not in maintenance, all weights
-equal; then sixty pages six at a time (`curl -Z`): all 60 came, and web1 sent at most 20.
+equal; then 120 pages six at a time (`curl -Z`): all 120 came, and web1 sent at most 40, a third.
 
 Two servers cannot tell a consistent hash from the usual one (when one goes, every photo goes to the other), so the check does not ask
-for `hash-type consistent`; the answer has it, and `balance uri` alone is one of the tested ways.
+for `hash-type consistent`; the answer has it, and `balance uri` alone is one of the tested ways. `random(2)` for the pages is another.
+
+Step 4 has its own line above the visitors (`visitors 4`): six at the same time.
 
 ## What I verified (in the guest, with tests/try.mjs)
 
@@ -89,13 +91,14 @@ for `hash-type consistent`; the answer has it, and `balance uri` alone is one of
 - Step 2: the log lines look like
   `haproxy[98]: 10.0.1.10:42508 [28/Dec/2026:23:19:59.655] shop servers/web2 0/0/3/2/5 500 164 - - ---- 1/1/0/0/0 0/0 "GET / HTTP/1.1"`.
   The statistics frontend answered 200 at /stats and 503 at /.
-- Step 4, sixty pages six at a time with the crowd running, web1 slow and two page servers: roundrobin gave web1 32 and 31; leastconn 4,
-  2 and 5; random(2) 7, 9 and 16. Hence the limit of 20.
+- Step 4, pages six at a time with the crowd running, web1 slow by 800 ms and two page servers. Of 60: roundrobin gave web1 31 to 33,
+  leastconn 2 to 10, random(2) 7 to 17 (eleven runs), and 27 for roundrobin at half speed: a limit on 60 leaves too little room. With
+  1500 ms the numbers hardly change (random(2) 7 to 15). Of 120: roundrobin 59 to 66, leastconn 10 to 15, random(2) 15 to 25 (six runs).
+  Hence 120 pages and a limit of 40, a third.
 - `node tests/lesson.mjs p1` (phone and wide) passed four times, twice after the engine's last change, and `node tests/lesson.mjs p1 phone slow`
   passed once. At half speed, roundrobin still gave the slow web1 27 of 60.
 
 ## Not sure
 
-- The line above the row of visitors is one for the whole project ("one after another"); in step 4 six visitors come at a time.
-
-- random(2) gave 16 once, close to the limit of 20. leastconn stays far below it.
+- Why random(2) lets the slow server have more than leastconn does with only two servers was not looked into; the limit only needs the
+  measured numbers.

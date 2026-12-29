@@ -37,7 +37,10 @@ export default {steps: [
       {file: text => text.replace(server('web1'), server('web1', 80, ' check weight 1')).replace(server('web2') + '\n', server('web2', 80, ' check weight 4') + '\n').replace('backend photos\n', 'backend photos\n  balance uri\n' + server('web2') + '\n'), hint: /different weights/},
       {file: text => text.replace('backend photos\n', 'backend photos\n  balance uri\n' + server('web2') + '\n'), hint: /slow web1 sent/},
     ],
-    also: [{file: text => text.replace('balance roundrobin', 'balance leastconn').replace('backend photos\n', 'backend photos\n  balance uri\n' + server('web2') + '\n')}],
+    also: [
+      {file: text => text.replace('balance roundrobin', 'balance random(2)').replace('backend photos\n', 'backend photos\n  balance uri\n  hash-type consistent\n' + server('web2') + '\n')},
+      {file: text => text.replace('balance roundrobin', 'balance leastconn').replace('backend photos\n', 'backend photos\n  balance uri\n' + server('web2') + '\n')},
+    ],
     solve: {file: text => text.replace('balance roundrobin', 'balance leastconn').replace('backend photos\n', 'backend photos\n  balance uri\n  hash-type consistent\n' + server('web2') + '\n')},
   },
 ]};

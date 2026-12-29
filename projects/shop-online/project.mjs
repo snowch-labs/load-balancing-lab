@@ -203,7 +203,7 @@ mountProject({
     {
       scene: scenes[3], begin: begins[3],
       hosts: ['lb', 'visitor'],
-      chips: ['tail -n 6 /var/log/haproxy.log', "curl -s 'http://shop.example/photos/[1-6].jpg'", "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-60]' | sort | uniq -c"],
+      chips: ['tail -n 6 /var/log/haproxy.log', "curl -s 'http://shop.example/photos/[1-6].jpg'", "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-120]' | sort | uniq -c"],
       async check({on, pause, wrong}) {
         if (!await listening(on)) return NOT_RUNNING;
         const now = await settled({on, pause});
@@ -217,14 +217,15 @@ mountProject({
         if (split.length) return wrong ? '<p>The same photo still comes from both servers. What can choose the server, so that it is the same each time? <a href="../../lessons/5-4/">Lesson 5.4</a> shows it.</p>'
           : `<p>Both servers send photos, but the same photo came from both of them: /photos/${split[0]}.jpg, asked three times. Then each server has to keep every photo in its memory.</p>`;
         if (from.size < 2) return '<p>Each photo comes from one server, but all of them from the same one. Both web2 and web3 should send photos.</p>';
-        // The pages: web1 is slow. It stays in, with the same weight as web2, and gets clearly fewer of sixty pages.
+        // The pages: web1 is slow. It stays in, with the same weight as web2, and gets at most a third of 120 pages.
         const pages = now.filter(row => row.backend === now.find(one => one.host === 'web1')?.backend);
         if (!pages.length || pages.find(row => row.host === 'web1').status === 'MAINT') return '<p>web1 is not in the shop any more. It is slow, but it still works, and tomorrow another server may be slow: put it back, and let the balancer choose.</p>';
         if (new Set(pages.map(row => row.weight)).size > 1) return '<p>The servers of the pages have different weights now. That is a fixed share, and it is wrong as soon as another server is slow. Give them the same weight, and change how the balancer chooses.</p>';
-        const {text} = await on('visitor', "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-60]' | sort | uniq -c");
+        // 120 pages: round robin gave web1 59 to 66, fewest connections 10 to 15, and random(2) 15 to 25 (notes.md).
+        const {text} = await on('visitor', "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-120]' | sort | uniq -c");
         const count = name => +(new RegExp(`(\\d+) hello from ${name}`).exec(text)?.[1] ?? 0), web1 = count('web1'), all = web1 + count('web2') + count('web3');
-        if (all < 60) return `<p>Only ${all} of 60 pages came. Ask for a page yourself on visitor, and read what comes back.</p>`;
-        if (web1 > 20) return `<p>Of 60 pages, asked six at a time, the slow web1 sent ${web1}. ` + (wrong ? 'Look at the line that begins with <code>balance</code> in the backend of the pages. Which way of choosing looks at how busy each server is?</p>' : 'The balancer does not look at how busy a server is.</p>');
+        if (all < 120) return `<p>Only ${all} of 120 pages came. Ask for a page yourself on visitor, and read what comes back.</p>`;
+        if (web1 > 40) return `<p>Of 120 pages, asked six at a time, the slow web1 sent ${web1}. ` + (wrong ? 'Look at the line that begins with <code>balance</code> in the backend of the pages. Which way of choosing looks at how busy each server is?</p>' : 'The balancer does not look at how busy a server is.</p>');
         return null;
       },
       answer: '<p>The log shows that web1 takes almost two seconds for each page. In the backend of the pages, the balancer should look at how busy each server is:</p><pre class="code-block">  balance leastconn</pre><p>In the backend of the photos, the address of the photo chooses the server, and web2 comes in:</p><pre class="code-block">backend photos\n  balance uri\n  hash-type consistent\n  server web2 10.0.2.12:80 check\n  server web3 10.0.2.13:8080 check</pre><p>Choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>',
