@@ -1,0 +1,55 @@
+=== intro
+<p>With <strong>NFS</strong>, the Network File System, a computer uses a folder on a server as if it were its own. Here two servers, web1 and web2, each share a folder, and the balancer HAProxy stands in front of them.</p>
+
+=== picture
+{"middle": [["lb", "HAProxy"]], "right": ["web1", "web2"], "off": ["web1"], "alt": "The visitor reaches web1 and web2 through the balancer, lb. web1 is off."}
+
+=== read
+<p>The visitor opened the shared folder through the balancer, and got web1. It wrote a file there, <code>order.txt</code>. Then the NFS server on web1 stopped.</p>
+<p>The balancer checks its servers, so it knows that web1 is off. Now the visitor reads its file.</p>
+
+=== question
+What does the visitor get?
+
+=== choice A
+Its order. The balancer sends the visitor to web2, and nothing is lost.
+=== choice B
+An error: there is no such file.
+=== choice C
+Nothing yet. It waits until web1 is back.
+
+=== feedback A
+The visitor did get to web2. But web2 has a folder of its own, and nobody had put the order there.
+=== feedback B
+The visitor was moved to web2, which has a folder of its own, without the order.
+=== feedback C
+That is what happens when web1 is the only server. Here the balancer had another one, web2, and it answered at once.
+
+=== run
+<p>On the visitor, the shared folder is at <code>/srv/files</code>. This command shows the file:</p>
+=== command
+visitor: cat /srv/files/order.txt
+
+=== why
+<ol>
+<li><strong>The connection to web1 ended.</strong> The visitor's computer connected again by itself, to the same address: the balancer's.</li>
+<li><strong>The balancer chose web2.</strong> It passes on bytes here, and knows nothing of files.</li>
+<li><strong>web2 looked in its own folder.</strong> The order is not there. It is still on web1, but the visitor is told that it does not exist.</li>
+</ol>
+<p>For web pages, another server is as good as the first when both have the same pages. For files that visitors write, it is not. With web1 alone behind the balancer, the visitor would wait, and go on when web1 is back.</p>
+<p class="takeaway"><strong>Remember:</strong> a balancer moves visitors to another server, and never their files.</p>
+
+=== try
+<p>Look in <code>/run/files</code> on web1 and on web2: this is the folder that each of them shares. The last command starts the NFS server on web1 again.</p>
+
+=== fix picture
+{"caption": "web1 has the files", "middle": [["lb", "HAProxy"]], "right": ["web1", "web2"], "alt": "The same network. web1 and web2 both run."}
+
+=== fix
+<p><strong>Now both servers run, and web1 restarts now and then.</strong> The word <code>backup</code> in the balancer's file means that web2 gets visitors only while web1 is off. Then the visitor is told that its order does not exist.</p>
+<p><strong>Should work:</strong> while web1 is off, the visitor waits. When web1 is back, the visitor reads its order.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>, then <strong>Check</strong>. The check stops web1 and starts it again, and takes up to a minute.</p>
+
+=== manuals
+[{"tool": "HAProxy: backup", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-backup"},
+ {"tool": "NFS: nfs(5)", "version": "2.6.2", "docs": "https://manpages.debian.org/bookworm/nfs-common/nfs.5.en.html"}]

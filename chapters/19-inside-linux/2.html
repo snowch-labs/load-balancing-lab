@@ -1,0 +1,68 @@
+=== intro
+<p>Kubernetes runs programs on many machines. It can give several copies of a program one address, and calls this a <strong>Service</strong>. There is no Kubernetes in this shop, but the address of a Service can be built by hand, with a rule in the Linux kernel.</p>
+
+=== picture
+{"alt": "Visitors ask 10.0.9.1. Their connections come to lb, where a rule sends each one to web1, web2 or web3.", "middle": [["lb", "the rule"]]}
+
+=== read
+<p>The visitors now ask 10.0.9.1. No machine in the shop has this address. When a connection to its port 80 comes to lb, a rule in the kernel sends it to web1, web2 or web3 in turn, and the visitors get their pages.</p>
+<p>The command <code>ping</code> sends a small message to an address, and waits for an answer to it.</p>
+
+=== question
+The visitors get pages from 10.0.9.1. Does it also answer a ping?
+
+=== choice A
+Yes: the rule sends the ping to a web server too.
+=== choice B
+Yes: lb answers it, because the rule is on lb.
+=== choice C
+No: nothing answers for this address.
+
+=== feedback A
+The rule is only for connections to port 80. A ping has no port, so the rule leaves it alone.
+=== feedback B
+The rule does not make 10.0.9.1 an address of lb. lb only says that it does not know where 10.0.9.1 is.
+=== feedback C
+Only the rule knows 10.0.9.1, and the rule is for connections to port 80. A ping has no port.
+
+=== run
+<p>This command sends two pings from the visitors' machine, while the visitors go on asking for pages:</p>
+=== command
+visitor: ping -c 2 10.0.9.1
+
+=== why
+<p>For the ping, lb had no rule, and it knows no network with 10.0.9.1. So it said "Destination Net Unreachable". This is the rule, for the program <code>nft</code>:</p>
+<pre class="code-block">chain visitors {
+  type nat hook prerouting priority dstnat;
+  ip daddr 10.0.9.1 tcp dport 80 \
+  dnat to numgen inc mod 3 map {
+    0 : 10.0.2.11 . 80,
+    1 : 10.0.2.12 . 80,
+    2 : 10.0.2.13 . 80
+  }
+}</pre>
+<ul>
+<li>The word <code>prerouting</code> means that the kernel looks at the rule before it decides where a packet goes.</li>
+<li>With <code>daddr</code> and <code>dport</code>, the rule is only for packets to this address and port. The <code>\</code> joins the line to the next one.</li>
+<li>The counter, <code>numgen</code>, gives 0, 1, 2, and then 0 again: one number for each new connection.</li>
+<li>The <code>map</code> gives each number a server and the port of the program there.</li>
+<li>With <code>dnat</code>, the kernel writes that server and port in place of 10.0.9.1 and port 80.</li>
+</ul>
+<p>In Kubernetes a program called kube-proxy usually writes such rules, on every machine. One difference: they pick a server at random, not in turn.</p>
+<p class="takeaway"><strong>Remember:</strong> the address of a Service can be a rule, and not a machine.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On lb, <code>nft</code> shows the rule as the kernel has it.</p>
+
+=== fix picture
+{"alt": "The same network, with visitors, lb, and web1, web2 and web3.", "middle": [["lb", "the rule"]]}
+
+=== fix
+<p><strong>Now every third visitor is turned away at once.</strong> The programs on all three web servers run, but the rule sends some visitors to a port where nothing listens.</p>
+<p>In the terminals, this command lists the ports where the programs of a host listen:</p>
+<pre class="code-block">ss -ltn</pre>
+<p><strong>Should work:</strong> every visitor gets a page, and all three servers answer.</p>
+<p class="step-how">Find the server whose port is different. Correct the rule file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nft", "version": "1.0.6", "docs": "https://manpages.debian.org/bookworm/nftables/nft.8.en.html"}, {"tool": "Kubernetes: how a Service gets its address", "version": "", "docs": "https://kubernetes.io/docs/reference/networking/virtual-ips/"}]

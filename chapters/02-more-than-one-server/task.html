@@ -1,0 +1,25 @@
+=== intro
+<p>The shop moves to a new balancer. Somebody wrote its file in a hurry, and the first visitors are already here.</p>
+
+=== fix picture
+{"alt": "Visitors connect to lb at 10.0.1.1. The servers are web1 at 10.0.2.11, web2 at 10.0.2.12 and web3 at 10.0.2.13. Each listens on port 80."}
+
+=== fix
+<p><strong>The file has three mistakes.</strong> The three servers are fine: each has the page on port 80.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>The balancer starts.</li>
+<li>Every visitor gets a page.</li>
+<li>web1, web2 and web3 take turns.</li>
+</ul>
+<p class="step-how">Correct one mistake at a time, and choose <strong>Reload</strong> after each. The balancer writes its log to <code>/var/log/haproxy.log</code> on lb.</p>
+
+=== question
+<p>You keep the page of statistics open in a web browser all day, and you want the browser to load it again by itself every few seconds. HAProxy has a setting for that. It stands beside the line that turns the page on:</p>
+<pre class="code-block">frontend stats
+  bind 10.0.2.1:8404
+  stats uri /stats</pre>
+<p>Open <a href="https://docs.haproxy.org/2.6/configuration.html">HAProxy's configuration manual</a> and search it for <code>stats</code>. What is the setting called?</p>
+
+=== manuals
+[{"tool": "HAProxy: configuration manual", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html"}]
