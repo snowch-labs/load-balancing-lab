@@ -33,5 +33,5 @@ HAProxy 2.6.12 on lb, three web servers, one visitor after another. The large fi
 ## Not sure
 
 - Whether a learner sees that a visitor with a large file is there before its tick appears. The row of visitors shows each visitor only when it has ended.
-- In 8.1, a learner who runs `nginx -s quit` within a second or two after Reset passes without a drain. HAProxy marks a server that has just started as down after one failed check, so really nobody is sent there. Later, a visitor always meets the stopped server.
+- In 8.1, a learner who runs `nginx -s quit` within a second or two after Reset passes without a drain. Right after its own start, HAProxy counts a server as down after one failed check, and not three (7 of 9 tries), and in 4 of the 9 no visitor met the stopped server. The page is then right to accept it. A few seconds later, a visitor met it in every try.
 - The check of 8.3 also connects many times a second while the script runs, because the gap between a soft stop and a new start can be too short for the usual visitors. It waits for a large file, so it takes 10 to 30 seconds.
