@@ -44,6 +44,24 @@ export function createLab({base, status, noun = 'servers'}) {
     const seed = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
     return shell(`echo ${seed} | base64 -d | newseed`);
   }
+  // v86 translates the guest's programs while they run, and a restore throws all of it away: for some seconds the guest then works at
+  // half its speed, and a check can run out of time. So a restore changes only the pages of memory that differ, and drops the
+  // translations of those. (v86 itself drops a page's translations when the guest writes to it, so the others still fit.)
+  function keepCode(cpu) {
+    cpu.jit_clear_cache = () => {};
+    cpu.unpack_memory = (used, packed) => {
+      const memory = cpu.mem8, now = new Int32Array(memory.buffer, memory.byteOffset, memory.length >> 2), empty = new Uint8Array(4096);
+      for (let page = 0, at = 0; page < memory.length >> 12; page++) {
+        const saved = used.get(page) ? packed.subarray(at++ << 12, at << 12) : empty;
+        const words = saved.byteOffset & 3 ? new Int32Array(saved.slice().buffer) : new Int32Array(saved.buffer, saved.byteOffset, 1024);
+        let i = 0;
+        while (i < 1024 && words[i] === now[(page << 10) + i]) i++;
+        if (i === 1024) continue;
+        cpu.jit_dirty_cache(page << 12, (page + 1) << 12);
+        memory.set(saved, page << 12);
+      }
+    };
+  }
   // Puts the whole machine back as it was saved, whatever the learner did. That takes about a second. false: it did not work, and
   // the guest has to put itself back (lab-reset), which takes much longer. It waits for the command that runs.
   function restore() {
@@ -55,7 +73,8 @@ export function createLab({base, status, noun = 'servers'}) {
       const {cpu} = emulator.v86;
       cpu.store_current_tsc();
       cpu.set_tsc(cpu.current_tsc[0], cpu.current_tsc[1]);
-      try { await emulator.restore_state(state); } finally { frame = null; emulator.run(); }
+      keepCode(cpu);
+      try { await emulator.restore_state(state); } finally { frame = null; delete cpu.unpack_memory; delete cpu.jit_clear_cache; emulator.run(); }
       return true;
     }).catch(error => { console.info('restore', error.message); return false; });
     busy = job;
