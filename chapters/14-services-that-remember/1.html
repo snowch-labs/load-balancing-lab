@@ -1,0 +1,71 @@
+=== intro
+<p>In a shop, a visitor puts things in a basket, and the shop has to remember them until the visitor pays. This shop runs on three web servers behind a <strong>load balancer</strong>, HAProxy, which sends each request to the next server in turn.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each request to web1, web2 or web3."}
+
+=== read
+<p>Each web server keeps its baskets in its own files. The address of a request says whose basket it is and what to do. For example, <code>/anna/add/tea</code> puts tea in Anna's basket, and <code>/anna/basket</code> shows what is in it.</p>
+<p>Anna adds tea, then bread, then milk. Then she looks at her basket. That makes four requests.</p>
+
+=== question
+What is in the basket that she sees?
+
+=== choice A
+Tea, bread and milk
+=== choice B
+Only the tea
+=== choice C
+Nothing
+
+=== feedback A
+That needs one basket that all three requests reach. Here each request went to another server, which started a basket of its own.
+=== feedback B
+Each request went to the next server. The fourth one was back at the first server, which had only got the tea.
+=== feedback C
+The first three requests went to three servers, but there is no fourth server. The last request was back at the first one, which had got the tea.
+
+=== run
+<p>This command sends Anna's four requests with <code>curl</code>. Like a browser, <code>curl</code> can keep the cookies that it gets and send them back: <code>-c</code> writes them to a file and <code>-b</code> reads them. The option <code>-s</code> leaves out its progress messages.</p>
+=== command
+visitor: for do in add/tea add/bread add/milk basket; do curl -s -c /tmp/jar -b /tmp/jar http://shop.example/anna/$do; done
+
+=== why
+<ol>
+<li><strong>Three servers started three baskets.</strong> No server knows what the others have in their files.</li>
+<li><strong>The fourth request was back at the first server.</strong> It showed all that it had: the tea.</li>
+</ol>
+<p>Nothing told the balancer that these requests came from the same visitor. A <strong>cookie</strong> can do that. It is a short text that comes with an answer, and the browser sends it back with each later request. HAProxy can add one itself:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  cookie SRV insert
+  default-server check
+  server web1 web1:80 cookie s1
+  server web2 web2:80 cookie s2
+  server web3 web3:80 cookie s3</pre>
+<ul>
+<li>The line <code>cookie</code> with <code>insert</code> adds a cookie to the answers. Its name here is <code>SRV</code>, and you can choose another.</li>
+<li>At the end of a server's line, <code>cookie</code> gives the value that stands for this server. Each server needs a value of its own.</li>
+<li>A visitor without a cookie goes to the next server in turn. A visitor who sends back <code>s2</code> goes to web2.</li>
+<li>The line <code>default-server</code> gives all servers the same options. Here that is <code>check</code>, so the balancer checks whether each server still works.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> when servers keep something for a visitor, the balancer has to bring that visitor back to the same server. A cookie tells it which one.</p>
+
+=== try
+<p>The shop is a short script made for this course, not a real shop program. To read it, run <code>cat</code> with its path on web1, as in the first button. Each basket is a file in <code>/srv</code>.</p>
+
+=== visitors
+Each visitor puts tea in a basket and then pays. A tick is in the row of the server that took the money. The newest is on the right.
+
+=== fix picture
+{"alt": "The same network: visitors, the balancer lb, and web1, web2 and web3."}
+
+=== fix
+<p><strong>This balancer adds a cookie, and some baskets still get lost.</strong> The row below shows visitors who pay. The error <code>404</code> means that the server has no basket for this visitor.</p>
+<p><strong>Should work:</strong> every visitor can pay, and all three servers get visitors.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: cookie, in a backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-cookie"},
+ {"tool": "HAProxy: cookie, for a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-cookie"},
+ {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]
