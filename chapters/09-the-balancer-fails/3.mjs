@@ -1,7 +1,7 @@
 // 9.3 Both think they are in charge. lb2 drops lb's messages, so it takes the address after about 3.4 s. lb still hears lb2, whose
 // priority is lower, so lb goes on, and tells the network that the address is on lb: the visitors go to lb2 for a moment, or not at all.
 import { mountLesson } from '../../lesson.mjs';
-import { pair, holds, holders, held } from './shared.mjs';
+import { pair, holds, holders, held, settled } from './shared.mjs';
 
 const open = `flush ruleset
 table ip filter {
@@ -38,7 +38,8 @@ mountLesson({
     },
   },
   fix: {
-    scene: {...scene(strict)},
+    // Both have the address from the start, so that Check never comes before the fault.
+    scene: {...scene(strict), ready: settled('lb2')},
     hosts: ['lb2', 'lb', 'visitor'],
     rows: ['lb', 'lb2'],
     chips: [holds, 'nft list ruleset', 'timeout 5 tcpdump -n -i eth0 vrrp'],

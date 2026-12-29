@@ -43,6 +43,9 @@ export function pair({lb = keepalived({state: 'MASTER', priority: 110}), lb2 = k
 // The editor for keepalived's file.
 export const file = host => ({host, path: KEEPALIVED, name: 'keepalived program', test: 'keepalived -t', reload: 'kill -HUP $(cat /run/keepalived.pid)', keys: true});
 
+// A scene that begins when HOST has the address. A reload in the first tenth of a second after its start can leave keepalived stuck.
+export const settled = (host, address = '10.0.1.100') => [host, `${holds} | grep -q ' ${address}/'`];
+
 // Who holds the address now: 'lb', 'lb2', 'lb lb2' or ''.
 export async function holders(on, address = '10.0.1.100') {
   const names = [];
