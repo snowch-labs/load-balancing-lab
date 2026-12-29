@@ -1,0 +1,133 @@
+=== intro
+<p>Today the shop has a sale, and a new version of its web servers is ready. In this project you prepare the shop for the buyers, put the new version on the servers while visitors keep coming, and keep the shop open when a part of it fails.</p>
+<p>You need what chapters 6 to 11 taught, and a little of chapters 1 to 5. This time you choose the commands and the settings yourself. There are five steps, all on the same shop, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The shop itself lives in this tab only. When you come back later, the page builds the shop again as it is at the start of your step.</p>
+
+=== visitors
+Visitors of the shop. The newest is on the right.
+
+=== picture 1
+{"alt": "Visitors come to the balancer, lb, which passes them to web1, web2 and web3. Each server makes the sale page.", "caption": "The shop before the sale"}
+
+=== step 1
+<p>At noon the sale begins, and many buyers ask for the sale page at the same moment. A server needs about two seconds for this page, and it can make only a few at once. A buyer who comes when it is full gets the error 500. Nobody has measured yet how many each server can make. They are not all the same.</p>
+<p>Prepare the balancer, so that buyers who do not fit wait their turn.</p>
+<p><strong>Done when:</strong> twelve buyers who ask for the sale page at the same moment all get it, and no server answers with an error. The check sends them, and you can send them yourself under <strong>Terminals</strong>.</p>
+
+=== hint 1.1
+<p>Two settings work together here: a limit for each server, and the time that a buyer may wait in the balancer. <a href="../../lessons/7-1/">Lesson 7.1</a> shows both.</p>
+
+=== hint 1.2
+<p>To find a server's limit, ask it for the sale page with more and more at once, from lb, as in <a href="../../lessons/10-2/">lesson 10.2</a>. This asks web1 for six pages, three at a time:</p>
+<pre class="code-block">ab -n 6 -c 3 http://10.0.2.11/sale</pre>
+<p>When <code>ab</code> prints a line Non-2xx responses, the server was full.</p>
+
+=== hint 1.3
+<p>With a limit, the twelve buyers come in rounds of two seconds. The last ones wait for some rounds. Is the time in the queue long enough for that?</p>
+
+=== outline 1
+<ol>
+<li>Measure, from lb, how many sale pages each server makes at once without an error.</li>
+<li>Give each server that limit in the balancer's file.</li>
+<li>Work out how long the last buyer waits, and let buyers wait in the queue for longer than that.</li>
+<li>Reload, and send the twelve buyers.</li>
+</ol>
+
+=== picture 2
+{"alt": "The balancer, lb, in front of web1 and web2 with version 1, and web3 with version 2.", "caption": "The new version is on web3", "right": [["web1", "version 1"], ["web2", "version 1"], ["web3", "version 2"]]}
+
+=== step 2
+<p>The new version is on web3 now. It is new, so only a few visitors should see it at first: one visitor in five. The rest go to web1 and web2.</p>
+<p>And the new version has a fault: right now it answers every visitor with the error 500. Look at the visitors. The team is mending it, and nobody can say when it fails again.</p>
+<p><strong>Done when:</strong> while the new version fails, no visitor gets its error. When it works, web3 comes back by itself and gets about one visitor in five. To see that, the check repairs web3 for a moment.</p>
+
+=== hint 2.1
+<p>The balancer still thinks that web3 is well. What does its health check ask web3? <a href="../../lessons/6-2/">Lesson 6.2</a> is about a check that only connects.</p>
+
+=== hint 2.2
+<p>A server's share of the visitors is its weight divided by all the weights together, as in <a href="../../lessons/8-2/">lesson 8.2</a>. A server line without <code>weight</code> has the weight 1.</p>
+
+=== outline 2
+<ol>
+<li>Let the health check ask for a page, so that it sees the error.</li>
+<li>Choose weights for the three servers that give web3 one fifth.</li>
+<li>Reload, and see that web3 gets no visitors while it fails.</li>
+</ol>
+
+=== picture 3
+{"alt": "The balancer, lb, in front of web1 and web2 with version 1, and web3 with version 2. Buyers load the sale page all the time.", "caption": "Two servers still have version 1", "right": [["web1", "version 1"], ["web2", "version 1"], ["web3", "version 2"]]}
+
+=== step 3
+<p>The new version works. Now it goes on web1 and web2 too. On each web server this command puts it there:</p>
+<pre class="code-block">/etc/lab/upgrade</pre>
+<p>It stops nginx at once, and starts it again with version 2 after eight seconds. Meanwhile the sale goes on: three buyers load the sale page, one after another, all the time.</p>
+<p><strong>Done when:</strong> web1, web2 and web3 run version 2, each gets a third of the visitors, and no visitor has lost a page since this step began. The check reloads the balancer first, so what has to last must stand in its file.</p>
+
+=== hint 3.1
+<p>Upgrade one server at a time, so that two always work. Before a server stops, the balancer must stop sending it new visitors, and the buyers on it must finish. <a href="../../lessons/8-1/">Lesson 8.1</a> shows how.</p>
+
+=== hint 3.2
+<p>The stats show how many visitors each server has right now, in the column <code>scur</code>. Wait for 0 before you stop it.</p>
+
+=== hint 3.3
+<p>If a visitor lost a page, the check says so until you choose <strong>Reset</strong>. Then begin again.</p>
+
+=== outline 3
+<ol>
+<li>On lb, keep new visitors away from web1.</li>
+<li>Wait until nobody is on web1, and upgrade it.</li>
+<li>Let web1 have visitors again.</li>
+<li>Do the same with web2.</li>
+<li>Give all three servers the same share in the file, and reload.</li>
+</ol>
+
+=== picture 4
+{"alt": "Visitors come to the address 10.0.1.100. Two balancers, lb and lb2, share it. Behind them are web1, web2 and web3.", "caption": "Two balancers share the address 10.0.1.100", "middle": [["lb", "10.0.1.100"], ["lb2", "spare"]]}
+
+=== step 4
+<p>Tonight lb's machine gets a repair, and is off for a while. lb2 is its spare: as in chapter 9, keepalived gives the shop's address, 10.0.1.100, to one of the two. The visitors use that address now.</p>
+<p>A colleague set lb2 up last week. This morning they copied your file to it. HAProxy has run on lb2 since last week.</p>
+<p>Make sure that lb2 is ready to take over.</p>
+<p><strong>Done when:</strong> only lb holds the address while it works. When the check cuts lb off, lb2 takes the address, and twelve buyers at once all get the sale page through it. When lb comes back, lb takes the address back.</p>
+
+=== hint 4.1
+<p>Ask both balancers which addresses they have. The first command under <strong>Terminals</strong> does that. Then look at what could keep lb2 from hearing lb, as in <a href="../../lessons/9-3/">lesson 9.3</a>.</p>
+
+=== hint 4.2
+<p>A file that was changed is used only when HAProxy reads it again. Compare the limits in the stats of lb and lb2. <a href="../../lessons/8-3/">Lesson 8.3</a> shows how HAProxy reads its file again without a break.</p>
+
+=== outline 4
+<ol>
+<li>Find out which balancers hold 10.0.1.100.</li>
+<li>Find what keeps lb2 from hearing lb, and remove it.</li>
+<li>Compare the settings that HAProxy uses on lb and on lb2.</li>
+<li>Let HAProxy on lb2 read its file again.</li>
+</ol>
+
+=== picture 5
+{"alt": "The balancer, lb, sends visitors to web1, web2 and web3. For the cart, each web server asks the host inside for the prices, which is slow.", "caption": "The cart needs the prices from inside", "right": ["web1", "web2", "web3", ["inside", "prices, slow"]]}
+
+=== step 5
+<p>Version 2 has a cart, at <code>/cart</code>. For each cart, the web server asks the price service on the host inside. Now the price service has become slow: it needs about four seconds. Many visitors keep asking for the cart.</p>
+<p>The cart may be slow. But look at the visitors of the home page: they wait too, although their page does not need the prices.</p>
+<p><strong>Done when:</strong> while the price service is slow, the home page answers within a second, and no buyer of the sale page gets an error. When the price service is quick again, the cart works. To see that, the check makes it quick.</p>
+
+=== hint 5.1
+<p>Ask lb for its stats while the home page waits. How many visitors does each server have, and how many may it have?</p>
+
+=== hint 5.2
+<p>The limits from step 1 count every request to a server, the carts too. The carts wait for the prices, and the home page waits behind them. Can the carts have places of their own? <a href="../../lessons/4-3/">Lesson 4.3</a> sends a path to a backend of its own.</p>
+
+=== outline 5
+<ol>
+<li>See in the stats that the carts take every place on the servers.</li>
+<li>Send the path /cart to a backend of its own, with the same three servers.</li>
+<li>Give the servers in that backend limits of their own.</li>
+<li>Reload, and time the home page.</li>
+</ol>
+
+=== manuals
+[{"tool": "HAProxy: maxconn", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn", "page": "haproxy-5.2", "anchor": "maxconn"}, {"tool": "HAProxy: commands to the socket", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3", "page": "haproxy-management-9.3", "anchor": "9.3"}, {"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html", "page": "keepalived.conf.5", "anchor": "vrrp-instance-s"}, {"tool": "ab", "version": "2.3 (Apache 2.4)", "command": "ab -h", "docs": "https://httpd.apache.org/docs/2.4/programs/ab.html", "page": "ab.1"}]
+
+=== done
+The shop got through the sale and the release without losing a visitor.

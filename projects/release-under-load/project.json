@@ -1,0 +1,4 @@
+{
+ "objective": "Put a new version on the shop's servers during a sale, and keep every visitor's page.",
+ "steps": ["Ready for the sale", "The new version on one server", "Every server, one at a time", "A spare balancer", "A slow part spreads"]
+}
