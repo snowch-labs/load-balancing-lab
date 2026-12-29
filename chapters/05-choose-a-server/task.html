@@ -1,0 +1,23 @@
+=== intro
+<p>A shop for photos has three servers. Each one keeps the photos that it has sent in its memory, so that it can send them again quickly. web1 has twice as much memory as web2 or web3.</p>
+
+=== fix picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3. web1 has twice the memory.", "caption": "The photo shop", "right": [["web1", "2 GB"], ["web2", "1 GB"], ["web3", "1 GB"]]}
+
+=== fix
+<p>The balancer knows nothing about this. It sends each visitor to the next server, so every server has to load every photo.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>The same photo always comes from the same server.</li>
+<li>When a server stops, only the photos of that server move.</li>
+<li>web1 has about twice as many photos as each of the others.</li>
+</ul>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. The visitors below it all ask for the same photo. Then choose <strong>Check</strong>.</p>
+
+=== question
+<p>Now the shop puts its photos in folders:</p>
+<pre class="code-block">/shoes/1.jpg
+/shoes/2.jpg
+/hats/1.jpg</pre>
+<p>All photos of one folder should come from the same server. The balancer must then not use the whole address for the hash, but only its first folder. After <code>uri</code>, one more word can stand in the line, and then a number that counts the slashes. Which word?</p>
+<p>Look in HAProxy's <a href="https://docs.haproxy.org/2.6/configuration.html#4.2-balance">configuration manual</a>, at <code>balance</code>. In the list of ways to choose, read the part about <code>uri</code>.</p>
