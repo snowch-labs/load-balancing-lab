@@ -48,11 +48,11 @@ function sceneOf(id, label, scene) {
   return {id, label, script: sceneScript(scene), visitors: scene?.visitors !== false};
 }
 // The row of visitors of one scene. rows: its rows, when they are not the three web servers.
-function stripFor(name, scene, rows = SERVERS) {
+function stripFor(name, scene, rows = SERVERS, said) {
   const element = $(`[data-strip=${name}]`);
   if (!element) return null;
   if (!scene.visitors) { element.hidden = true; return null; }
-  const strip = mountStrip(element, rows);
+  const strip = mountStrip(element, rows, said);
   addEventListener('scene', ({detail}) => { if (detail.scene.id === scene.id) strip.clear(detail.ready ? 'Here they come…' : 'Setting up the servers…'); });
   addEventListener('visitor', ({detail}) => { if (lab.isUp(scene)) strip.add(detail); });
   return strip;
@@ -60,7 +60,7 @@ function stripFor(name, scene, rows = SERVERS) {
 
 // ---- The part to fix: a file, terminals or both, and the check ----
 function mountFix(fix, {changed, passedNow}) {
-  const scene = sceneOf(ID + ':fix', 'the shop to fix', fix.scene), strip = stripFor('fix', scene, fix.rows);
+  const scene = sceneOf(ID + ':fix', 'the shop to fix', fix.scene), strip = stripFor('fix', scene, fix.rows, fix.said);
   const terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: fix.hosts, network: scene, chips: fix.chips ?? [], label: 'Terminal output, the shop to fix'});
   const fileBox = $('[data-file]'), file = fix.file && fileOf(fix.file);
   let config = null;
@@ -153,7 +153,7 @@ export function mountTask({fix, question}) {
 
 export function mountLesson({right, example, fix}) {
   const form = $('.lesson-form'), run = example.run, scene = sceneOf(ID + ':example', 'the shop', example.scene);
-  const strip = stripFor('example', scene, example.rows), stripBox = $('[data-strip=example]'), output = $('[data-output]');
+  const strip = stripFor('example', scene, example.rows, example.said), stripBox = $('[data-strip=example]'), output = $('[data-output]');
   const choices = [...article.querySelectorAll('[data-choices] input')], again = mountAgain();
   let steps = null, part = null, running = false, ranHere = false, odd = '';
   if (run.shows) output.closest('[data-output-box]').hidden = false;
