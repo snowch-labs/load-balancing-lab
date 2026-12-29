@@ -1,6 +1,6 @@
 === intro
 <p>A small tea shop has one balancer, lb, and three servers behind it, web1, web2 and web3. In this project the balancer takes on three kinds of service: the shop's web pages by HTTPS, baskets that must not get lost, and Redis, which is not HTTP and keeps its connections open.</p>
-<p>You need what chapters 12 to 15 taught, and Parts 1 and 2 before them. Storage and DNS are not part of it. This time you choose what to change and how. There are five steps on the same shop, and the page checks each one. The project is optional.</p>
+<p>You need what chapters 12 to 15 taught, and Parts 1 and 2 before them. The chapters on storage and on DNS over UDP are not needed here. This time you choose what to change and how. There are five steps on the same shop, and the page checks each one. The project is optional.</p>
 <p>The page remembers your step. The shop itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
 
 === picture 1
@@ -14,7 +14,7 @@
 <li>The page <code>/staff</code> is only for the staff's computer, 10.0.1.53. In the terminals it is the host <code>dns</code>.</li>
 <li>The web servers read the visitor's address in the header <code>X-Real-IP</code>. They do not look for it anywhere else.</li>
 </ul>
-<p><strong>Done when:</strong> every visitor gets the shop by HTTPS, and its first page names the address that the visitor really has, even when the visitor writes an <code>X-Real-IP</code> header himself. The staff get their page from dns.</p>
+<p><strong>Done when:</strong> every visitor gets the shop by HTTPS, and its first page names the address that the visitor really has, even when the visitor sends an <code>X-Real-IP</code> header of their own. The staff get their page from dns.</p>
 
 === hint 1.1
 <p>Two things are needed: the balancer ends HTTPS (<a href="../../lessons/12-1/">lesson 12.1</a>), and it writes the visitor's address into each request (<a href="../../lessons/12-3/">lesson 12.3</a>).</p>
@@ -23,7 +23,7 @@
 <p>HAProxy wants the certificate and its key in one file. Look at what is in <code>/etc/lab</code> on lb.</p>
 
 === hint 1.3
-<p>A visitor can send any header he likes. The balancer must not add its own beside his, but replace his.</p>
+<p>A visitor can send any header they like. The balancer must not add its own header beside the visitor's own, but replace it.</p>
 
 === outline 1
 <ol>
@@ -80,7 +80,7 @@
 === step 4
 <p>Each payment now leaves an order in a list in Redis, called <code>orders</code>. Two <strong>packers</strong> on the host <code>inside</code> take them out. Each packer keeps one connection to Redis, through the balancer. Every 10 seconds it asks for new orders, and in between it says nothing.</p>
 <p>The packers' log, <code>/var/log/packer.log</code>, says that they lose their connection again and again. After that, a packer waits 10 seconds before it connects again.</p>
-<p><strong>Done when:</strong> the balancer lets a connection to Redis be quiet for a minute or more. The shop's web pages work as before.</p>
+<p><strong>Done when:</strong> the balancer lets a connection to Redis be quiet for about a minute or more. The shop's web pages work as before.</p>
 
 === hint 4.1
 <p>Try it yourself on inside: connect to Redis through the balancer with a command that waits, and see how long it takes until the connection is cut.</p>
@@ -97,7 +97,7 @@
 
 === step 5
 <p>Tonight the administrator made web2 the primary: web2 takes the writes now, and web1 and web3 are its copies. The balancer's check found this by itself, and the visitors can pay again. But the orders pile up in the list on web2, and no packer takes them.</p>
-<p>The packers start again by themselves when their connection ends.</p>
+<p>The packers start again by themselves when their connection ends. Setting up this step again, after a reload of the page or <strong>Reset</strong>, takes about a minute.</p>
 <p><strong>Done when:</strong> a program that is connected to Redis follows a new primary by itself, within some seconds, and the packers take the orders again. To see the first, Check makes another server the primary once more.</p>
 
 === hint 5.1

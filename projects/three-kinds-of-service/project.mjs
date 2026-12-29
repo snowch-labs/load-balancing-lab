@@ -116,6 +116,8 @@ const REDIS = ['guest', `for w in 1 2 3; do opt='--repl-diskless-sync-delay 0'; 
 const linked = ['web1', 'until redis-cli info replication | grep -q connected_slaves:2; do sleep 0.2; done'];
 // Another server takes the writes: what an administrator, or Redis Sentinel, does when the primary has to stop.
 const promote = to => ['guest', `on ${to} 'redis-cli replicaof no one'; ${WEBS.filter(web => web !== to).map(web => `on ${web} 'redis-cli replicaof ${ADDRESS[to]} 6379'`).join('; ')}`];
+// Both packers' sessions on web1, the primary until the promotion.
+const packersOnWeb1 = ['lb', 'i=0; until [ "$(echo "show sess" | socat stdio /run/haproxy.sock | grep src=10.0.2.50: | grep -c srv=web1)" -ge 2 ]; do i=$((i + 1)); [ $i -gt 150 ] && break; sleep 0.2; done'];
 const packers = ['inside', 'for n in 1 2; do setsid /etc/lab/packer $n </dev/null >/dev/null 2>&1 & done'];
 // In a scene built from nothing, the packers come when the balancer uses only the primary, as it has done for a long time on the shop.
 const settledOn = ['lb', 'i=0; until echo "show stat" | socat stdio /run/haproxy.sock | grep "^baskets,web[23]," | grep -c ",DOWN," | grep -q 2; do i=$((i + 1)); [ $i -gt 150 ] && break; sleep 0.2; done'];
@@ -180,6 +182,14 @@ async function shopping({visitors}, count = 5) {
   return {list, enough: list.length >= count - 2, silent: list.filter(v => v.code === '000'), lost: list.filter(v => v.code === '404'), broken: list.filter(v => v.code === '500' || v.code === '503'),
     good: list.length >= count - 2 && list.every(v => v.code === '200'), used, missing: WEBS.filter(web => !used.has(web))};
 }
+// The file was written (Test the file writes it) after the balancer last started or reloaded: it has not read the file.
+const UNREAD = '<p>Your file has changed since the balancer last read it. Choose <strong>Reload</strong>, then <strong>Check</strong>.</p>';
+const unread = async on => (await on('lb', '[ /etc/haproxy/haproxy.cfg -nt /run/haproxy.pid ] && echo unread')).text.includes('unread');
+// Since step 1, the first page has to name the visitor's own address, also when the visitor sends a header of their own.
+async function addressLost(on) {
+  const {page} = await ask(on, 'visitor', '/', "-H 'X-Real-IP: 10.0.1.53'");
+  return /shop, 10\.0\.1\.10\./.test(page) ? '' : '<p>The first page no longer names the visitor\'s own address, 10.0.1.10. Step 1 made that work: compare the part <code>frontend</code> with what it was then.</p>';
+}
 const NOT_RUNNING = '<p>The balancer does not run. Choose <strong>Reload</strong> and read what it says, or choose <strong>Reset</strong>.</p>';
 const VISITORS_DOWN = '<p>Not every visitor gets an answer from the shop. Do the balancer and the three web servers still run? If you are not sure, choose <strong>Reset</strong>.</p>';
 // What the visitors' errors say, when the shop's part has broken since its step.
@@ -232,7 +242,7 @@ mountProject({
         let first;
         for (let i = 0; i < 3 && first?.code !== '200'; i++) { if (i) await tools.pause(1500); first = await ask(on, 'visitor', '/'); }
         if (first.end === '7') return /^[ \t]*bind\s+\S*:443\b/m.test(text)
-          ? '<p>Nobody answers on port 443. Your file is right now, but the balancer has not read it since. Choose <strong>Reload</strong>.</p>'
+          ? '<p>Nobody answers on port 443. Your file has a <code>bind</code> line for port 443, but the balancer has not read it since. Choose <strong>Reload</strong>.</p>'
           : '<p>Visitors ask for <code>https://shop.example/</code>, and nobody answers on its port, 443.</p>';
         if (first.end === '35') return '<p>Something answers on port 443, but not with HTTPS. The balancer has to end HTTPS itself: it needs the certificate and its key, and a word on the <code>bind</code> line.</p>';
         if (first.end === '60') return '<p>The visitors refuse the certificate. Is it the one in <code>/etc/lab</code> on lb?</p>';
@@ -242,8 +252,8 @@ mountProject({
           : '<p>Visitors get the shop by HTTPS. Now look at what the first page says: whose address do the web servers see?</p>';
         const forged = await ask(on, 'visitor', '/', "-H 'X-Real-IP: 10.0.1.53'");
         if (/shop, 10\.0\.1\.53\./.test(forged.page)) return /add-header/.test(text) && wrong
-          ? '<p>A visitor who writes <code>X-Real-IP: 10.0.1.53</code> himself is still believed. The balancer adds a header of the same name after his, and the shop reads the first. Which action replaces a header?</p>'
-          : '<p>A visitor who writes the header <code>X-Real-IP: 10.0.1.53</code> himself is believed, and would get the page of the staff. Try it on visitor, with <code>curl -H</code>.</p>';
+          ? '<p>A visitor who sends <code>X-Real-IP: 10.0.1.53</code> of their own is still believed. The balancer adds a header of the same name after the visitor's own, and the shop reads the first. Which action replaces a header?</p>'
+          : '<p>A visitor who sends the header <code>X-Real-IP: 10.0.1.53</code> of their own is believed, and would get the page of the staff. Try it on visitor, with <code>curl -H</code>.</p>';
         if (!/shop, 10\.0\.1\.10\./.test(forged.page)) return '<p>The first page does not name the visitor\'s address, 10.0.1.10. The balancer must put the address that connected to it into <code>X-Real-IP</code>.</p>';
         const staff = await ask(on, 'dns', '/staff');
         if (staff.code !== '200') return '<p>Visitors are safe now, but the staff do not get their page from their computer, dns. Try the third button on dns.</p>';
@@ -251,7 +261,7 @@ mountProject({
         return list.length > 2 && list.every(v => v.code === '200') ? null : VISITORS_DOWN;
       },
       answer: '<p>Put the certificate and the key into one file, on lb:</p><pre class="code-block">cd /etc/lab\ncat shop.crt shop.key &gt; shop.pem</pre><p>Then the part <code>frontend</code> of the balancer\'s file, which stays in <code>mode http</code>:</p><pre class="code-block">frontend shop\n  bind :443 ssl crt /etc/lab/shop.pem\n  http-request set-header X-Real-IP %[src]\n  default_backend servers</pre><p>Choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
-      passed: 'HTTPS ends at the balancer, so it can read each request, and it writes the visitor\'s address into it. A header that a visitor writes himself is replaced.',
+      passed: 'HTTPS ends at the balancer, so it can read each request, and it writes the visitor\'s address into it. A header that a visitor sends of their own is replaced.',
     },
     // 2. Baskets on the web servers' disks: a visitor has to come back to the same server. A cookie works because HTTPS ends at the balancer.
     {
@@ -295,7 +305,11 @@ mountProject({
         if (!saved) {
           const pong = (await on('web1', 'redis-cli -h 10.0.2.1 ping')).text;
           if (/refused|Could not connect/i.test(pong)) return '<p>The web servers ask for Redis at the balancer, 10.0.2.1, port 6379, and nothing answers there.</p>';
-          if (!/PONG/.test(pong)) return wrong
+          // A balancer in mode http answers a Redis command with an HTTP error.
+          const raw = (await on('web1', "printf 'PING\\r\\n' | socat -t 3 - TCP:10.0.2.1:6379")).text;
+          if (!/HTTP\//.test(raw) && Object.keys(now).length && !Object.values(now).some(state => state.startsWith('UP')))
+            return '<p>The balancer counts all three Redis servers as down: its check never passes, so it has no server to send to. Compare what the check expects with what <code>redis-cli info replication</code> answers on web1, letter by letter.</p>';
+          if (!/PONG/.test(pong)) return /HTTP\//.test(raw) && wrong
             ? '<p>Something answers on port 6379, but it speaks HTTP: Redis cannot understand it. The part for Redis must pass on bytes, not read requests (lesson 4.1).</p>'
             : '<p>Something answers on port 6379, but not as Redis would. Ask it yourself on web1 with <code>redis-cli -h 10.0.2.1 ping</code>.</p>';
           if (!Object.keys(now).length) return '<p>The balancer answers on port 6379, but has no servers on port 6379 behind it.</p>';
@@ -309,6 +323,8 @@ mountProject({
           return '<p>Some baskets are still not saved, or could not be paid on another server. Choose <strong>Check</strong> once more.</p>';
         }
         if (!primaryOnly('web1')(now)) return '<p>Baskets are saved now, but the balancer still counts a copy as ready for writes. Only web1 takes writes today, and only web1 should be <code>UP</code> in the part for Redis.</p>';
+        const lost = await addressLost(on);
+        if (lost) return lost;
         const seen = await shopping(tools, 3);
         return shopTrouble(seen) || (seen.good ? null : '<p>Some visitors still cannot pay. Look at the newest visitors below the file.</p>');
       },
@@ -326,21 +342,26 @@ mountProject({
         const now = await redisState(tools, primaryOnly('web1'));
         if (!primaryOnly('web1')(now)) return '<p>The part for Redis no longer uses only web1, which takes the writes. Step 3 made that work. Choose <strong>Undo all changes</strong>, and change only the time limits.</p>';
         // A connection of our own from inside, quiet while it waits: how long does the balancer give each side?
-        await on('inside', 'redis-cli -h 10.0.2.1 blpop lab-check 50 >/dev/null 2>&1 &');
-        const age = line => seconds(/age=(\w+)/.exec(line)?.[1]);
+        // The packers' sessions come from inside too: only a session that was not there before counts.
+        const fromInside = async () => (await on('lb', SOCKET('show sess'))).text.split('\n').filter(line => line.includes('src=10.0.2.50:'));
+        const before = new Set((await fromInside()).map(line => /src=(\S+)/.exec(line)[1]));
+        await on('inside', 'redis-cli -h 10.0.2.1 blpop lab-check 70 >/dev/null 2>&1 &');
         let mine;
         for (let i = 0; i < 12 && !mine; i++) {
           await pause(800);
-          mine = (await on('lb', SOCKET('show sess'))).text.split('\n').filter(line => line.includes('src=10.0.2.50:')).sort((a, b) => age(a) - age(b))[0];
+          mine = (await fromInside()).find(line => !before.has(/src=(\S+)/.exec(line)[1]));
         }
         await on('inside', 'pkill -f "blpop lab-chec[k]"');
         if (!mine) return '<p>A connection from inside did not reach Redis through the balancer. Choose <strong>Check</strong> once more.</p>';
         const side = name => seconds(new RegExp(`${name}\\[[^\\]]*rx=(\\w*)`).exec(mine)?.[1]), client = side('rq'), server = side('rp'), least = Math.min(client, server);
-        if (least >= 50) {
+        if (least >= 55) {
+          const lost = await addressLost(on);
+          if (lost) return lost;
           const seen = await shopping(tools, 3);
           return shopTrouble(seen) || (seen.good ? null : '<p>The packers keep their connections now, but some visitors cannot pay. Look at the newest visitors below the file.</p>');
         }
-        return `<p>The balancer still ends a quiet connection to Redis ${least < 10 ? 'after a few seconds' : 'in less than a minute'}, and a packer is quiet for 10 s at a time.</p>` + (wrong
+        if (await unread(on)) return UNREAD;
+        return `<p>The balancer still ends a quiet connection to Redis ${least < 10 ? 'after a few seconds' : 'in less than about a minute'}, and a packer is quiet for 10 s at a time.</p>` + (wrong
           ? `<p>It has a limit for each side, and the one that is too short now is for the <strong>${client < server ? 'client' : 'server'}</strong>. Lesson 15.3 has both, and lesson 13.3 shows a limit that holds for one part only.</p>`
           : '<p>Which limits does the part for Redis use, and where are they written?</p>');
       },
@@ -349,8 +370,8 @@ mountProject({
     },
     // 5. Another server takes the writes. The check moves to it, but a packer's open connection stays on the old one, which refuses.
     {
-      scene: build({file: baskets(['timeout client 1h', 'timeout server 1h']), redis: true, setup: [PEM], after: [settledOn, packers, ['guest', 'sleep 2'], promote('web2')]}),
-      begin: {setup: [promote('web2')]},
+      scene: build({file: baskets(['timeout client 1h', 'timeout server 1h']), redis: true, setup: [PEM], after: [settledOn, packers, packersOnWeb1, promote('web2')]}),
+      begin: {setup: [packersOnWeb1, promote('web2')]},
       hosts: ['inside', 'lb', 'web1', 'web2', 'web3'],
       chips: ['tail -n 6 /var/log/packer.log', 'redis-cli info replication | grep role', 'redis-cli llen orders', SOCKET('show sess')],
       async check(tools) {
@@ -369,11 +390,13 @@ mountProject({
           followed = i > 3 && !/READONLY/.test((await on('inside', 'tail -n 4 /tmp/lab-check')).text) && primaryOnly(next)(await redisState(tools, primaryOnly(next)));
         }
         await on('inside', 'pkill -f "lab-chec[k]"; true');
+        if (!followed && await unread(on)) return UNREAD;
         if (!followed) return `<p>Check made ${next} the primary, as happened to web2. A program that was connected went on asking ${primary}, which refuses writes now.</p>` + (wrong
           ? '<p>The balancer\'s check finds the new primary, but it leaves the connections that are open where they are. A setting on the server lines can end them when a server is marked as down. Search section 5.2 of HAProxy\'s manual for the word "marked".</p>'
           : '<p>Lesson 15.2 shows how to end the connections of one server by hand. What would end them every time, when the check marks a server as down?</p>');
         const order = `check-${Date.now() % 1e6}: test`;
-        await on('inside', `redis-cli -h 10.0.2.1 rpush orders '${order}'`);
+        // At the head of the list, so that orders that piled up do not hide it: the packers take from the head.
+        await on('inside', `redis-cli -h 10.0.2.1 lpush orders '${order}'`);
         for (let i = 0; i < 25; i++) {
           await pause(1000);
           if ((await on('inside', `grep -c '${order}' /var/log/packer.log`)).text.trim() !== '0') return null;

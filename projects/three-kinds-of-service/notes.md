@@ -69,7 +69,7 @@ redis-cli ends with 0 also after READONLY, so the shop reads its answer.
 ## Step 4: Packers that wait
 
 Check: Check opens its own waiting connection from inside and reads from `show sess` how long each side may stay quiet; both must be 50 s or
-more ("a minute" in the text, with time for a slow phone). Before the fix the packers' log shows "Error: Server closed the connection" for each
+55 s or more ("about a minute" in the text). Only a session that was not there before Check connected counts: the packers' sessions come from inside too. Before the fix the packers' log shows "Error: Server closed the connection" for each
 packer every 15 s or so. `timeout server 5s` from `defaults` ends the quiet connection first.
 
 ## Step 5: A new primary
@@ -86,7 +86,7 @@ Begin: web2 becomes the primary (`replicaof no one`), web1 and web3 its copies.
 | then another server becomes the primary | the check marks the old one down within about 6 s, HAProxy ends the connections, and the packers follow |
 
 Check: it finds the primary, starts a program of its own that polls through the balancer, makes the next server the primary, and waits up to 25 s
-until that program no longer gets READONLY. Then it puts an order of its own in the list and waits up to 25 s for a packer (each polls every 10 s, and waits 10 s after a lost connection) to log it.
+until that program no longer gets READONLY. Then it puts an order of its own at the head of the list (`lpush`: after some minutes of visitors, hundreds of orders can wait behind the tail) and waits up to 25 s for a packer (each polls every 10 s, and waits 10 s after a lost connection) to log it.
 
 ## Left out
 
@@ -115,3 +115,12 @@ With the final code, on a machine shared with other agents (load average 13 to 2
 full twice, and `node tests/lesson.mjs p3 phone slow` passed once. In `node tests/lesson.mjs p3` the wide run failed once in step 3, where
 the test waited more than 90 s for HAProxy's reload while visits took 17 to 39 s. Earlier runs on the same machine taught the checks to wait
 for the new balancer's health checks, and to watch only a few visitors.
+
+## After the review
+
+- Step 3 tells a check that never passes (all three servers down, for example `role:primary`) from a part in `mode http`, which answers a
+  Redis `PING` sent with socat with `HTTP/`. The test has the first as a wrong answer.
+- Steps 4 and 5 say "choose Reload" when the file is newer than `/run/haproxy.pid`, which each start and reload writes.
+- Steps 3 and 4 also ask whether the first page still names 10.0.1.10.
+- Step 5's scene and begin wait until both packers' sessions are on web1 before web2 becomes the primary. The test puts 400 orders in the list
+  before the packers connect again.

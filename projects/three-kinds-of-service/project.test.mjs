@@ -23,7 +23,8 @@ export default {steps: [
     also: [{file: t => t.replace('  balance roundrobin\n', '  balance leastconn\n  cookie SHOP insert\n').replace(/(10\.0\.2\.1(\d):80 check)/g, '$1 cookie web$2')}],
     solve: {file: t => t.replace('  balance roundrobin\n', '  balance roundrobin\n  cookie SRV insert\n').replace(/(10\.0\.2\.1(\d):80 check)/g, '$1 cookie s$2')}},
   {first: /nothing answers there/,
-    wrong: [{file: listen([]), hint: /speaks HTTP|not as Redis/}, {file: listen(['mode tcp']), hint: /role/}],
+    wrong: [{file: listen([]), hint: /speaks HTTP|not as Redis/}, {file: listen(['mode tcp']), hint: /role/},
+      {file: listen(['mode tcp', ...ROLE.slice(0, 2), 'tcp-check expect string role:primary']), hint: /never passes/}],
     also: [{file: t => `${t}
 frontend redis
   bind 10.0.2.1:6379
@@ -45,5 +46,5 @@ ${ROLE.map(line => `  ${line}\n`).join('')}  default-server check
   {first: /went on asking/,
     wrong: [{file: t => t.replace(/:6379 check/g, ':6379 check on-marked-down shutdown-sessions'), hint: /take no orders/}],
     also: [{file: t => t.replace(/:6379 check/g, ':6379 check on-marked-down shutdown-sessions'), commands: [['lb', 'kill $(pidof haproxy | tr " " "\\n" | grep -v "^$(cat /run/haproxy.pid)$")']]}],
-    solve: {file: t => t.replace('  mode tcp\n', '  mode tcp\n  default-server on-marked-down shutdown-sessions\n'), commands: [['inside', 'pkill redis-cli']]}},
+    solve: {file: t => t.replace('  mode tcp\n', '  mode tcp\n  default-server on-marked-down shutdown-sessions\n'), commands: [['inside', `for i in $(seq 400); do echo "RPUSH orders old-$i"; done | redis-cli -h 10.0.2.1 >/dev/null; pkill redis-cli`]]}},
 ]};
