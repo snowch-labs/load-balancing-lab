@@ -108,3 +108,10 @@ until that program no longer gets READONLY. Then it puts an order of its own in 
 | 3 | one `listen` part; a `frontend` on 10.0.2.1:6379 with a `backend` and `default-server check` |
 | 4 | limits in the part for Redis; limits of an hour in `defaults` (it passes, and the passed text says why the part of its own is better) |
 | 5 | `default-server on-marked-down shutdown-sessions` and `pkill redis-cli` on inside; the setting on each server line, and `kill` of the old HAProxy |
+
+## Test runs
+
+With the final code, on a machine shared with other agents (load average 13 to 23 on 4 cores): `node tests/lesson.mjs p3 phone` passed in
+full twice, and `node tests/lesson.mjs p3 phone slow` passed once. In `node tests/lesson.mjs p3` the wide run failed once in step 3, where
+the test waited more than 90 s for HAProxy's reload while visits took 17 to 39 s. Earlier runs on the same machine taught the checks to wait
+for the new balancer's health checks, and to watch only a few visitors.
