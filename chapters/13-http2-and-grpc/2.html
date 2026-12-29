@@ -1,0 +1,63 @@
+=== intro
+<p>With <strong>HTTP/2</strong>, a visitor sends many requests on one connection. This balancer has the shop's certificate and key, so it opens the encryption and reads each request.</p>
+
+=== picture
+{"alt": "A visitor connects to the balancer, lb, which can reach web1, web2 and web3.", "left": [["visitor", "HTTP/2, 1.1"]], "middle": [["lb", "HTTP/2, 1.1"]], "right": [["web1", "HTTP/1.1"], ["web2", "HTTP/1.1"], ["web3", "HTTP/1.1"]], "caption": "The versions of HTTP that each one speaks here"}
+
+=== read
+<p>The balancer speaks HTTP/2 and the older HTTP/1.1 with visitors. The web servers speak only HTTP/1.1. A visitor who can use both versions asks for six pages.</p>
+
+=== question
+What happens to the six requests?
+
+=== choice A
+They fail, because the servers do not understand HTTP/2.
+=== choice B
+The visitor has to use HTTP/1.1, because the servers do. Each server answers two.
+=== choice C
+The visitor uses HTTP/2, and the servers are asked in HTTP/1.1. Each server answers two.
+
+=== feedback A
+The servers never saw HTTP/2. The balancer read each request and asked a server for the page in HTTP/1.1.
+=== feedback B
+The visitor talks only to the balancer, and the balancer speaks HTTP/2. What the servers speak makes no difference to the visitor.
+=== feedback C
+The balancer has one connection with the visitor and others with the servers. Each can use its own version of HTTP.
+
+=== run
+<p>The program <code>curl</code> asks for the pages <code>/1</code> to <code>/6</code>. The option <code>-s</code> hides the progress, and <code>-k</code> accepts the certificate that was made here. The text after <code>-w</code> is written after each page: the version that the visitor used, and how many connections it opened for that page.</p>
+=== command
+visitor: curl -sk -w '  visitor: HTTP/%{http_version}, opened: %{num_connects}\n' https://shop.example/[1-6]
+
+=== why
+<p>There are two lines for each request. The first is from the server, with the version it was asked in. The second is about the visitor, who opened one connection for the first request and used it for all the others.</p>
+<figure class="net-figure"><figcaption class="net-caption">One connection on the left, and the requests shared on the right</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 368 176" role="img" aria-label="One HTTP/2 connection goes from the visitor to the balancer. The balancer has connections of its own with the servers, in HTTP/1.1, and each server gets two requests.">
+<text class="net-addr" x="360" y="14" text-anchor="end">requests</text>
+<line class="net-wire" x1="88" y1="88.0" x2="130" y2="88.0"/><line class="net-wire" x1="180" y1="88.0" x2="236" y2="44.0"/><line class="net-wire" x1="180" y1="88.0" x2="236" y2="88.0"/><line class="net-wire" x1="180" y1="88.0" x2="236" y2="132.0"/>
+<rect class="net-box" x="8" y="73" width="80" height="30" rx="8"/><text class="net-name" x="48" y="94" text-anchor="middle">visitor</text><rect class="net-box" x="130" y="73" width="50" height="30" rx="8"/><text class="net-name" x="155" y="94" text-anchor="middle">lb</text><rect class="net-box" x="236" y="29" width="60" height="30" rx="8"/><text class="net-name" x="266" y="50" text-anchor="middle">web1</text><text class="net-name" x="336" y="50" text-anchor="middle">2</text><rect class="net-box" x="236" y="73" width="60" height="30" rx="8"/><text class="net-name" x="266" y="94" text-anchor="middle">web2</text><text class="net-name" x="336" y="94" text-anchor="middle">2</text><rect class="net-box" x="236" y="117" width="60" height="30" rx="8"/><text class="net-name" x="266" y="138" text-anchor="middle">web3</text><text class="net-name" x="336" y="138" text-anchor="middle">2</text>
+<text class="net-addr" x="78" y="126" text-anchor="middle">HTTP/2</text><text class="net-addr" x="266" y="166" text-anchor="middle">HTTP/1.1</text>
+</svg></figure>
+<p>This is the balancer's part for the visitors:</p>
+<pre class="code-block">frontend shop
+  bind :443 ssl crt /etc/lab/shop.pem alpn h2,http/1.1
+  default_backend servers</pre>
+<ul>
+<li><code>ssl</code> uses encryption, and <code>crt</code> names the file with the certificate and the key.</li>
+<li><code>alpn</code> is short for "Application-Layer Protocol Negotiation". It lists the versions that the balancer offers, the preferred one first. The name for HTTP/2 is <code>h2</code>. Visitor and balancer agree on a version while they set up the encryption.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> the visitor and the servers can use different versions of HTTP, and the balancer shares each request.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The option <code>-v</code> shows how the visitor and the balancer agree on a version: look for the lines with ALPN.</p>
+
+=== fix picture
+{"alt": "The same network. The balancer also listens on port 8443, for the shop's app.", "caption": "The app uses port 8443", "left": [["visitor", "the app"]], "middle": [["lb", ":443, :8443"]]}
+
+=== fix
+<p><strong>The shop also has an app, which connects to port 8443.</strong> The app can use HTTP/2, but its requests arrive in HTTP/1.1.</p>
+<p><strong>Should work:</strong> the app uses HTTP/2 on port 8443. Older phones, which know only HTTP/1.1, still get their pages there.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Tap the command in the terminal to try it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: alpn on a bind line", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1-alpn"}, {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "command": "curl --help all"}]

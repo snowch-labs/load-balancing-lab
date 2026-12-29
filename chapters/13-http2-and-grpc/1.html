@@ -1,0 +1,80 @@
+=== intro
+<p><strong>HTTP</strong> is how browsers and apps ask a server for pages. In its second version, <strong>HTTP/2</strong>, a visitor opens one connection and sends many requests on it at the same time.</p>
+
+=== picture
+{"alt": "A visitor connects to the balancer, lb, which can reach web1, web2 and web3."}
+
+=== read
+<p>This shop uses HTTPS, and the balancer does not have the key. So it passes on the encrypted bytes and cannot read them. It takes the servers in turn: web1, web2, web3.</p>
+<p>One visitor now asks for six pages at the same time, on one HTTP/2 connection.</p>
+
+=== question
+Which servers answer the six requests?
+
+=== choice A
+Each server answers two, because the balancer takes them in turn.
+=== choice B
+One server answers all six.
+=== choice C
+One server answers the first request. The other five fail, because a connection carries one request.
+
+=== feedback A
+The balancer does take the servers in turn, but it counts connections. It saw only one.
+=== feedback B
+The balancer saw one connection and chose a server for it once. All six requests travelled on that connection.
+=== feedback C
+An HTTP/2 connection carries many requests at the same time, so all six got an answer. They all came from one server.
+
+=== run
+<p>The program <code>curl</code> asks for pages, and it can use HTTP/2. The part <code>[1-6]</code> makes six addresses, from <code>/1</code> to <code>/6</code>. The options:</p>
+<ul>
+<li><code>-s</code> hides the progress of the download.</li>
+<li><code>-k</code> accepts the shop's certificate, which was made here and which nobody has signed.</li>
+<li><code>-Z</code> sends the requests at the same time.</li>
+</ul>
+=== command
+visitor: curl -skZ https://shop.example/[1-6]
+
+=== why
+<p>Each line names the server that answered. It also has the server's own number for the connection, and says which request on that connection this was. The number of the connection is the same in all six lines. The answers may come in a different order, because the requests travel at the same time.</p>
+<figure class="net-figure"><figcaption class="net-caption">The six requests in HTTP/2, and in the older HTTP/1.1</figcaption>
+<svg class="net-picture net-3" viewBox="0 0 368 322" role="img" aria-label="In HTTP/2, one connection goes through the balancer to one server, which gets all six requests. In HTTP/1.1, six connections go through the balancer, and each server gets two requests.">
+<text class="net-name" x="8" y="14">HTTP/2: 1 connection</text><text class="net-addr" x="360" y="14" text-anchor="end">requests</text>
+<line class="net-wire" x1="88" y1="88.0" x2="130" y2="88.0"/><line class="net-wire" x1="180" y1="88.0" x2="236" y2="44.0"/>
+<rect class="net-box" x="8" y="73" width="80" height="30" rx="8"/><text class="net-name" x="48" y="94" text-anchor="middle">visitor</text><rect class="net-box" x="130" y="73" width="50" height="30" rx="8"/><text class="net-name" x="155" y="94" text-anchor="middle">lb</text><rect class="net-box" x="236" y="29" width="60" height="30" rx="8"/><text class="net-name" x="266" y="50" text-anchor="middle">web1</text><text class="net-name" x="336" y="50" text-anchor="middle">6</text><rect class="net-box" x="236" y="73" width="60" height="30" rx="8"/><text class="net-name" x="266" y="94" text-anchor="middle">web2</text><text class="net-name" x="336" y="94" text-anchor="middle">0</text><rect class="net-box" x="236" y="117" width="60" height="30" rx="8"/><text class="net-name" x="266" y="138" text-anchor="middle">web3</text><text class="net-name" x="336" y="138" text-anchor="middle">0</text>
+<text class="net-name" x="8" y="180">HTTP/1.1: 6 connections</text><text class="net-addr" x="360" y="180" text-anchor="end">requests</text>
+<line class="net-wire" x1="88" y1="244.0" x2="130" y2="244.0"/><line class="net-wire" x1="88" y1="248.0" x2="130" y2="248.0"/><line class="net-wire" x1="88" y1="252.0" x2="130" y2="252.0"/><line class="net-wire" x1="88" y1="256.0" x2="130" y2="256.0"/><line class="net-wire" x1="88" y1="260.0" x2="130" y2="260.0"/><line class="net-wire" x1="88" y1="264.0" x2="130" y2="264.0"/><line class="net-wire" x1="180" y1="252.0" x2="236" y2="208.0"/><line class="net-wire" x1="180" y1="256.0" x2="236" y2="212.0"/><line class="net-wire" x1="180" y1="252.0" x2="236" y2="252.0"/><line class="net-wire" x1="180" y1="256.0" x2="236" y2="256.0"/><line class="net-wire" x1="180" y1="252.0" x2="236" y2="296.0"/><line class="net-wire" x1="180" y1="256.0" x2="236" y2="300.0"/>
+<rect class="net-box" x="8" y="239" width="80" height="30" rx="8"/><text class="net-name" x="48" y="260" text-anchor="middle">visitor</text><rect class="net-box" x="130" y="239" width="50" height="30" rx="8"/><text class="net-name" x="155" y="260" text-anchor="middle">lb</text><rect class="net-box" x="236" y="195" width="60" height="30" rx="8"/><text class="net-name" x="266" y="216" text-anchor="middle">web1</text><text class="net-name" x="336" y="216" text-anchor="middle">2</text><rect class="net-box" x="236" y="239" width="60" height="30" rx="8"/><text class="net-name" x="266" y="260" text-anchor="middle">web2</text><text class="net-name" x="336" y="260" text-anchor="middle">2</text><rect class="net-box" x="236" y="283" width="60" height="30" rx="8"/><text class="net-name" x="266" y="304" text-anchor="middle">web3</text><text class="net-name" x="336" y="304" text-anchor="middle">2</text>
+</svg></figure>
+<p>These lines in the balancer's file do it:</p>
+<pre class="code-block">defaults
+  mode tcp
+
+frontend shop
+  bind :443
+  default_backend servers</pre>
+<ul>
+<li>With <code>mode</code> set to <code>tcp</code>, the balancer passes on bytes. It chooses a server once for each connection.</li>
+<li>With <code>mode</code> set to <code>http</code>, it reads the requests and chooses a server for each one. For HTTPS it then needs the certificate and its key, to open the encryption.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a balancer that only passes on bytes sends everything on one HTTP/2 connection to one server.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The option <code>--http1.1</code> makes curl use the older version: it opens six connections, and the balancer shares those.</p>
+
+=== fix picture
+{"alt": "The same network: a visitor, the balancer and three web servers.", "caption": "Now the balancer has the key", "middle": [["lb", "has the key"]]}
+
+=== fix
+<p><strong>This balancer has the certificate and the key.</strong> It opens the encryption, and encrypts again for the servers. But one server still answers all six requests of a visitor.</p>
+<p><strong>Should work:</strong> the six requests on one HTTP/2 connection are shared between web1, web2 and web3.</p>
+<p>Three parts of the file are new, and they are right:</p>
+<ul>
+<li><code>ssl</code> uses encryption, and <code>crt</code> names the file with the certificate and the key.</li>
+<li><code>alpn</code> lists the versions of HTTP that the balancer offers. The name for HTTP/2 is <code>h2</code>.</li>
+<li><code>verify</code> set to <code>none</code> does not check who signed a server's certificate.</li>
+</ul>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Tap the command in the terminal to try it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-mode"}, {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "command": "curl --help all"}]
