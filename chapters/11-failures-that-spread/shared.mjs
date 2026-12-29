@@ -30,8 +30,13 @@ while :; do
   read -r -t 0.\${left} -u 9
 done
 `;
+// Forty visitors at once, for the checks (staysOpen).
+const CROWD = `#!/bin/bash
+for i in {1..40}; do exec {fd}<>/dev/tcp/10.0.1.1/80 && printf 'GET / HTTP/1.1\\r\\nHost: shop.example\\r\\nConnection: close\\r\\n\\r\\n' >&$fd; done
+sleep 12
+`;
 export const steady = (every, nth = '', path = '') => ({
-  files: {'visitor:/etc/lab/steady': {text: STEADY, mode: '755'}},
+  files: {'visitor:/etc/lab/steady': {text: STEADY, mode: '755'}, 'visitor:/etc/lab/crowd': {text: CROWD, mode: '755'}},
   start: ['visitor', `setsid /etc/lab/steady ${every} ${nth} ${path} </dev/null >/dev/null 2>&1 &`],
 });
 
@@ -59,16 +64,26 @@ export const stat = 'echo "show stat" | socat stdio /run/haproxy.sock | cut -d, 
 // Fifty-five visitors in ten seconds, and servers that answer twenty-five each: enough for three, too little for two.
 export const EVERY = 182, PER_TEN = 25;
 export const quickError = visitor => visitor.code === '503' && visitor.ms < 1000;
-// Watches for some seconds whether these servers stay in use and most visitors get a page. Returns what went wrong, or null.
-// A server may still be out from before the last reload, so it first waits until all of them are up.
-export async function staysOpen({stat, visitors, pause}, names, seconds, backend = 'servers') {
+// Do these servers stay in use, and do most visitors get a page? First it watches the usual visitors, then forty more come at once.
+// That makes the answer the same on a slow phone, where the usual ones may come too slowly to overload anything. Without a low
+// limit both servers then have lines of about eight seconds, and no health check can be answered in two.
+export async function staysOpen({on, stat, visitors, pause}, names, backend = 'servers') {
   const down = async () => { const now = await stat(backend); return names.some(name => !now[name]?.startsWith('UP')); };
+  const falls = async seconds => {
+    for (const from = performance.now(); performance.now() - from < seconds * 1000; await pause(700)) if (await down()) return true;
+    return false;
+  };
+  // A server may still be out from before the last reload.
   for (let i = 0; i < 40 && await down(); i++) await pause(700);
   if (await down()) return {down: true};
-  let over = false, fell = false;
-  const seen = visitors(() => over, seconds * 1000 + 15000), from = performance.now();
-  while (!fell && performance.now() - from < seconds * 1000) { await pause(1000); fell = await down(); }
+  let over = false;
+  const seen = visitors(() => over, 40000);
+  let fell = await falls(9);
   over = true;
-  const list = await seen;
-  return {down: fell, list, pages: list.filter(v => v.code === '200').length / Math.max(1, list.length)};
+  const list = await seen, share = code => list.filter(v => v.code === code).length / Math.max(1, list.length);
+  if (!fell) {
+    await on('visitor', 'setsid /etc/lab/crowd </dev/null >/dev/null 2>&1 &');
+    fell = await falls(12);
+  }
+  return {down: fell, pages: share('200'), broken: share('500')};
 }

@@ -11,7 +11,7 @@ Visitors come at a steady rate. The newest answer is on the right.
 <p><strong>Every third visitor gets the error 500 from web2.</strong> The health check does not notice. It asks for <code>/health</code>, a small page that still works on web2.</p>
 <p><strong>Should work:</strong> web2 goes out of use after a few errors. web1 and web3 stay in use without it, and most visitors get a page.</p>
 <p>In this file <code>rise</code> is 15: a server that went out comes back after 15 good checks, which takes 30 seconds. Then web2 may give a few errors again. That is allowed.</p>
-<p class="step-how">The file needs two things from this chapter. After the first one, choose <strong>Reload</strong> and watch the visitors for half a minute. <strong>Check</strong> takes up to a minute.</p>
+<p class="step-how">The file needs two things from this chapter. After the first one, choose <strong>Reload</strong> and watch the visitors for half a minute. <strong>Check</strong> also sends 40 more visitors at once, and can take up to a minute.</p>
 <p>If you are stuck, look at the settings in <a href="../11-1/">lesson 11.1</a> and <a href="../11-3/">lesson 11.3</a>.</p>
 
 === question

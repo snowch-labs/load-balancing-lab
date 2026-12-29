@@ -37,8 +37,7 @@ mountLesson({
       if (!now.web1 || !now.web2 || !now.web3) return '<p>All three servers belong in the list, web2 too: it comes back after its repair. Put the missing line back, or choose <strong>Reset</strong>.</p>';
       if (Object.values(now).includes('no check')) return '<p>A server has lost its <code>check</code>. Without it the balancer sends visitors to a server that is off. Put it back, and look at the limit instead.</p>';
       if (/^L4/.test(how.web1 + how.web3)) return '<p>The health check should still ask for a page. Put the line with <code>httpchk</code> back, and look at the limit instead.</p>';
-      const low = ['web1', 'web3'].every(name => +limit[name] > 0 && +limit[name] <= 4);
-      const {down, pages} = await staysOpen(tools, ['web1', 'web3'], low ? 12 : 26);
+      const {down, pages} = await staysOpen(tools, ['web1', 'web3']);
       if (down) return !+limit.web1 || !+limit.web3 ? '<p>web1 or web3 went out of use again. At least one of them has no limit now, so its line can grow without end.</p>'
         : tools.wrong ? '<p>web1 or web3 went out of use again. A server answers 25 requests in ten seconds, so 5 in two seconds. How many may stand in line before a health check, if it has to be answered within two seconds?</p>'
           : '<p>web1 or web3 went out of use again: a health check waited too long behind the visitors. Is the limit low enough for that?</p>';

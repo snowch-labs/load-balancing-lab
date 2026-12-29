@@ -53,7 +53,7 @@ web2: nginx -s stop
 === fix
 <p><strong>Now web2 is off for a repair, and each server has a limit.</strong> But web1 and web3 still go out of use, again and again.</p>
 <p><strong>Should work:</strong> while web2 is off, web1 and web3 stay in use, and most visitors get a page.</p>
-<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>. It watches the visitors for up to a minute.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>. It watches the visitors, and then sends 40 more at once. This can take up to a minute.</p>
 
 === manuals
 [{"tool": "HAProxy: maxconn for a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn"}]

@@ -14,6 +14,9 @@ grows, until every check waits longer than its two seconds. That does not depend
 - `maxconn` 2, 3 and 4 were tried, and keep both servers in use. With 5 the wait would be just about two seconds (5 requests at 2.5 a second). That was calculated and not tried.
 - `option redispatch 1` is in the file so that nobody gets an error only because web2 has stopped. Without it, about three visitors wait three seconds and get 503 before the real failure.
 
+- The first check only watched the usual visitors for 26 seconds. At half speed it once accepted `maxconn 20`, because the visitors came too slowly. Now it also sends 40 visitors at once. The lines of two
+  servers without a low limit are then about eight seconds long, whatever the speed of the device.
+
 **11.2.** `retries 3` with `retry-on 503`: ten visitors, 40 requests, each time (16, 12 and 12). nginx's logs and HAProxy's `stot` agree. `retries 10` gives 110, and `retries 1` gives 20.
 
 **11.3.** Exactly three visitors got the error 500. Then web2 was out, and it stayed out because its slow checks failed too. A good answer sets the count of errors back.
@@ -30,5 +33,5 @@ grows, until every check waits longer than its two seconds. That does not depend
 ## Not sure
 
 - On a phone much slower than the ones that the tests imitate, the visitors may come more slowly than 55 in ten seconds. Then the collapse takes longer, or the page calls the run unusual.
-- In 11.1 and the task, Check needs up to a minute, because it has to watch the servers for longer than they need to fail.
+- In 11.1 and the task, Check can need up to a minute, when a server is still out from before the last reload.
 - The three servers of 11.2 are set to answer 503. They are not really overloaded.

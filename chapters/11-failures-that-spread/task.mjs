@@ -19,9 +19,8 @@ mountTask({
       const now = await tools.stat('servers');
       if (!now.web1 || !now.web2 || !now.web3) return '<p>All three servers belong in the list, web2 too: it comes back after its repair. Put the missing line back, or choose <strong>Reset</strong>.</p>';
       if (Object.values(now).includes('no check')) return '<p>A server has lost its <code>check</code>. The balancer needs it to find out that a server is well again.</p>';
-      const {down, list = [], pages} = await staysOpen(tools, ['web1', 'web3'], 26);
-      const broken = list.filter(v => v.code === '500').length / Math.max(1, list.length);
-      if (broken > .15) return tools.wrong ? '<p>Many visitors still get the error 500 from web2. The health check sees only <code>/health</code>. What else can the balancer watch, to find out that web2 fails?</p>'
+      const {down, pages, broken} = await staysOpen(tools, ['web1', 'web3']);
+      if (broken > .24) return tools.wrong ? '<p>Many visitors still get the error 500 from web2. The health check sees only <code>/health</code>. What else can the balancer watch, to find out that web2 fails?</p>'
         : '<p>Many visitors still get the error 500 from web2. The balancer has to stop using it after a few errors.</p>';
       if (down) return tools.wrong ? '<p>web1 or web3 went out of use. A server answers 25 requests in ten seconds, and a health check has to be answered within two seconds. How many requests may stand in line before it?</p>'
         : '<p>web1 or web3 went out of use. Without web2 they get more visitors than they can answer, and their health checks wait too long. What keeps the lines at a server short?</p>';
