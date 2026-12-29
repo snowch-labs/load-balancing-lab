@@ -3,6 +3,8 @@
 // They begin after two seconds, when the servers have settled.
 export const crowd = `#!/bin/bash
 # crowd GAP: a new visitor every GAP milliseconds, also when those before are still waiting.
+# Without the trap, a visitor who writes to a connection that was just cut would be lost, and not counted as an error.
+trap '' PIPE
 visit() {
   local code=000 who=- a=\${EPOCHREALTIME/./} b line
   if exec 3<>/dev/tcp/10.0.1.1/80; then
