@@ -95,7 +95,7 @@ async function go(name, size) {
     await page.waitForSelector('.step button', {timeout: ms(20000)});
     ok(await page.locator('[data-donebar]').isVisible(), 'after a reload the project is still done');
     await page.goto(base);
-    ok(/Done/.test(await page.locator(`[data-project="${project.id}"]`).innerText()), 'the contents page shows the project as done');
+    ok(/Done/.test(await page.locator(`[data-project="${project.id}"] [data-state]`).textContent()), 'the contents page shows the project as done');
   }
   if (project) {
     try { await goThrough(); } catch (error) { ok(false, error.message.split('\n')[0]); await shot('failed').catch(() => {}); }
