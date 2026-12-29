@@ -114,8 +114,8 @@ address back within 6 s.
 during the check, and visitors got no answer: lb alone keeps it still.
 
 **Check:** waits until lb holds the address, for the old HAProxy of a reload to end, and four seconds for the carts to fill the
-places. Then ten requests for the home page, all 200 and at most two slower than a second (on a very busy computer, one took 1.2 s with the right file); no sale visitor in the error log meanwhile; then it
-removes the delay, and the cart must answer 200 within six tries. When that fails, the delay comes back.
+places. Then up to ten requests for the home page (it stops after three slow ones, so that the check ends within 90 s), all 200 and at most two slower than a second (on a very busy computer, one took 1.2 s with the right file); no sale visitor in the error log meanwhile; then it
+removes the delay, and the cart must answer 200 within five tries. When that fails, the delay comes back.
 
 **Measured** (twelve cart visitors, one home and one sale visitor; six home pages, then twelve buyers):
 

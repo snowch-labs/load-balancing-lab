@@ -363,14 +363,15 @@ mountProject({
       async check({on, pause, wrong}) {
         if (await held({on, pause}, 'lb', 20, 3) !== 'lb') return '<p>lb does not hold the shop\'s address now. Choose <strong>Reset</strong>.</p>';
         // Visitors who still wait in the old HAProxy, from before the last reload, wait behind the carts there: let them finish first.
-        for (let i = 0; i < 40 && (await on('lb', 'pgrep haproxy')).text.trim().split(/\s+/).length > 1; i++) await pause(500);
+        for (let i = 0; i < 30 && (await on('lb', 'pgrep haproxy')).text.trim().split(/\s+/).length > 1; i++) await pause(500);
         // The carts take some seconds to fill the places, after a start or a reload.
         await pause(4000);
         await on('visitor', ': > /tmp/errors.log');
         // The home page, ten times, while the price service is slow.
         const times = [];
-        for (let i = 0; i < 10; i++) {
-          const [code, time] = (await on('visitor', `curl -s -o /dev/null -m 15 -w '%{http_code} %{time_total}' http://${ADDRESS}/`)).text.trim().split(' ');
+        // It stops when three were slow: the check has to stay well within a minute and a half.
+        for (let i = 0; i < 10 && times.filter(t => t.time > 1).length < 3; i++) {
+          const [code, time] = (await on('visitor', `curl -s -o /dev/null -m 8 -w '%{http_code} %{time_total}' http://${ADDRESS}/`)).text.trim().split(' ');
           times.push({code, time: +time});
           await pause(400);
         }
@@ -378,7 +379,7 @@ mountProject({
         if (times.some(t => t.code !== '200')) return `<p>While the price service is slow, the home page answered with ${names([...new Set(times.filter(t => t.code !== '200').map(t => t.code === '000' ? 'no answer' : 'the error ' + t.code))])}. It should not depend on the prices at all.</p>`;
         // A busy computer can delay one or two of them.
         const late = times.filter(t => t.time > 1).length;
-        if (late > 2) return `<p>While the price service is slow, ${late} of ${times.length} home pages took more than a second, up to ${slowest.toFixed(1)} s. The home page does not need the prices, so it should answer within a second.</p>` + (wrong
+        if (late > 2) return `<p>While the price service is slow, ${late} home pages took more than a second, up to ${slowest.toFixed(1)} s. The home page does not need the prices, so it should answer within a second.</p>` + (wrong
           ? '<p>Look at the stats on lb: how many places does each server have, and how many are taken? The cart could have places of its own, in a backend of its own. Lesson 4.3 sends a path to its own backend.</p>'
           : '<p>Why does the home page wait? Look at the stats on lb while it does.</p>');
         const sale = (await on('visitor', 'grep " /sale " /tmp/errors.log')).text.trim().split('\n').filter(Boolean).map(line => line.split(' ')[0]);
@@ -386,9 +387,9 @@ mountProject({
         // The price service is quick again: the cart has to work.
         await on('inside', 'tc qdisc del dev eth0 root');
         let cart = '';
-        for (let i = 0; i < 6 && cart !== '200'; i++) {
+        for (let i = 0; i < 5 && cart !== '200'; i++) {
           await pause(1500);
-          cart = (await on('visitor', `curl -s -o /dev/null -m 12 -w '%{http_code}' http://${ADDRESS}/cart`)).text.trim();
+          cart = (await on('visitor', `curl -s -o /dev/null -m 8 -w '%{http_code}' http://${ADDRESS}/cart`)).text.trim();
         }
         if (cart === '200') return null;
         await on('inside', 'tc qdisc add dev eth0 root netem delay 2s');
