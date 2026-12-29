@@ -55,11 +55,14 @@ mountLesson({
       await on('web1', STOP);
       for (let i = 0; i < 80 && (await stat('servers')).web1 === 'UP'; i++) await pause(250);
       while (/^UP /.test((await stat('servers')).web1)) await pause(250);      // "UP 2/3": one check has failed
-      const during = (await on('visitor', `timeout -s KILL 7 ${read}`)).text;
+      // With another server in the list, a slow machine needs longer to get there. Without one, the visitor waits, and 7 s show that.
+      const other = now.web2 && now.web2 !== 'MAINT', gone = /No such file/;
+      const during = (await on('visitor', `timeout -s KILL ${other ? 40 : 7} ${read}`)).text;
       await back();
-      if (/No such file/.test(during)) return wrong ? '<p>While web1 restarts, the balancer still has another server to send the visitor to. Does that server have the order?</p>'
+      let after = '';
+      for (let i = 0; i < 2 && !gone.test(during + after) && !/blue cup/.test(after); i++) after = (await on('visitor', `timeout -s KILL 50 ${read}`)).text;
+      if (gone.test(during + after)) return wrong ? '<p>While web1 restarts, the balancer still has another server to send the visitor to. Does that server have the order?</p>'
         : '<p>web1 was off for a few seconds, and the visitor was told that its order does not exist. Which server said that?</p>';
-      const after = (await on('visitor', `timeout -s KILL 50 ${read}`)).text;
       return /blue cup/.test(after) ? null : '<p>web1 is back, but the visitor did not get its order in time. Choose <strong>Check</strong> once more.</p>';
     },
     answer: '<p>With <code>backup</code>, web2 gets the visitors when web1 is off, but it does not have their files. Take this line out:</p><pre class="code-block">  server web2 10.0.2.12:2049 check backup</pre><p>Then choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
