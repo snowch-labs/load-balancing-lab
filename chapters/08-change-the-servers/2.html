@@ -1,0 +1,61 @@
+=== intro
+<p>The shop has a new version. Before everybody gets it, you want to see whether it works for a few visitors.</p>
+
+=== picture
+{"alt": "The balancer, lb, stands before three servers. web1 and web2 have the old version, web3 has the new version.", "right": [["web1", "old version"], ["web2", "old version"], ["web3", "new version"]]}
+
+=== read
+<p>Each server has a <strong>weight</strong>: the larger it is, the more visitors it gets. In the balancer's file all three have the weight 100. For now web3 was given 0, so nobody gets the new version yet.</p>
+<p>Now web3 is given 10 % of its weight.</p>
+
+=== question
+How many visitors get the new version?
+
+=== choice A
+One in three.
+=== choice B
+One in ten.
+=== choice C
+One in twenty-one.
+
+=== feedback A
+That is its share when all three have the same weight. Now web3 has the weight 10, and the others have 100 each.
+=== feedback B
+It is 10 % of web3's own weight, and not 10 % of the visitors. web3 now has the weight 10, and all three together have 210.
+=== feedback C
+web3 now has the weight 10, and all three together have 210. So 10 of 210 visitors go to web3, which is one in twenty-one.
+
+=== run
+<p>HAProxy takes commands while it runs, through the file <code>/run/haproxy.sock</code>, a socket. The program <code>socat</code> passes the command to it. The page then waits until web3 has had two visitors.</p>
+=== command
+lb: echo "set server servers/web3 weight 10%" | socat stdio /run/haproxy.sock
+
+=== why
+<ol>
+<li><strong>The command changed web3's weight from 0 to 10.</strong> The percentage counts from the weight in the file, which is 100.</li>
+<li><strong>The balancer compares the weights.</strong> A server's share is its own weight divided by all weights together: 10 / (100 + 100 + 10).</li>
+</ol>
+<p>If the new version works, you give web3 more, step by step: 50 % brings it one visitor in five, and 100 % one in three. If it does not work, 0 % sends nobody there.</p>
+<p>These are the servers in the balancer's file:</p>
+<pre class="code-block">server web1 10.0.2.11:80 check weight 100
+server web2 10.0.2.12:80 check weight 100
+server web3 10.0.2.13:80 check weight 100</pre>
+<ul>
+<li>Without <code>weight</code> in its line, a server has the weight 1. HAProxy uses whole numbers only, so 10 % of 1 becomes 0, and the server gets nobody.</li>
+<li>The command changes only the balancer that runs now. When HAProxy starts again or reloads its file, the weight in the file counts.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a server's share of the visitors is its weight divided by all weights together.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Change the percentage and watch the rows.</p>
+
+=== fix picture
+{"alt": "The same network. Now web1 has the new version, web2 and web3 have the old one.", "caption": "Now web1 has the new version", "right": [["web1", "new version"], ["web2", "old version"], ["web3", "old version"]]}
+
+=== fix
+<p><strong>Now web1 has the new version, at 50 %, and it has a fault.</strong> One visitor in five gets the error <code>500</code>. The health check does not notice: it only looks whether web1 can be reached.</p>
+<p><strong>Should work:</strong> every visitor gets the old version, from web2 or web3. The web server on web1 goes on running, so that somebody can look for the fault.</p>
+<p class="step-how">Give the balancer a command in the terminal of lb. Watch the visitors, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: set server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3-set%20server"}, {"tool": "HAProxy: weight", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-weight"}]
