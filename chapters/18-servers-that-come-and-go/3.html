@@ -1,0 +1,71 @@
+=== intro
+<p><strong>Kubernetes</strong> is a system that runs programs on many machines, and starts and replaces copies of them all the time. It calls each copy a <strong>pod</strong>. Somebody has to know which pods can take visitors now.</p>
+<p>There is no Kubernetes in this lab. Small programs do the same job here, so that you can see each part.</p>
+
+=== picture
+{"left": ["visitor", ["dns", "has the list"]], "right": ["web1", "web2", ["web3", "stopped"]], "off": ["web3"], "alt": "Visitors come to the balancer, lb. The host dns keeps the list of servers. web1 and web2 run, and web3 is stopped."}
+
+=== read
+<p>The balancer uses the servers on a list. A program on dns keeps this list: every second it asks each server how it is.</p>
+<p>Now web3 starts. Its web server runs at once, but it needs ten seconds to load its prices. Until then, it answers every request with an error.</p>
+
+=== question
+What do the visitors get while web3 loads its prices?
+
+=== choice A
+Every third visitor gets an error: web3 runs, so it is on the list.
+=== choice B
+One or two visitors get an error. Then web3 is taken off the list until it has loaded.
+=== choice C
+No visitor gets an error: web3 is not on the list yet.
+
+=== feedback A
+That happens when the list has every server that runs. This list has only the servers that say that they are ready.
+=== feedback B
+No visitor had to find out. The program on dns asked web3 first, and put it on the list only after a good answer.
+=== feedback C
+web3 ran, but it said that it was not ready. It came on the list when it had loaded its prices.
+
+=== run
+<p>This command starts web3. The script starts the web server, waits ten seconds for the prices, and then writes the file that makes web3 ready:</p>
+=== command
+web3: sh /etc/lab/start
+
+=== why
+<p>This is the program on dns, the <strong>list keeper</strong>:</p>
+<pre class="code-block">page=/ready
+while sleep 1; do
+  for n in 11 12 13; do
+    server=10.0.2.$n
+    curl -sf -m 1 $server$page > /srv/answer &amp;&amp;
+      echo $server web.shop.example
+  done > /srv/new
+  cmp -s /srv/new /etc/lab/servers &amp;&amp; continue
+  cp /srv/new /etc/lab/servers
+  pkill -HUP dnsmasq
+done</pre>
+<p>The first line says which page it asks for. The line with <code>curl</code> asks one server for this page, and waits one second at most. With the option <code>-f</code>, an error such as 503 counts as a failure, and the server is left out. The last lines give a changed list to the name server, and the balancer reads it there.</p>
+<p>Kubernetes does the same three jobs with other parts:</p>
+<ul>
+<li><strong>Ask.</strong> On each machine a program called kubelet asks the pods. The question is called a <strong>readiness probe</strong>.</li>
+<li><strong>Keep the list.</strong> The list of a group of pods is kept in objects called <strong>EndpointSlices</strong>. A pod that is not ready gets no visitors.</li>
+<li><strong>Send the visitors.</strong> Here one balancer does it, and it asks for the list every second. In Kubernetes, a program called kube-proxy usually runs on every machine. It watches the list, and sets rules in that machine's own network.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a server that runs may not be ready. Only a server that says that it is ready belongs on the list.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Remove the file <code>/srv/ready</code> on a web server, and the server says that it is not ready.</p>
+
+=== fix picture
+{"left": ["visitor", ["dns", "has the list"]], "right": ["web1", "web2", ["web3", "still loading"]], "alt": "The same network. web3 runs, and it is still loading its prices."}
+
+=== fix
+<p><strong>In this shop, web3 is on the list too early.</strong> It is still loading its prices, and every third visitor gets an error.</p>
+<p>These web servers have two pages that say how they are. The page <code>/alive</code> answers as soon as the web server runs. The page <code>/loaded</code> gives an error until the prices are there.</p>
+<p><strong>Should work:</strong> no visitor gets an error while web3 is loading, and web3 gets visitors once it has loaded its prices.</p>
+<p class="step-how">Correct the list keeper on dns and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>. The check also lets web3 finish loading.</p>
+
+=== manuals
+[{"tool": "Kubernetes: probes", "version": "current", "docs": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"},
+ {"tool": "Kubernetes: EndpointSlices", "version": "current", "docs": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/"},
+ {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]

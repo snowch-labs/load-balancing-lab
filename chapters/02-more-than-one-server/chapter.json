@@ -1,0 +1,10 @@
+{
+ "needs": "You need to know what an address and a port are, and how to ask for a page with curl.",
+ "lessons": [
+  {"title": "What a balancer does", "objective": "See who answers when a shop has several servers, and add one more."},
+  {"title": "Your first balancer", "objective": "Read the two main parts of HAProxy's file, and mend a file that does not start."},
+  {"title": "Read its log", "objective": "Find out from the balancer's log what happened to each visit."},
+  {"title": "Read its statistics", "objective": "Look up how each server is doing, and find one that does nothing."}
+ ],
+ "task": {"title": "A file written in a hurry", "objective": "Mend a balancer's file with three mistakes, then find a setting in the manual."}
+}

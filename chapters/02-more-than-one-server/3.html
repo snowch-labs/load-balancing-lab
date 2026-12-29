@@ -1,0 +1,65 @@
+=== intro
+<p>HAProxy can keep a <strong>log</strong>: a file in which it writes down what happened. When visitors complain, this is a good place to look.</p>
+
+=== picture
+{"alt": "Visitors connect to lb, the balancer, which connects to web1, web2 and web3. The log is on lb.", "caption": "The log is on lb"}
+
+=== read
+<p>Six visitors have just been to the shop. All of them got their page, but some say that the shop was slow. One of the three servers is the reason.</p>
+
+=== question
+What can the balancer's log tell you about it?
+
+=== choice A
+Nothing, because nobody got an error.
+=== choice B
+That some visits were slow, but not why: the balancer cannot look into the servers.
+=== choice C
+Which server was slow, and how long it took.
+
+=== feedback A
+This log is not only for errors. It has a line for every visit, also when all went well.
+=== feedback B
+The balancer cannot see what a server is doing, but it chose the server and waited for its answer. So it knows which one it was and how long that took.
+=== feedback C
+The balancer chose the server and waited for its answer, so it can write down both.
+
+=== run
+<p>This shows the last three lines of the log, one for each server:</p>
+=== command
+lb: tail -n 3 /var/log/haproxy.log
+
+=== why
+<p>After the date and the name of the program, a line says, from left to right:</p>
+<dl class="flag-list">
+<dt><code>10.0.1.10:50474</code></dt><dd>Who came: the visitor's address and port.</dd>
+<dt><code>[28/Dec/2026:23:20:04.380]</code></dt><dd>When the request came.</dd>
+<dt><code>shop</code> <code>servers/web2</code></dt><dd>The frontend, then the backend and the server that was chosen.</dd>
+<dt><code>0/0/4/1004/1008</code></dt><dd>Five times, in thousandths of a second: until the whole request had come, in a queue, to connect to the server, <strong>until the server began to answer</strong>, and the whole visit. In this line, the server took about one second.</dd>
+<dt><code>200</code></dt><dd>The status that the visitor got.</dd>
+<dt>The end, in quotes</dt><dd>The request: here the page <code>/</code>, the first page of the shop.</dd>
+</dl>
+<p>The manual explains the numbers and signs in between. Three lines in HAProxy's file turn this log on:</p>
+<pre class="code-block">global
+  log /dev/log local0
+
+defaults
+  log global
+  option httplog</pre>
+<ul>
+<li>The line in <code>global</code> sends the log to <code>/dev/log</code>, where the log service of Linux listens. That program writes the file. The label <code>local0</code> tells it what kind of message this is.</li>
+<li>The lines in <code>defaults</code> make every frontend use that log, and write a full line for each web request.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> the log has one line for each visit: who came, which server answered, how long it took, and the status.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Ask for a page on visitor, then look at the log on lb.</p>
+
+=== fix
+<p><strong>Some visitors get an error page.</strong> One of the three servers is broken, and the error page does not say which.</p>
+<p><strong>Should work:</strong> every visitor gets a page. Until someone repairs the broken server, the other two do the work.</p>
+<p class="step-how">Open <strong>Terminals</strong>, and find the broken server in the log on lb. Nine visits are there already. Then remove that server's line from the balancer's file, choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: the log of web requests", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#8.2.3"},
+ {"tool": "HAProxy: option httplog", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20httplog"}]

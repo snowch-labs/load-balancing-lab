@@ -1,0 +1,60 @@
+=== intro
+<p>A web request is a few lines of text, and an empty line ends it. The balancer reads the whole request before it chooses a server. Until then, the visitor holds one of the balancer's places.</p>
+
+=== picture
+{"alt": "Eight slow visitors and the other visitors all come to the balancer, lb, which stands in front of web1, web2 and web3.", "left": [["others", "10.0.1.10"], ["slow", "8 of them"]], "middle": [["lb", "8 places"]]}
+
+=== read
+<p>This balancer has places for eight visitors at once. A large one has many thousands, but the number is always limited.</p>
+<p>Eight visitors come, begin a request, and then send one letter a second. They never finish. The other visitors go on asking in the usual way, one after another.</p>
+
+=== question
+What do the other visitors get?
+
+=== choice A
+They get their pages as before, because the servers have nothing to do.
+=== choice B
+They get an error at once, because the balancer is full.
+=== choice C
+They get no answer at all, and give up after some seconds.
+
+=== feedback A
+The servers had nothing to do, but a visitor reaches them only through the balancer. All of its places were taken.
+=== feedback B
+A full balancer does not say so. New visitors connect, and then wait in silence until a place is free.
+=== feedback C
+Every place in the balancer was taken by a request that never ended. The next visitor waited for a place, and none became free.
+
+=== run
+<p>This command sends the eight slow visitors. It is a small script of this lesson:</p>
+=== command
+visitor: /etc/lab/slow 8
+
+=== why
+<ol>
+<li><strong>The eight slow visitors took all eight places.</strong> The balancer waited for the rest of their requests.</li>
+<li><strong>The next visitor could not get in.</strong> Linux accepted the connection and kept it waiting, but the balancer did not read from it. Each visitor here gives up after eight seconds.</li>
+<li><strong>The usual time limit did not help.</strong> The file has <em>timeout client</em> with ten seconds, but that limits only how long a visitor may be <em>silent</em>. One letter a second is enough to stay.</li>
+</ol>
+<p>Another line limits the time for the whole request:</p>
+<pre class="code-block">frontend shop
+  bind :80
+  maxconn 8
+  timeout http-request 5s</pre>
+<ul>
+<li><code>maxconn</code> in a frontend is the number of places for visitors.</li>
+<li><em>timeout http-request</em> starts when the request begins. If the request is not complete in time, the visitor gets the error <code>408</code>, "Request Timeout", and the place is free again.</li>
+</ul>
+<p>An attack that holds places in this way is often called <strong>Slowloris</strong>, after a slow animal.</p>
+<p class="takeaway"><strong>Remember:</strong> without a time limit for the whole request, a few slow visitors can keep everybody else out.</p>
+
+=== try
+<p>To send the slow visitors away, run <code>pkill</code> on visitor, as in the second command below.</p>
+
+=== fix
+<p><strong>Now three new slow visitors come every second.</strong> The balancer has a time limit for the request, but the others still wait or give up.</p>
+<p><strong>Should work:</strong> every other visitor gets a page within two seconds. The balancer is small, so it keeps its eight places.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors for about ten seconds, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: timeout http-request", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20http-request"}, {"tool": "HAProxy: maxconn of a frontend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-maxconn"}]

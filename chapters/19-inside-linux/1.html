@@ -1,0 +1,67 @@
+=== intro
+<p>A balancer can be a program, such as HAProxy: it takes each visitor's connection, and opens one of its own to a server. Linux can also share out connections itself, in its <strong>kernel</strong>, the core of the system. This part of the kernel is called <strong>IPVS</strong> (IP Virtual Server).</p>
+
+=== picture
+{"alt": "Visitors come to lb. Its kernel passes each connection to web1, web2 or web3."}
+
+=== read
+<p>No balancer program runs on lb. Its kernel has a list of the three web servers, and gives each new connection to the next one.</p>
+<p>For each page, a web server writes a line in its log. The line begins with the address that the request came from.</p>
+
+=== question
+Which address stands at the beginning of the lines on web1?
+
+=== choice A
+10.0.2.1, the address of lb on the side of the servers
+=== choice B
+10.0.1.10, the address of the visitors
+=== choice C
+10.0.1.1, the address of the shop, which the visitors ask
+
+=== feedback A
+A balancer program makes its own connection to the server, so the server sees the balancer's address. The kernel makes no new connection. It passes on the visitor's.
+=== feedback B
+The kernel passes on the visitor's own connection. It changes only the address that the connection goes to.
+=== feedback C
+That is where the visitors send their requests. The kernel replaces it with the address of web1, and leaves the sender's address as it is.
+
+=== run
+<p>This command shows the last three lines of the log on web1:</p>
+=== command
+web1: tail -n 3 /var/log/nginx/access.log
+
+=== why
+<p>These commands gave the kernel its list:</p>
+<pre class="code-block">ipvsadm -A -t 10.0.1.1:80 -s rr
+ipvsadm -a -t 10.0.1.1:80 -r 10.0.2.11:80 -m
+ipvsadm -a -t 10.0.1.1:80 -r 10.0.2.12:80 -m
+ipvsadm -a -t 10.0.1.1:80 -r 10.0.2.13:80 -m</pre>
+<ul>
+<li>With <code>-A</code>, the first command adds a service: TCP connections (<code>-t</code>) to 10.0.1.1, port 80. The scheduler (<code>-s</code>) is <code>rr</code>, round robin: the servers take turns.</li>
+<li>With <code>-a</code>, each of the others adds a real server (<code>-r</code>) to that service.</li>
+<li>The option <code>-m</code> (masquerading) lets the kernel rewrite the addresses, as follows.</li>
+</ul>
+<ol>
+<li><strong>On the way in,</strong> the kernel of lb replaces 10.0.1.1 with the address of a server. The sender is still the visitor, 10.0.1.10.</li>
+<li><strong>The server answers 10.0.1.10.</strong> That address is in another network, so the answer takes the server's default route, which leads to lb.</li>
+<li><strong>On the way back,</strong> lb puts 10.0.1.1 in again as the sender. The visitor accepts an answer only from the address that it asked.</li>
+</ol>
+<p>On web1, the command <code>ip</code> shows the default route, and can replace it:</p>
+<pre class="code-block">ip route
+ip route replace default via ADDRESS</pre>
+<p class="takeaway"><strong>Remember:</strong> when the balancer rewrites the addresses, the answers have to come back through the balancer.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On lb, <code>ipvsadm</code> with <code>-Ln</code> lists the servers with their addresses as numbers, and <code>ss</code> with <code>-ltn</code> lists the ports where a program listens: there is none.</p>
+
+=== fix picture
+{"alt": "The same network, with visitors, lb, and web1, web2 and web3."}
+
+=== fix
+<p><strong>Now every third visitor gets no page.</strong> They wait three seconds and give up. (Linux usually tries for more than two minutes. Here it is set to give up sooner.)</p>
+<p>The list on lb is right, and nginx runs on all three servers. But web3 was set up again this morning.</p>
+<p><strong>Should work:</strong> every visitor gets a page, and all three servers answer.</p>
+<p class="step-how">Compare web3 with web1 in the terminals, and correct what is different. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}, {"tool": "ip route", "version": "iproute2 6.1.0", "docs": "https://manpages.debian.org/bookworm/iproute2/ip-route.8.en.html"}]

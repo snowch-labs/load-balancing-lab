@@ -1,0 +1,27 @@
+=== intro
+<p>One balancer, HAProxy on the host lb, carries two services: the pages of a shop, and Redis, a store of data with a language of its own. Somebody changed its file so that the store would work. Since then, the shop has sent visitors to the wrong servers.</p>
+
+=== fix picture
+{"alt": "A visitor connects to the balancer, lb. Behind it are web1 with the pages, web2 with the accounts, web3 with the bills, and inside with the store.", "right": [["web1", "pages"], ["web2", "accounts"], ["web3", "bills"], ["inside", "the store"]], "caption": "The shop and its store"}
+
+=== fix
+<p><strong>Should work:</strong></p>
+<ul>
+<li>Paths that begin with /account/bills go to web3.</li>
+<li>Other paths that begin with /account go to web2.</li>
+<li>All other pages come from web1.</li>
+<li>The store, on port 6379, answers <code>PONG</code>.</li>
+</ul>
+<p class="step-how">Open <strong>Terminals</strong> below the file, and tap the two commands to see what works now. Correct the balancer's file, choose <strong>Reload</strong>, and look again. There may be more than one fault. Then choose <strong>Check</strong>.</p>
+
+=== question
+<p>Another shop has photos in many folders, and wants one test for all of them. It should be true when <strong>one whole folder in the path is called photos</strong>, wherever it stands:</p>
+<pre class="code-block">/photos/red.jpg          true
+/shoes/photos/red.jpg    true
+/photoshop               false</pre>
+<p>Which word of HAProxy takes the place of <code>path_beg</code> in this test?</p>
+<pre class="code-block">acl photos path_beg photos</pre>
+<p>Open <a href="https://docs.haproxy.org/2.6/configuration.html">HAProxy's manual</a>, and search the page for the word that you know.</p>
+
+=== manuals
+[{"tool": "HAProxy", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html"}, {"tool": "Redis: redis-cli", "version": "7.0.15", "docs": "https://redis.io/docs/latest/develop/tools/cli/"}]

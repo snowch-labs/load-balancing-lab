@@ -1,0 +1,66 @@
+=== intro
+<p>Three web servers stand behind the balancer, HAProxy. A visitor sends a picture to the shop. Later, other visitors want to see it, and the balancer may send them to any of the three.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="The balancer, lb, passes visitors to web1, web2 or web3. All three are also connected to the host inside, which has the folder."><line class="net-wire" x1="92" y1="112" x2="142" y2="36"/><line class="net-wire" x1="92" y1="112" x2="142" y2="112"/><line class="net-wire" x1="92" y1="112" x2="142" y2="188"/><line class="net-wire" x1="226" y1="36" x2="276" y2="112"/><line class="net-wire" x1="226" y1="112" x2="276" y2="112"/><line class="net-wire" x1="226" y1="188" x2="276" y2="112"/><rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">lb</text><text class="net-addr" x="50" y="150" text-anchor="middle">balancer</text><rect class="net-box" x="142" y="16" width="84" height="40" rx="8"/><text class="net-name" x="184" y="42" text-anchor="middle">web1</text><text class="net-addr" x="184" y="74" text-anchor="middle">10.0.2.11</text><rect class="net-box" x="142" y="92" width="84" height="40" rx="8"/><text class="net-name" x="184" y="118" text-anchor="middle">web2</text><text class="net-addr" x="184" y="150" text-anchor="middle">10.0.2.12</text><rect class="net-box" x="142" y="168" width="84" height="40" rx="8"/><text class="net-name" x="184" y="194" text-anchor="middle">web3</text><text class="net-addr" x="184" y="226" text-anchor="middle">10.0.2.13</text><rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">inside</text><text class="net-addr" x="318" y="150" text-anchor="middle">the folder</text></svg>
+
+=== read
+<p>A fourth host, called inside, has a folder. Each web server uses it over the network as if it were its own: this is called NFS, the Network File System.</p>
+<p>The balancer passed the visitor's picture to one server, web1, which put it in that folder.</p>
+
+=== question
+Which of the web servers can now give out the picture?
+
+=== choice A
+Only web1, because the balancer passed the picture to it.
+=== choice B
+All three.
+=== choice C
+None of them. The picture is on inside, and the balancer sends no visitors there.
+
+=== feedback A
+web1 took the picture, but it put it in the folder that all three use.
+=== feedback B
+The picture is there once, in the folder on inside, and all three read it from there.
+=== feedback C
+Visitors do not go to inside, but the web servers do: they read the picture there and give it out.
+
+=== run
+<p>This command asks the three web servers for the picture, one after another, without the balancer. curl turns <code>[11-13]</code> into 11, 12 and 13:</p>
+=== command
+lb: curl -s http://10.0.2.[11-13]/pictures/cup.txt
+
+=== why
+<p>The three lines are three answers, from web1, web2 and web3. This is the part of nginx's file that does it, and it is the same on each of them:</p>
+<pre class="code-block">location /pictures/ {
+  alias /srv/shared/pictures/;
+  dav_methods PUT;
+}</pre>
+<ul>
+<li>With <code>alias</code>, nginx looks for the files of this address in the folder that is named there. On all three servers, <code>/srv/shared</code> is the folder on inside.</li>
+<li>With <code>dav_methods</code>, nginx also takes files, and puts them in the same folder.</li>
+</ul>
+<p>Not every file needs this:</p>
+<ul>
+<li><strong>Pages that change only with a new version of the shop:</strong> a copy on each server is enough.</li>
+<li><strong>Files that visitors send:</strong> one shared folder, or a store such as S3.</li>
+<li><strong>Files needed only during one request:</strong> the server's own disk.</li>
+</ul>
+<p>The shared folder has a price. All three servers now need inside, and when it is off, none of them has the pictures.</p>
+<p class="takeaway"><strong>Remember:</strong> servers that take files from visitors need one place for them. A balancer does not copy files.</p>
+
+=== try
+<p>Look at the folder on web2, and then on inside, where it is called <code>/run/files</code>.</p>
+
+=== fix picture
+{"caption": "web3 loses receipts", "left": [], "middle": [["lb", "balancer"]], "right": ["web1", "web2", "web3"], "alt": "The balancer passes visitors to web1, web2 or web3."}
+
+=== fix
+<p><strong>Now visitors send receipts.</strong> When web3 took a receipt, the other two servers cannot find it, and web3 does not find theirs.</p>
+<p><strong>Should work:</strong> a receipt that one server took is given out by all three.</p>
+<p class="step-how">This is the file of nginx on web3. Correct it and choose <strong>Reload</strong>, then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nginx: alias", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_core_module.html#alias"},
+ {"tool": "nginx: dav_methods", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_dav_module.html#dav_methods"},
+ {"tool": "NFS: nfs(5)", "version": "2.6.2", "docs": "https://manpages.debian.org/bookworm/nfs-common/nfs.5.en.html"}]
