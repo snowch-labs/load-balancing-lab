@@ -1,0 +1,62 @@
+=== intro
+<p>A very busy site sends far more than it receives: a request is short, and a photo is long. Here the Linux kernel on lb is the balancer. This part of the kernel is called <strong>IPVS</strong>. Its shared address is 10.0.2.100.</p>
+
+=== picture
+{"alt": "Visitors on the host inside connect to lb, which has the address 10.0.2.100. lb passes them on to web1, web2 and web3, which have the same address too.", "left": [["inside", "visitors"]], "middle": [["lb", "10.0.2.100"]], "right": [["web1", "10.0.2.100"], ["web2", "10.0.2.100"], ["web3", "10.0.2.100"]]}
+
+=== read
+<p>Each web server has the shared address too. lb does not change the addresses in a packet: it only hands the packet to one of the servers. This is called <strong>direct routing</strong>. The visitors, on the host inside, ask for a photo of 100 kB, one after another.</p>
+
+=== question
+lb counts the packets that it passes on, in and out. What does it count for the photos, on their way out to the visitors?
+
+=== choice A
+Much more than for the requests, because photos are long.
+=== choice B
+About as many packets as came in, because each request has its answer.
+=== choice C
+Nothing.
+
+=== feedback A
+The photos are long, but they did not come back through lb. The servers sent them straight to the visitors.
+=== feedback B
+Every request had its answer, but no answer came back through lb. The servers sent the photos straight to the visitors.
+=== feedback C
+The servers sent the photos straight to the visitors, so lb had nothing to pass on.
+
+=== run
+<p>This command prints the table of the kernel's balancer on lb, with its counts. The part after the bar only takes out extra spaces, so that the lines fit on a phone:</p>
+=== command
+lb: ipvsadm -Ln --stats | tr -s " "
+
+=== why
+<figure class="net-figure"><figcaption class="net-caption">The way of a request, and of its photo</figcaption><svg class="net-picture net-3" viewBox="0 0 368 150" role="img" aria-label="A request goes from inside to lb, and from lb to web1. The photo goes from web1 straight back to inside, below lb.">
+<line class="net-wire" x1="92" y1="36" x2="130" y2="36"/><path d="M130 30l12 6-12 6z" fill="var(--ink)"/><line class="net-wire" x1="226" y1="36" x2="264" y2="36"/><path d="M264 30l12 6-12 6z" fill="var(--ink)"/>
+<path class="net-cut" d="M318 60V116H50V72"/><path d="M42 74l8-13 8 13z" fill="var(--accent)"/>
+<rect class="net-box" x="8" y="16" width="84" height="40" rx="8"/><text class="net-name" x="50" y="42" text-anchor="middle">inside</text>
+<rect class="net-box" x="142" y="16" width="84" height="40" rx="8"/><text class="net-name" x="184" y="42" text-anchor="middle">lb</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">web1</text>
+<text class="net-label" x="184" y="106" text-anchor="middle">the photo</text><text class="net-label" x="184" y="78" text-anchor="middle">the request</text></svg></figure>
+<p>In the line that begins with TCP, the second number after the address is <code>InPkts</code>: the packets that lb passed on to the servers. The third is <code>OutPkts</code>, those that it passed back: 0. So lb can serve many more visitors than if every photo had to go through it.</p>
+<p>A server takes only packets for its own addresses. That is why each one was given the shared address too:</p>
+<pre class="code-block">ip addr add 10.0.2.100/32 dev lo</pre>
+<ul>
+<li>The interface <code>lo</code> leads only to the host itself. So the server takes packets for the address, and does not offer it to the network.</li>
+<li>Linux would still answer when the network asks who has the address. The settings <code>arp_ignore</code> and <code>arp_announce</code> stop that on each server, so that only lb answers.</li>
+</ul>
+<p>Direct routing works only when lb and the servers are on one network.</p>
+<p class="takeaway"><strong>Remember:</strong> with direct routing, requests go through the balancer, and answers do not.</p>
+
+=== try
+<p>This command shows the addresses of a host in short lines. Compare lb with a web server.</p><pre class="code-block">ip -br addr</pre>
+
+=== fix picture
+{"alt": "The same network, with visitors on the host inside, the balancer lb, and web1, web2 and web3.", "caption": "Now web3 is new", "left": [["inside", "visitors"]], "middle": [["lb", "10.0.2.100"]], "right": ["web1", "web2", ["web3", "new"]]}
+
+=== fix
+<p><strong>web3 is new.</strong> lb already passes visitors on to it, and its web server runs. But every third visitor waits two seconds and gives up.</p>
+<p><strong>Should work:</strong> every visitor gets a photo, and each of the three servers gives some.</p>
+<p class="step-how">Open <strong>Terminals</strong> and compare web3 with web1. Mend web3, watch the visitors, and then choose <strong>Check</strong>. The settings <code>arp_ignore</code> and <code>arp_announce</code> are right on all servers.</p>
+
+=== manuals
+[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html", "page": "ipvsadm.8"}, {"tool": "ip address", "version": "6.1", "docs": "https://manpages.debian.org/bookworm/iproute2/ip-address.8.en.html"}]
