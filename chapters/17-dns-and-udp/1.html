@@ -1,0 +1,68 @@
+=== intro
+<p>The shop now has three <strong>name servers</strong>, on web1, web2 and web3. A name server answers questions such as "Which address does <code>who.example</code> have?" Such a question is usually one small packet, sent with <strong>UDP</strong>, and so is the answer.</p>
+
+=== picture
+{"alt": "A visitor asks lb, port 53. Behind it are the name servers web1, web2 and web3.", "caption": "Three name servers behind lb"}
+
+=== read
+<p>HAProxy runs on lb. It listens on port 53, the port for names, and shares its work among the three name servers. These are the main lines of its file:</p>
+<pre class="code-block">listen names
+  mode tcp
+  bind :53
+  server web1 10.0.2.11:53
+  server web2 10.0.2.12:53
+  server web3 10.0.2.13:53</pre>
+
+=== question
+A visitor asks lb a question over UDP. What happens?
+
+=== choice A
+HAProxy passes the question to one of the name servers, and the visitor gets an answer.
+=== choice B
+HAProxy cannot use the question, and sends the visitor an error.
+=== choice C
+The visitor gets no answer, and HAProxy does not know that anyone asked.
+
+=== feedback A
+HAProxy shares connections. This question came without one, so HAProxy never got it.
+=== feedback B
+HAProxy did not see the question at all, so it could not send an error either. The refusal came from Linux on lb.
+=== feedback C
+The question came over UDP, and HAProxy listens only for TCP connections.
+
+=== run
+<p>The visitor asks for the address of <code>who.example</code>. The last word is the server to ask, here lb. The option in the middle asks only for an address.</p>
+=== command
+visitor: nslookup -type=a who.example 10.0.1.1
+
+=== why
+<ol>
+<li><strong>Port 53 exists twice.</strong> TCP and UDP each have their own ports. HAProxy listens on port 53 for TCP. Nothing listens on port 53 for UDP, so Linux on lb refused the question. The output says "Connection refused", because Linux uses the same words for both.</li>
+<li><strong>The visitor tried once more</strong> and gave up after five seconds.</li>
+</ol>
+<p>With TCP, a visitor first opens a connection. A balancer picks a server for it, and follows it to its end. UDP has no connection: a packet simply arrives. HAProxy's manual says that it does not balance such packets.</p>
+<p>The Linux kernel can. The part that does it is called <strong>IPVS</strong>, and the command <code>ipvsadm</code> sets it up. These lines share a clock service, which also uses UDP, on port 123:</p>
+<pre class="code-block">ipvsadm -A -u 10.0.1.1:123 -s rr
+ipvsadm -a -u 10.0.1.1:123 -r 10.0.2.11 -m
+ipvsadm -a -u 10.0.1.1:123 -r 10.0.2.12 -m</pre>
+<ul>
+<li><code>-A</code> adds a service, and <code>-a</code> adds a server to it.</li>
+<li><code>-u</code> means a service over UDP. For TCP it is <code>-t</code>.</li>
+<li><code>-s</code> says how to share, and <code>rr</code> means in turn.</li>
+<li><code>-r</code> names the server. With <code>-m</code>, lb changes the address on each packet and passes the answers back.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> a balancer for TCP connections does not see UDP. Something that listens for UDP has to share the questions.</p>
+
+=== try
+<p>On lb, <code>ss</code> lists what listens. With these options it lists both TCP and UDP. Which line has port 53?</p>
+
+=== fix picture
+{"alt": "The same network, with IPVS on lb in place of HAProxy.", "caption": "Now IPVS runs on lb", "middle": ["lb"]}
+
+=== fix
+<p><strong>Now lb shares the questions with IPVS</strong>, and HAProxy is off. Visitors still get no answer.</p>
+<p><strong>Should work:</strong> visitors who ask over UDP get their answers from web1, web2 and web3 in turn. Each server gives its own address for <code>who.example</code>, so you can see which one answered.</p>
+<p class="step-how">This file has the commands that set up IPVS. The first line, with <code>-C</code>, clears the old settings. Correct the file and choose <strong>Reload</strong>, which runs it. To ask a question yourself, open <strong>Terminals</strong>. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}, {"tool": "HAProxy: what it is not", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/intro.html"}]
