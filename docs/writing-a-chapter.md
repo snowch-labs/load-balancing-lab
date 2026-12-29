@@ -48,6 +48,7 @@ Parts begin with a line `=== name`:
 |---|---|
 | `intro` | One or two short paragraphs above the steps |
 | `picture` | JSON for the picture of the shop, or a whole `<svg>`. `left`, `middle`, `right`: lists of hosts (default: visitor; lb; web1, web2, web3), each a name or `["name", "text under it"]`. `off`: hosts that are off. `alt` is required, `caption` optional |
+| `visitors` | Optional: the line above the row of visitors, when a mark is not one visitor after another |
 | `read` | Text between the picture and the guess |
 | `question`, `choice A`, `feedback A`, … | The guess |
 | `run`, `command` | Text above the command, and the command as `host: command`, the same as in the `.mjs` file |
@@ -73,16 +74,20 @@ mountLesson({
     rows: ['v1', 'v2'],           // the rows of visitors, when they are not web1, web2, web3
     run: {on: 'lb', command: '…', …},
   },
-  fix: {scene, hosts, chips, rows, file, check, answer, passed, notYet, word},
+  // said: ({code, server}) => 'an answer from web1',   when visitors do not ask for a page: what the newest one got
+  fix: {scene, hosts, chips, rows, said, file, check, answer, passed, notYet, word},
 });
 ```
 
 **The run** has one of two forms, or both:
 
-- `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one.
+- `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one. `fresh: true` sets the
+  scene up again before each run, when a second run would show something else.
 - `until(list, seconds)`: the page watches the visitors, and the run ends when this is true. `list` has `{code, server, ms}` for each
   visitor since the command. `before(list)` says when the command may start, `note` is written in the row of visitors, `limit` is the
   longest time in ms.
+
+`then: [['lb', 'ip addr'], …]` runs these commands after the run, on any host, and shows their output on the page.
 
 `after({text, list, on, stat})` may return `{text}`, a sentence about this run ("In your run, …"), and `{odd}` when the run was unusual.
 
@@ -120,7 +125,8 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
 ```
 
-`example.scene.visitors: false` hides the row of visitors.
+`example.scene.visitors: false` hides the row of visitors. When the rows are kinds of visitors and not servers (`rows: ['buyer', 'robot']`),
+`ownErrors: true` beside `rows` puts each error in the row of the visitor that got it. The script then names the visitor in every line, also with an error.
 
 The first measurements are in Network Lab: `spike/proxy/` (branch `claude/proxy-lab-plan` of snowch-labs/network-lab), with working configurations
 for most of the later chapters in `spike/proxy/guest/bench/` (`balance*.sh`, `protocols.sh`, `advanced*.sh`) and results in `spike/proxy/results/`.

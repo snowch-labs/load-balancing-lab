@@ -1,0 +1,59 @@
+=== intro
+<p>A robot copies the shop's pages, and asks for them much faster than any person. The balancer can count how often each address asks, and refuse an address that asks too often.</p>
+
+=== picture
+{"alt": "A buyer and a robot both ask the balancer, lb, which passes requests on to web1, web2 and web3.", "left": [["buyer", "10.0.1.10"], ["robot", "10.0.1.66"]]}
+
+=== read
+<p>Here each address may make ten requests in ten seconds. The buyer asks once every two seconds. The robot comes and asks four times a second, 20 times in all.</p>
+
+=== question
+What do the robot and the buyer get?
+
+=== choice A
+The robot gets all 20 pages, but later: after the tenth, its requests wait until the ten seconds are over. The buyer gets every page.
+=== choice B
+The robot gets ten pages, and then errors. The buyer gets every page.
+=== choice C
+After ten requests in all, both of them get errors.
+
+=== feedback A
+The balancer does not keep the extra requests for later. It answers each of them at once with an error.
+=== feedback B
+The balancer counts each address by itself. The robot went over its ten requests, and the buyer did not.
+=== feedback C
+There is no count for both together. The balancer counts each address by itself, and the buyer stayed below ten.
+
+=== run
+<p>This command sends the robot. It is a small script of this lesson:</p>
+=== command
+visitor: /etc/lab/robot 20
+
+=== visitors
+One mark for each request. The newest is on the right.
+
+=== why
+<p>The extra requests got the error <code>429</code>, which means "Too Many Requests". The web servers never saw them. These lines in the frontend do it:</p>
+<pre class="code-block">stick-table type ip size 1k expire 10s store http_req_rate(10s)
+http-request track-sc0 src
+http-request deny deny_status 429 if { sc_http_req_rate(0) gt 10 }</pre>
+<ol>
+<li><strong>A table with a line for each address.</strong> It keeps how many requests came in the last ten seconds.</li>
+<li><strong>Count this request</strong> for the address that it comes from. HAProxy calls that address <code>src</code>, for source. Counter 0 is now the count of this address.</li>
+<li><strong>Refuse the request</strong> with the error 429 if counter 0 is greater than 10. In the file, <code>gt</code> means "greater than".</li>
+</ol>
+<p>Refused requests count too. So a robot that goes on asking stays refused, and it gets pages again some seconds after it has slowed down.</p>
+<p>Many people can share one address, for example in an office. The balancer counts them as one visitor.</p>
+<p class="takeaway"><strong>Remember:</strong> a limit for each address stops one visitor who asks too often, and leaves the others alone.</p>
+
+=== try
+<p>On lb, show the table while the robot asks. The last number of each line is the count of that address.</p>
+
+=== fix
+<p><strong>Now the limit stops the buyer too.</strong> A sale page has two pictures, so the buyer makes three requests every two seconds. The robot is faster now, and asks eight times a second.</p>
+<p><strong>Should work:</strong> the buyer gets every page, and the robot is still refused after a while.</p>
+<p>To see the table with the count of each address, open <strong>Terminals</strong> and tap the command there.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors for about ten seconds, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: stick-table", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-stick-table%20type"}, {"tool": "HAProxy: http-request deny", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-http-request%20deny"}]
