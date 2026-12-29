@@ -74,7 +74,8 @@ mountLesson({
     rows: ['v1', 'v2'],           // the rows of visitors, when they are not web1, web2, web3
     run: {on: 'lb', command: '…', …},
   },
-  fix: {scene, hosts, chips, rows, file, check, answer, passed, notYet, word},
+  // said: ({code, server}) => 'an answer from web1',   when visitors do not ask for a page: what the newest one got
+  fix: {scene, hosts, chips, rows, said, file, check, answer, passed, notYet, word},
 });
 ```
 

@@ -2,7 +2,8 @@
 // has a mark of its own row, with a cross and the seconds that it waited. Colour is never the only sign.
 const KEEP = 60;
 
-export function mountStrip(element, servers) {
+// said: a lesson's own words for the newest visitor, as a function of {code, server, ms}, when visitors do not ask for pages.
+export function mountStrip(element, servers, said) {
   const rows = element.querySelector('[data-strip-rows]'), now = element.querySelector('[data-strip-now]');
   rows.innerHTML = [...servers, 'error'].map(name =>
     `<div class="strip-row${name === 'error' ? ' is-error' : ''}"><span class="strip-name">${name}</span><span class="strip-track"></span></div>`).join('');
@@ -24,7 +25,7 @@ export function mountStrip(element, servers) {
       if (good) column(server, '✓', '');
       else column('error', '✕', seconds(ms));
       count++;
-      now.textContent = good ? `Newest visitor: a page from ${server}, after ${seconds(ms)}`
+      now.textContent = said ? `Newest visitor: ${said({code, server, ms})}, after ${seconds(ms)}` : good ? `Newest visitor: a page from ${server}, after ${seconds(ms)}`
         : code === '000' ? 'Newest visitor: no answer from the balancer' : `Newest visitor: error ${code}, after ${seconds(ms)}`;
     },
     // A line down through the rows, where something was changed.

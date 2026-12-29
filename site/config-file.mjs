@@ -49,7 +49,7 @@ export function mountConfig(element, file, {original, guest, on, reloaded}) {
     const result = await on(file.host, file.test);
     const words = result.text.replace(/^\[NOTICE\].*\n?/gm, '').replace(/^\[(\w+)\]\s+\(\d+\) : /gm, '$1: ')
       .replace(/^\d{4}\/\d\d\/\d\d \d\d:\d\d:\d\d (\[\w+\]) \d+#\d+: /gm, '$1 ').trim();
-    return {good: result.code === 0, words, line: +(/\.(?:cfg|conf):(\d+)/.exec(words)?.[1] ?? 0)};
+    return {good: result.code === 0, words, line: +(/\.(?:cfg|conf):(?: Line )?(\d+)/.exec(words)?.[1] ?? 0)};
   }
   async function act(name) {
     if (busy) return;
