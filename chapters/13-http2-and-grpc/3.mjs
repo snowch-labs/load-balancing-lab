@@ -25,8 +25,10 @@ mountLesson({
     run: {
       on: 'visitor', command: call(''), shows: /order 3\nthe call ended after/,
       after({text}) {
-        const time = /after ([\d.]+) seconds/.exec(text)?.[1];
-        return time ? {text: `In your run, the call ended after ${(+time).toFixed(1)} seconds.`} : {};
+        // On a phone the headers fill the box, and what counts is at the end: no status.
+        const output = document.querySelector('[data-output]'), time = /after ([\d.]+) seconds/.exec(text)?.[1];
+        output.scrollTop = output.scrollHeight;
+        return time ? {text: `In your run, the call ended after ${(+time).toFixed(1)} seconds, without a status.`} : {};
       },
     },
   },
