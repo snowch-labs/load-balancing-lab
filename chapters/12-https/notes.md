@@ -7,7 +7,7 @@ Tried in the guest on 2026-12-28 and 29, with HAProxy 2.6.12, nginx 1.22.1, curl
 - **Certificates.** The guest makes them when a scene is set up (`shared.mjs`): an authority of the lab's own and one or two certificates,
   with ECDSA keys. Making the authority and one certificate took 4 s. No key is in the repository.
 - **HTTPS visitors.** One visit by `curl` takes 0.3 to 1.2 s in the guest, and more on a slow machine. The usual script speaks plain HTTP only, so
-  `shared.mjs` has one of its own. It names the kind of error in the place of the status: "error with the certificate".
+  `shared.mjs` has one of its own. When curl gives up, it sends the reason in the place of the server's name.
 - **Order in the file.** HAProxy takes the key before the certificate as well as after it. The plan's fault, "in the wrong order", is
   no fault, so 12.1 uses a file without the key ("No Private Key found").
 - **SNI.** The two `tcp-request` lines are needed: without them the rule on `req.ssl_sni` never matched. A rule on `req.hdr(host)` in TCP mode

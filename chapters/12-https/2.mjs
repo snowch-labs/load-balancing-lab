@@ -2,7 +2,7 @@
 // The fault to fix, a rule on the Host header in TCP mode, passes HAProxy's own test without a word, and never matches.
 import { mountLesson } from '../../lesson.mjs';
 import { web } from '../../configs.mjs';
-import { certificates, visitorsFile, visitorsCome } from './shared.mjs';
+import { certificates, visitorsFile, visitorsCome, said } from './shared.mjs';
 
 const nginx = web({extra: `    listen 443 ssl;
     ssl_certificate /etc/lab/site.pem;
@@ -45,12 +45,14 @@ mountLesson({
   right: 'B',
   example: {
     scene: scene('pay', 'req.ssl_sni', 'web3', ['https://pay.example/orders/17']),
+    said,
     hosts: ['visitor', 'lb', 'web1', 'web3'],
     chips: [get('https://pay.example/orders/17'), get('https://shop.example/'), 'tail -n 3 /var/log/nginx/access.log'],
     run: {on: 'lb', command: "tcpdump -i eth0 -c 1 -w - 'dst port 443 and greater 500' 2>/dev/null | strings -n 8", shows: /pay\.example/},
   },
   fix: {
     scene: scene('help', 'req.hdr(host)', 'web1', ['https://shop.example/', 'https://help.example/']),
+    said,
     hosts: ['visitor', 'lb', 'web1', 'web2', 'web3'],
     chips: [get('https://help.example/'), get('https://shop.example/')],
     file: {},

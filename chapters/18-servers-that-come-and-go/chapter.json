@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know how a balancer shares visitors between servers, and that a name server turns a name into addresses.",
+ "lessons": [
+  {"title": "Find the servers by name", "objective": "Let the balancer ask a name server for the addresses of its servers."},
+  {"title": "Servers come and go", "objective": "See how fast the balancer follows a list that changes, and make it let go of old servers sooner."},
+  {"title": "What Kubernetes does", "objective": "Keep a server off the list until it says that it is ready, as Kubernetes does with its pods."}
+ ],
+ "task": {"title": "A list that nobody edits by hand", "objective": "Make a balancer use every server on its list, and drop one that is not ready."}
+}

@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a balancer does, and what an address and a port are.",
+ "lessons": [
+  {"title": "The kernel as a balancer", "objective": "Let Linux itself share out connections, and give a server its way back."},
+  {"title": "A Service by hand", "objective": "Give three programs one address that no machine has."},
+  {"title": "Nobody checks the servers", "objective": "See what a rule in the kernel does when a server stops."}
+ ],
+ "task": {"title": "Only every third visitor gets a page", "objective": "Find two faults behind one address, then find an answer in nft's manual."}
+}

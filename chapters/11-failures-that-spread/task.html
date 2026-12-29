@@ -1,0 +1,22 @@
+=== intro
+<p>It is the day of the sale. In ten seconds 55 visitors come, and each server can answer 25 requests. A new version of the shop was put on web2 this morning, and it has a fault.</p>
+
+=== visitors
+Visitors come at a steady rate. The newest answer is on the right.
+
+=== fix picture
+{"alt": "Visitors come to the balancer, lb, which passes them to web1, web2 and web3. web2 answers 500.", "caption": "web2 answers every visitor with an error", "right": [["web1", "25 in 10 s"], ["web2", "answers 500"], ["web3", "25 in 10 s"]]}
+
+=== fix
+<p><strong>Every third visitor gets the error 500 from web2.</strong> The health check does not notice. It asks for <code>/health</code>, a small page that still works on web2.</p>
+<p><strong>Should work:</strong> web2 goes out of use after a few errors. web1 and web3 stay in use without it, and most visitors get a page.</p>
+<p>In this file <code>rise</code> is 15: a server that went out comes back after 15 good checks, which takes 30 seconds. Then web2 may give a few errors again. That is allowed.</p>
+<p class="step-how">The file needs two things from this chapter. After the first one, choose <strong>Reload</strong> and watch the visitors for half a minute. <strong>Check</strong> also sends 40 more visitors at once, and can take up to a minute.</p>
+<p>If you are stuck, look at the settings in <a href="../11-1/">lesson 11.1</a> and <a href="../11-3/">lesson 11.3</a>.</p>
+
+=== question
+<p>web2 has been repaired. When it comes back, it gets a full share of the visitors at once, and a server that has just started can be slow at first. HAProxy can let its share grow little by little, over a time that you choose.</p>
+<p>Which word at the end of a server's line turns this on? Look in <a href="https://docs.haproxy.org/2.6/configuration.html#5.2">HAProxy's Configuration Manual, section 5.2</a>, which lists the settings for a server.</p>
+
+=== manuals
+[{"tool": "HAProxy: settings for a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2"}]

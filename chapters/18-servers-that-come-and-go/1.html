@@ -1,0 +1,66 @@
+=== intro
+<p>Some shops add and remove servers many times a day. Nobody wants to write each new address into the balancer's file by hand. The balancer, <strong>HAProxy</strong>, can ask for the addresses instead.</p>
+
+=== picture
+{"left": ["visitor", ["dns", "10.0.1.53"]], "alt": "Visitors come to the balancer, lb, which passes them to web1, web2 or web3. The name server dns is connected to lb too."}
+
+=== read
+<p>The host dns runs a <strong>name server</strong>, a program that turns names into addresses. For the name <code>web.shop.example</code> it has three: those of web1, web2 and web3.</p>
+<p>The balancer's file has no address of a web server. It has this line, with the name and five places for servers:</p>
+<pre class="code-block">server-template place 1-5 web.shop.example:80</pre>
+
+=== question
+How many servers does the balancer use?
+
+=== choice A
+One, because a name stands for one address.
+=== choice B
+Three, one for each address of the name.
+=== choice C
+Five, one for each place in the file.
+
+=== feedback A
+A name can have several addresses. The balancer put each of them in a place of its own.
+=== feedback B
+Each address got a place of its own, and two places are empty.
+=== feedback C
+The name server gave only three addresses, so two places stay empty until there are more.
+
+=== run
+<p>This command asks the balancer what it has in its places. It prints the place, its state and the server's address:</p>
+=== command
+lb: echo "show stat" | socat stdio /run/haproxy.sock | grep place | cut -d, -f2,18,74
+
+=== why
+<p>The balancer asked the name server, and put each address in a place. A place with <code>UP</code> has a server that works. A place with <code>MAINT</code> and the word "resolution" has no address yet, so it gets no visitors.</p>
+<p>These are the lines in the balancer's file that do it:</p>
+<pre class="code-block">resolvers shopdns
+  nameserver dns 10.0.1.53:53
+
+backend servers
+  balance roundrobin
+  default-server check resolvers shopdns init-addr none
+  server-template place 1-5 web.shop.example:80</pre>
+<ul>
+<li><code>resolvers</code> begins a list of name servers to ask. This one is called shopdns. Its <code>nameserver</code> line has a name of your choice, then the address and the port. Name servers use port 53.</li>
+<li><code>server-template</code> makes the places, from place1 to place5. Their numbers are not the numbers of the web servers.</li>
+<li><code>default-server</code> has the settings for all places. Each server is checked, and its address comes from shopdns. The setting <code>init-addr</code> is about the start: with <code>none</code>, the balancer starts before it knows any address.</li>
+</ul>
+<p>With more addresses than places, the servers that are left over get no visitors. So make more places than you need today.</p>
+<p class="takeaway"><strong>Remember:</strong> the file has a name and some empty places, and the name server fills them.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The command <code>nslookup</code> asks the name server for the addresses of a name.</p>
+
+=== fix picture
+{"right": ["web1", "web2", "web3", "inside"], "left": ["visitor", "dns"], "off": ["dns"], "caption": "Now the name server runs on the host inside", "alt": "The same network with one host more, inside, next to the web servers. Its address is 10.0.2.50. The host dns is off."}
+
+=== fix
+<p><strong>The name server has moved.</strong> It now runs on the host inside, and dns is off. The balancer was started again after the move, and now every visitor gets an error.</p>
+<p><strong>Should work:</strong> the balancer finds web1, web2 and web3 by name, and each of them gets visitors.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: resolvers", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.3.2"},
+ {"tool": "HAProxy: server-template", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-server-template"},
+ {"tool": "dnsmasq, the name server", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"}]

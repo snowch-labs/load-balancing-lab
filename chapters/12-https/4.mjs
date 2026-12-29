@@ -2,7 +2,7 @@
 // before that (days: -1), and the text names no date.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { certificates, crtOf, visitorsFile, visitorsCome } from './shared.mjs';
+import { certificates, crtOf, visitorsFile, visitorsCome, said } from './shared.mjs';
 
 const file = shop().replace('bind :80', 'bind :443 ssl crt /etc/lab/shop.pem');
 const files = {...visitorsFile, 'lb:/etc/haproxy/haproxy.cfg': file}, after = [visitorsCome('https://shop.example/')];
@@ -13,13 +13,14 @@ mountLesson({
   right: 'B',
   example: {
     scene: {files, after, visitors: null, setup: certificates({old: {days: -1}, new: {}}, [['lb', 'shop.pem', ['old.crt', 'old.key']], ['lb', 'new.pem', ['new.crt', 'new.key']]])},
+    said,
     hosts: ['lb', 'visitor'],
     chips: [reload, until('shop.pem'), get, 'date'],
     run: {
       on: 'lb', command: 'cp /etc/lab/new.pem /etc/lab/shop.pem', note: 'The file is replaced now.',
       before: list => list.length >= 3, until: list => list.length >= 8,
       after({list}) {
-        const refused = list.filter(v => /certificate/.test(v.code)).length;
+        const refused = list.filter(v => v.server === 'certificate').length;
         return refused === list.length && refused >= 5 ? {text: `In your run, ${refused} visitors came after the copy, and all of them got the error.`}
           : {odd: 'This run was unusual: not every visitor met the expired certificate. Choose Run to see it again.'};
       },
@@ -27,6 +28,7 @@ mountLesson({
   },
   fix: {
     scene: {files, after, visitors: null, setup: [...certificates({renewed: {}, old: {days: -1, key: 'renewed'}}, [['lb', 'shop.pem', ['old.crt', 'renewed.key']], ['lb', 'renewed.crt', ['renewed.crt']], ['lb', 'shop.key', ['renewed.key']]])]},
+    said,
     hosts: ['lb', 'visitor'],
     chips: ['ls -l /etc/lab', until('shop.pem'), until('renewed.crt'), get],
     file: {},
