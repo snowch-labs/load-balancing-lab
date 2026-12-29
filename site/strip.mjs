@@ -35,7 +35,7 @@ export function mountStrip(element, servers, said, own = false) {
       else column('error', '✕', seconds(ms));
       count++;
       now.textContent = said ? `Newest visitor: ${said({code, server, ms})}, after ${seconds(ms)}` : good ? `Newest visitor: a page from ${server}, after ${seconds(ms)}`
-        : code === '000' ? 'Newest visitor: no answer from the balancer' : `Newest visitor: error ${code}, after ${seconds(ms)}`;
+        : code === '000' ? `Newest visitor: no answer, after ${seconds(ms)}` : `Newest visitor: error ${code}, after ${seconds(ms)}`;
     },
     // A line down through the rows, where something was changed.
     note(text) {
