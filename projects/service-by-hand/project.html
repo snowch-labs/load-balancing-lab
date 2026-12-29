@@ -49,15 +49,15 @@ Visits to 10.0.9.1, one after another. The newest is on the right.
 </ol>
 
 === picture 3
-{"alt": "Twelve people on the host visitor, each with an address of their own, ask 10.0.9.1. The Service on lb sends them to web1, web2 or web3.", "left": [["visitor", "12 people"]], "middle": [["lb", "the Service"]]}
+{"alt": "Eight people on the host visitor, each with an address of their own, ask 10.0.9.1. The Service on lb sends them to web1, web2 or web3.", "left": [["visitor", "8 people"]], "middle": [["lb", "the Service"]]}
 
 === step 3
-<p>The shop now keeps each person's basket on the server where it began. Twelve people use the shop, each from an address of their own, 10.0.1.21 to 10.0.1.32. But the rule sends each new connection to the next server, so a basket is often out of reach.</p>
+<p>The shop now keeps each person's basket on the server where it began. Eight people use the shop, each from an address of their own, 10.0.1.21 to 10.0.1.28. But the rule sends each new connection to the next server, so a basket is often out of reach.</p>
 <p>A rule can also calculate its number from a part of each packet. The <a href="?manual=nft.8&manual-at=hash-expressions" data-manual-page="nft.8" data-manual-anchor="hash-expressions">manual of nft</a> explains how, in its part on hash expressions.</p>
 <p><strong>Done when:</strong> each person always comes to the same server, and the people are shared between at least two servers. This must still hold after a server has left the rule and come back, and the Service must still leave out a server that is not ready. <strong>Check</strong> makes web3 not ready for a moment.</p>
 
 === hint 3.1
-<p>The question at the end of <a href="../../lessons/19-task/">task 19</a> was about this. On visitor, the chip with <code>ask</code> lets each of the twelve people visit once, and shows their server.</p>
+<p>The question at the end of <a href="../../lessons/19-task/">task 19</a> was about this. On visitor, the chip with <code>ask</code> lets each of the eight people visit once, and shows their server.</p>
 
 === hint 3.2
 <p>When each person keeps their server, take web3 out yourself, put it back, and ask again. These two commands on web3 do it:</p><pre class="code-block">rm /srv/ready
@@ -75,7 +75,7 @@ touch /srv/ready</pre><p>Did anything in the rule change, other than the map?</p
 {"alt": "Six people in one office, all with the address 10.0.1.10, ask 10.0.9.1. On lb are the Service and HAProxy's file. Both lead to web1, web2 and web3.", "left": [["visitor", "office, 10.0.1.10"]], "middle": [["lb", "Service, HAProxy"]]}
 
 === step 4
-<p>A firm now buys at the shop all day. Six people in its office visit it, and the office's router gives all of them one address, 10.0.1.10. Each of them has a browser that keeps cookies. The twelve people of step 3 are gone.</p>
+<p>A firm now buys at the shop all day. Six people in its office visit it, and the office's router gives all of them one address, 10.0.1.10. Each of them has a browser that keeps cookies. The eight people of step 3 are gone.</p>
 <p>A file for HAProxy is ready on lb, at <code>/etc/haproxy/haproxy.cfg</code>, but HAProxy does not run. The Service is as you left it. Decide which balancer can do this job, and let it have the visitors of 10.0.9.1.</p>
 <p><strong>Done when:</strong> each person in the office always comes back to the same server, the office is shared between at least two servers, and nobody gets an error when the web server on web2 stops. <strong>Check</strong> stops it for a moment.</p>
 

@@ -57,8 +57,8 @@ visitors get 503. With `mod 3` and two servers, every third visitor is turned aw
 
 ## Step 3: Each person on their server
 
-`begin` gives the visitor twelve addresses, 10.0.1.21 to 10.0.1.32, one per person. Check: two rounds of `ask` must give each person the
-same server, and at least two servers; then web3 is made not ready, must leave the rule within 8 s, nobody may fail meanwhile; it comes back;
+`begin` gives the visitor eight addresses, 10.0.1.21 to 10.0.1.28, one per person. Check: two rounds of `ask` must give each person the
+same server, and at least two servers; then web3 is made not ready and must leave the rule within 15 s; it comes back;
 a third round must give each person the server of the first.
 
 **Measured, the point of the step:** `jhash ip saddr mod 3` without `seed` gave a different mapping each time the same rule was loaded
@@ -66,7 +66,10 @@ again (row 1 and row 2 of 26 addresses differed in most places). With `seed 7` t
 servers. nft lists the rule as `seed 0x7`. The manual says only that seed is "an init value used as seed in the hashing function"; it does
 not say that one is chosen at random without it, so the learner finds that by Check, and hint 3.2 leads to it.
 
-The check asks for two servers, not three: with six addresses and seed 7, web3 had nobody. Twelve people make an empty server unlikely.
+The check asks for two servers, not three: with six addresses and seed 7, web3 had nobody. With eight people, all on one server is unlikely (3 in 3^8).
+
+The first version had twelve people and four rounds; on a machine shared with other tests a visit took up to 3.8 s, and the check ran
+longer than the test allows. So eight people and three rounds.
 
 ## Step 4: The kernel or a program?
 

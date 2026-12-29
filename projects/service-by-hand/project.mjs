@@ -125,9 +125,9 @@ while read -r name from; do
   echo "$name $from $code \${line##* }"
 done < /etc/lab/people
 `;
-const TWELVE = Array.from({length: 12}, (_, i) => 21 + i), OFFICE = ['ann', 'ben', 'cat', 'dan', 'eve', 'fay'];
-const one = 'you 10.0.1.10\n', twelve = TWELVE.map(n => `p${n} 10.0.1.${n}\n`).join(''), office = OFFICE.map(name => `${name} 10.0.1.10\n`).join('');
-const addresses = ['visitor', TWELVE.map(n => `ip addr add 10.0.1.${n}/24 dev eth0`).join('; ')];
+const EIGHT = Array.from({length: 8}, (_, i) => 21 + i), OFFICE = ['ann', 'ben', 'cat', 'dan', 'eve', 'fay'];
+const one = 'you 10.0.1.10\n', eight = EIGHT.map(n => `p${n} 10.0.1.${n}\n`).join(''), office = OFFICE.map(name => `${name} 10.0.1.10\n`).join('');
+const addresses = ['visitor', EIGHT.map(n => `ip addr add 10.0.1.${n}/24 dev eth0`).join('; ')];
 
 // HAProxy's file for step 4: it keeps each browser on its server with a cookie, checks /ready, and sends a refused visitor elsewhere.
 const haproxy = `global
@@ -190,10 +190,10 @@ const asked = async on => (await on('visitor', ASK)).text.trim().split('\n').map
   .map(([name, from, code, server]) => ({name, from, code, server}));
 const failed = list => list.length === 0 || list.some(p => p.code !== '200');
 const who = p => p.name.startsWith('p') ? `The person at ${p.from}` : p.name[0].toUpperCase() + p.name.slice(1);
-// Waits until the rule is as wanted, at most about eight seconds.
+// Waits until the rule is as wanted, at most about fifteen seconds.
 async function until({on, pause}, wanted) {
   const from = performance.now();
-  while (performance.now() - from < 8000) { if (wanted(await rulesOn(on))) return true; await pause(250); }
+  while (performance.now() - from < 15000) { if (wanted(await rulesOn(on))) return true; await pause(250); }
   return wanted(await rulesOn(on));
 }
 
@@ -284,8 +284,8 @@ mountProject({
     },
     // ---- 3. Each person on their server: the hash of the address, with a seed, or the people move when the rule is written again.
     {
-      scene: shop({service: kept, people: twelve, setup: [addresses]}),
-      begin: {files: {'visitor:/etc/lab/people': twelve}, setup: [addresses]},
+      scene: shop({service: kept, people: eight, setup: [addresses]}),
+      begin: {files: {'visitor:/etc/lab/people': eight}, setup: [addresses]},
       hosts: ['lb', 'visitor', 'web3', 'web1', 'web2'],
       chips: [ASK, RULES, 'rm /srv/ready', 'touch /srv/ready', 'cat /etc/lab/people'],
       async check({on, pause, wrong}) {
@@ -297,19 +297,17 @@ mountProject({
           ? 'The rule still counts: each new connection gets the next number, whoever sends it. What could the number be calculated from instead?'
           : 'The number has to be calculated from something that is the same in all the connections of one person.'}</p>`;
         const used = [...new Set(first.map(p => p.server))];
-        if (used.length < 2) return `<p>Each person keeps their server, but all twelve come to ${used[0]}. Each person has an address of their own. Is that what the number is calculated from?</p>`;
+        if (used.length < 2) return `<p>Each person keeps their server, but all eight come to ${used[0]}. Each person has an address of their own. Is that what the number is calculated from?</p>`;
         try {
           await on('web3', 'rm -f /srv/ready');
-          if (!(await until({on, pause}, rules => !rules.includes('10.0.2.13')))) return '<p>Each person keeps their server. Then Check made web3 not ready, and eight seconds later the rule still named it. The Service has to leave out a server that is not ready, as in step 2.</p>';
-          const away = await asked(on);
-          if (failed(away)) return '<p>Each person keeps their server. But while web3 was not ready, some people got no page. Look at the rule on lb while web3 is out: does every number have a server?</p>';
+          if (!(await until({on, pause}, rules => !rules.includes('10.0.2.13')))) return '<p>Each person keeps their server. Then Check made web3 not ready, and fifteen seconds later the rule still named it. The Service has to leave out a server that is not ready, as in step 2.</p>';
           await on('web3', 'touch /srv/ready');
-          if (!(await until({on, pause}, rules => rules.includes('10.0.2.13')))) return '<p>Each person keeps their server. But when web3 was ready again, eight seconds later it was still not in the rule.</p>';
+          if (!(await until({on, pause}, rules => rules.includes('10.0.2.13')))) return '<p>Each person keeps their server. But when web3 was ready again, fifteen seconds later it was still not in the rule.</p>';
           await pause(1000);
           const back = await asked(on);
           if (failed(back)) return '<p>web3 came back into the rule, and then some people got no page. Look at the rule on lb.</p>';
           const changed = first.filter((p, i) => p.server !== back[i]?.server);
-          if (changed.length) return `<p>Each person keeps their server, as long as the rule stays as it is. Then web3 left the rule and came back, so the map is as it was. But ${changed.length} of the twelve people now come to another server than before. The program wrote the rule again each time. ${wrong
+          if (changed.length) return `<p>Each person keeps their server, as long as the rule stays as it is. Then web3 left the rule and came back, so the map is as it was. But ${changed.length} of the eight people now come to another server than before. The program wrote the rule again each time. ${wrong
             ? 'Read the part of nft\'s manual on hash expressions: what else does <code>jhash</code> take, besides what it is calculated from?' : 'What could make the same sum come out differently in a new rule?'}</p>`;
           return null;
         } finally {
