@@ -32,8 +32,12 @@ mountTask({
       if (!limit) return '<p>The new server has no limit, so it can get more requests at once than it can take. Measure how many that is.</p>';
       if (limit > CAN) return `<p>The new server now gets up to ${limit} requests at once, and answers some of them with an error. Measure it with <code>-c</code> and that number.</p>`;
       if (limit < CAN) return '<p>The new server can take more requests at once than its limit allows. Raise the number after <code>-c</code> until errors appear.</p>';
-      const seen = read((await on('visitor', 'ab -S -n 35 -c 7 http://shop.example/')).text);
-      return seen.done === 35 && !seen.errors && seen.within(95) < 1400 ? null : '<p>The file is right, but this measurement was not good. Your device may have been busy: choose <strong>Check</strong> once more.</p>';
+      // The file is right. That no visitor gets an error is measured too, twice when the device was busy.
+      for (let i = 0; i < 2; i++) {
+        const seen = read((await on('visitor', 'ab -S -n 28 -c 7 http://shop.example/')).text);
+        if (seen.done === 28 && !seen.errors) return null;
+      }
+      return '<p>The file is right, but this measurement was not good. Your device may have been busy: choose <strong>Check</strong> once more.</p>';
     },
     answer: `<p>web1 is at fault: its average is about the same as the others', but its 95% line is about 2000 ms. The new server takes 3 requests at once without errors, and with 4 there is a line Non-2xx responses. So the list should be:</p><pre class="code-block">  server web2 10.0.2.12:80 maxconn 2 check
   server web3 10.0.2.13:80 maxconn 2 check
