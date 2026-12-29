@@ -342,7 +342,7 @@ mountProject({
           : '<p>Which limits does the part for Redis use, and where are they written?</p>');
       },
       answer: '<p>The part for Redis takes its time limits from <code>defaults</code>, which suit the shop\'s web pages. Give it limits of its own, below <code>mode tcp</code>:</p><pre class="code-block">  timeout client 1h\n  timeout server 1h</pre><p>Choose <strong>Reload</strong>, and <strong>Check</strong>.</p>',
-      passed: 'The part for Redis has limits of its own, so a packer that waits keeps its connection. The shop\'s web pages keep their short limits, so a web server that hangs still cannot keep a visitor waiting for long.',
+      passed: 'A packer that waits now keeps its connection. When the long limits stand in the part for Redis alone, the web pages keep their short ones, so a web server that hangs still cannot keep a visitor waiting for long.',
     },
     // 5. Another server takes the writes. The check moves to it, but a packer's open connection stays on the old one, which refuses.
     {
