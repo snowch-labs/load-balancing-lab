@@ -1,0 +1,58 @@
+=== intro
+<p>A whole site can fail: its power, or its only cable. So a large shop has two sites, in two places. Here lb and its servers are the site <strong>north</strong>, and lb2 and its server are <strong>south</strong>.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="Two sites. North has the balancer lb, with web2 and web3. South has the balancer lb2, with web1."><line class="net-wire" x1="92" y1="131" x2="142" y2="74"/><line class="net-wire" x1="92" y1="131" x2="142" y2="188"/><line class="net-wire" x1="226" y1="74" x2="276" y2="36"/><line class="net-wire" x1="226" y1="74" x2="276" y2="112"/><line class="net-wire" x1="226" y1="188" x2="276" y2="188"/><rect class="net-box" x="8" y="111" width="84" height="40" rx="8"/><text class="net-name" x="50" y="137" text-anchor="middle">visitor</text><text class="net-addr" x="50" y="169" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="142" y="54" width="84" height="40" rx="8"/><text class="net-name" x="184" y="80" text-anchor="middle">lb</text><text class="net-addr" x="184" y="112" text-anchor="middle">north</text><rect class="net-box" x="142" y="168" width="84" height="40" rx="8"/><text class="net-name" x="184" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="184" y="226" text-anchor="middle">south</text><rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">web2</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.2.12</text><rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">web3</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.2.13</text><rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">web1</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.2.11</text></svg>
+
+=== read
+<p>Visitors look up the name www.shop.example, and it leads to north. A program on the name server asks north for a page every second. After two failures, it gives the name the address of south.</p>
+<p>An order takes a server about a second, and each server makes <strong>one at a time</strong>. North's two servers are enough for all visitors. Now north loses its cable.</p>
+
+=== question
+What do the visitors get, once the name leads to south?
+
+=== choice A
+Errors, all of them, until north is back.
+=== choice B
+Pages, all of them, from south.
+=== choice C
+Pages from south for most of them, and errors for the others.
+
+=== feedback A
+The errors at the beginning came while the name still led to north. After that, south answered, but it had too much work for its one server.
+=== feedback B
+The name did bring all visitors to south. But south has one server for the work of two, so some visitors waited in vain.
+=== feedback C
+The name brought all visitors to south, and its one server could not do the work of two.
+
+=== run
+<p>This command takes the cable out of north's balancer. The run takes about half a minute:</p>
+=== command
+lb: ip link set eth0 down
+
+=== why
+<ol>
+<li><strong>The first visitors got no answer.</strong> The name still led to north, and they gave up after three seconds.</li>
+<li><strong>The name changed.</strong> The program had seen two failures, and visitors who came after that went to south.</li>
+<li><strong>South had too much work.</strong> A visitor came every 0.7 seconds, and its one server needs about a second for each. The others waited in a queue for one second, and then got the error <code>503</code>.</li>
+</ol>
+<p>This is the server in the file of south's balancer. The end of the line, <code>maxconn</code> with a 1, says that web1 gets one visitor at a time:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  server web1 10.0.2.11:80 check maxconn 1</pre>
+<p>Real sites need more than this lab can show. Visitors who looked the name up a moment before still have the old address, and keep it until its time is over. The other site needs an up-to-date copy of the orders and accounts. And the name can lead each visitor to the nearer site, so that both work every day.</p>
+<p class="takeaway"><strong>Remember:</strong> a second site helps only if it can do the work of both.</p>
+
+=== try
+<p>To put the cable back, run this on lb. The name still leads to south, because the small program here never changes it back.</p><pre class="code-block">ip link set eth0 up</pre>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="Two sites. North has the balancer lb, with web1. South has the balancer lb2, with web2 and web3. North is off."><line class="net-wire" x1="92" y1="93" x2="142" y2="36" stroke-dasharray="5 5"/><line class="net-wire" x1="92" y1="93" x2="142" y2="150"/><line class="net-wire" x1="226" y1="36" x2="276" y2="36" stroke-dasharray="5 5"/><line class="net-wire" x1="226" y1="150" x2="276" y2="112"/><line class="net-wire" x1="226" y1="150" x2="276" y2="188"/><rect class="net-box" x="8" y="73" width="84" height="40" rx="8"/><text class="net-name" x="50" y="99" text-anchor="middle">visitor</text><text class="net-addr" x="50" y="131" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="142" y="16" width="84" height="40" rx="8"/><text class="net-name" x="184" y="42" text-anchor="middle">lb</text><text class="net-addr" x="184" y="74" text-anchor="middle">north, off</text><rect class="net-box" x="142" y="130" width="84" height="40" rx="8"/><text class="net-name" x="184" y="156" text-anchor="middle">lb2</text><text class="net-addr" x="184" y="188" text-anchor="middle">south</text><rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">web1</text><text class="net-addr" x="318" y="74" text-anchor="middle">off</text><rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">web2</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.2.12</text><rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">web3</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.2.13</text></svg>
+
+=== fix
+<p><strong>Other sites, another failure.</strong> Now web1 stands in north, and web2 and web3 stand in south. North is off, and the name already leads to south. Many visitors get an error there.</p>
+<p><strong>Should work:</strong> every visitor gets a page from south while north is off.</p>
+<p class="step-how">Correct the file of south's balancer, on lb2, and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>. Each server here still makes one order at a time.</p>
+
+=== manuals
+[{"tool": "HAProxy: maxconn of a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-maxconn"}, {"tool": "dnsmasq", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"}]

@@ -1,0 +1,61 @@
+=== intro
+<p>A large site has more than one balancer. When one fails, another gets its address. But some visitors are in the middle of something, such as a long download, on a connection that is already open.</p>
+
+=== picture
+{"alt": "Four visitors on the host inside reach the shared address 10.0.2.100, which lb has now. lb2 is ready to take it. Both lead to web1, web2 and web3.", "left": [["inside", "4 visitors"]], "middle": [["lb", "10.0.2.100"], ["lb2", "ready"]]}
+
+=== visitors
+Four visitors, each with one connection. A mark is a page on it. The newest is on the right.
+
+=== read
+<p>Four visitors each keep <strong>one connection</strong> open, and ask for a page on it about every second. Their packets go through lb to the servers. The answers go straight back.</p>
+<p>Then lb is cut off. A few seconds later lb2 has the address, and gets the visitors' packets. lb2 has the same three servers in its table, but has never seen these connections.</p>
+
+=== question
+What happens to the four open connections?
+
+=== choice A
+All four break, and the visitors have to connect again.
+=== choice B
+All four go on, each with the server that it had.
+=== choice C
+All four go on, but some of them with another server.
+
+=== feedback A
+That is what happens when lb2 chooses in another way. Here lb2 chose the same server as lb for every visitor, so nothing broke.
+=== feedback B
+lb2 worked out the same server as lb for every visitor. The servers noticed only a pause.
+=== feedback C
+A connection cannot move to another server: that server does not know it, and would end it. Here lb2 chose the same server as lb for every visitor.
+
+=== run
+<p>This command cuts lb off from the visitors and the servers:</p>
+=== command
+lb: ip link set eth1 down
+
+=== why
+<ol>
+<li><strong>lb2 took the address.</strong> The program <strong>keepalived</strong> runs on both. When lb2 had heard nothing from lb for about three seconds, it took the address.</li>
+<li><strong>lb2 worked out the server.</strong> Both tables were made with these settings:</li>
+</ol>
+<pre class="code-block">ipvsadm -A -t 10.0.2.100:80 -s sh
+ipvsadm -a -t 10.0.2.100:80 -r 10.0.2.11 -g</pre>
+<ul>
+<li><code>-A</code> adds a service at an address and port, and <code>-s</code> says how to choose a server. To change a service that is there, use <code>-E</code> in place of <code>-A</code>.</li>
+<li><code>sh</code> means source hashing: a sum over the visitor's address gives the server. The same sum over the same list of servers, in the same order, gives the same server on every balancer. The usual <code>rr</code> takes the servers in turn, whoever comes.</li>
+<li><code>-a</code> adds one server. It was run once for each of the three.</li>
+</ul>
+<p>The kernel usually refuses a packet from the middle of a connection that it has not seen begin. The setting <code>net.ipv4.vs.sloppy_tcp</code> is 1 on both balancers here, so they accept it.</p>
+<p class="takeaway"><strong>Remember:</strong> when every balancer works out the same server, one can take over the open connections of another.</p>
+
+=== try
+<p>To connect lb again, run this on lb. After a few seconds it takes the address back:</p><pre class="code-block">ip link set eth1 up</pre>
+
+=== fix
+<p><strong>Last night lb failed, and every open connection broke.</strong> lb is back, and all looks well now. It would happen again.</p>
+<p><strong>Should work:</strong> when lb fails, all four connections go on.</p>
+<p class="step-how">Open <strong>Terminals</strong>. Compare the tables of lb and lb2, and change what is wrong. Then choose <strong>Check</strong>: it cuts lb off, watches the visitors, and connects lb again. This takes about 15 seconds.</p>
+<pre class="code-block">ipvsadm -Ln</pre>
+
+=== manuals
+[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}, {"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}, {"tool": "Kernel settings of IPVS", "version": "Linux 6.1", "docs": "https://docs.kernel.org/6.1/networking/ipvs-sysctl.html"}]

@@ -1,0 +1,27 @@
+=== intro
+<p>The shop has two balancers with one shared address, 10.0.2.100. lb has the address, and lb2 takes it when lb fails. Both pass packets on with direct routing, so the answers go straight to the visitors. Four visitors each keep one connection open.</p>
+
+=== visitors
+Four visitors, each with one connection. A mark is a page on it. The newest is on the right.
+
+=== fix picture
+{"alt": "Four visitors on the host inside reach the shared address on lb, or on lb2 when lb fails. Both lead to web1, web2 and the new server web3.", "caption": "Now web3 is new", "left": [["inside", "4 visitors"]], "middle": [["lb", "10.0.2.100"], ["lb2", "ready"]], "right": ["web1", "web2", ["web3", "new"]]}
+
+=== fix
+<p><strong>web3 is new, and only half ready.</strong> Somebody added it to the table of lb, and then went home. One visitor gets no page now, and if lb fails, other connections will break too.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>Every visitor gets pages, and web3 gives some of them.</li>
+<li>When lb fails, all connections go on.</li>
+</ul>
+<p class="step-how">Open <strong>Terminals</strong>. The table of lb is right, so compare everything else with it, and with web1. Then choose <strong>Check</strong>: it cuts lb off, watches the visitors, and connects lb again. This takes about 15 seconds.</p>
+<p>These two commands show most of what you need. If you are stuck, lessons 20.1 and 20.2 have the commands that change it.</p>
+<pre class="code-block">ip -br addr
+ipvsadm -Ln</pre>
+
+=== question
+<p>Direct routing needs the servers on the same network as the balancer. The shop now rents servers in another building, on another network, and their answers should still go straight to the visitors.</p>
+<p>The balancer can pack each packet into another one, addressed to the server. This is called tunnelling. Which option of <code>ipvsadm</code> does that, in the place of <code>-g</code>? Open the manual of <a href="https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html">ipvsadm</a> and look for the ways to pass on packets.</p>
+
+=== manuals
+[{"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}, {"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}]

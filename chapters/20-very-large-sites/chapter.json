@@ -1,0 +1,10 @@
+{
+ "needs": "You need to know that the Linux kernel can share connections between servers (IPVS), that HAProxy reads each request, and that a name leads to an address.",
+ "lessons": [
+  {"title": "The way back", "objective": "See which way the answers of a very busy site go, and mend a server that cannot answer."},
+  {"title": "Open connections when a balancer fails", "objective": "See what happens to open connections when another balancer takes over, and make the two balancers agree."},
+  {"title": "Two layers", "objective": "See what each of two layers of balancers chooses, and find the layer that has a fault."},
+  {"title": "Two sites", "objective": "Move the visitors of a site that has failed to another one, and give that one enough servers."}
+ ],
+ "task": {"title": "One more server", "objective": "Finish the work on a new server behind two balancers, then find an option in the manual."}
+}
