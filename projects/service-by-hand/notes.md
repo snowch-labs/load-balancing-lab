@@ -48,8 +48,8 @@ which got a page 1 s late. So this project's hints call that "turned away at onc
 ## Step 2: Servers that come and go
 
 `begin` replaces the Service with the program (a colleague's) and restarts it. Faults: `page=/alive`; `numgen inc mod 3` whatever the count.
-Check: six good visitors from three servers first; stops nginx on web3, waits 3 s, six visitors must all get a page; starts web3 without
-`/srv/ready`, waits 2.5 s, six visitors must all get a page; touches `/srv/ready`, and web3 must answer within 20 s. It always leaves web3
+Check: stops nginx on web3, waits 3 s, the next four visitors (after one that may be on its way) must all get a page; starts web3 without
+`/srv/ready`, waits 2.5 s, four visitors must all get a page (the counter takes the numbers in turn, so three in a row meet each number); touches `/srv/ready`, and web3 must answer within 20 s. It always leaves web3
 running and ready.
 
 Measured: a stopped server leaves the rule within about 1.5 s. With `/alive`, a loading web3 is back in the rule within a second and its

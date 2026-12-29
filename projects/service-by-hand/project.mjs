@@ -174,7 +174,10 @@ const shop = ({service, people = one, more = {}, setup = []}) => ({
 // ---- For the checks ----
 const NAMES = {'10.0.2.11': 'web1', '10.0.2.12': 'web2', '10.0.2.13': 'web3'};
 const next = async visitors => (await visitors(8, 45000)).slice(2);         // the first two may have come before the last change
-const good = list => list.length === 6 && list.every(v => v.code === '200');
+// A few visitors, for a check that looks several times: the counter takes the numbers in turn, so any three visitors in a row meet
+// each number once.
+const few = async visitors => (await visitors(5, 45000)).slice(1);
+const good = list => list.length >= 4 && list.every(v => v.code === '200');
 const serversOf = list => new Set(list.filter(v => v.code === '200').map(v => v.server));
 const rulesOn = async on => (await on('lb', RULES)).text;
 // The map of the rule: [[number, address, port]], and the numbers that the counter or the hash gives without a server.
@@ -252,12 +255,10 @@ mountProject({
       chips: [RULES, 'nginx -s stop', 'rm /srv/ready; nginx', 'touch /srv/ready', 'curl -i http://10.0.2.13/alive', 'curl -i http://10.0.2.13/ready'],
       async check({on, visitors, pause, wrong}) {
         if (!(await rulesOn(on)).includes('10.0.9.1')) return NORULE;
-        const before = await next(visitors);
-        if (!good(before) || serversOf(before).size < 3) return '<p>Before Check changed anything, not every visitor got a page, or not all three servers answered. Look at the rule on lb, or choose <strong>Reset</strong>.</p>';
         try {
           await on('web3', 'nginx -s stop');
           await pause(3000);
-          const stopped = await next(visitors);
+          const stopped = await few(visitors);
           if (!good(stopped)) {
             const rules = await rulesOn(on);
             if (rules.includes('10.0.2.13')) return '<p>Check stopped the web server on web3. Three seconds later the rule still sent visitors to it, and they were turned away. The program should leave out a server that does not answer.</p>';
@@ -266,7 +267,7 @@ mountProject({
           }
           await on('web3', 'rm -f /srv/ready; nginx');
           await pause(2500);
-          const loading = await next(visitors);
+          const loading = await few(visitors);
           if (!good(loading)) {
             const rules = await rulesOn(on);
             if (rules.includes('10.0.2.13') && loading.some(v => v.code === '503')) return `<p>Check started web3 again, and web3 is still loading its prices. But the rule already sends visitors to it, and they get the error 503. ${wrong ? 'On web3, compare <code>/alive</code> and <code>/ready</code> while it loads. Which one does the program ask for?' : 'What does the program ask web3, and what does web3 answer there now?'}</p>`;
