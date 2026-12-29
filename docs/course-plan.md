@@ -190,7 +190,7 @@ Optional project: **One balancer for three kinds of service**.
 
 Balance servers that come and go, and sites that are too large for one balancer.
 
-Optional project: **A Service by hand**.
+Optional project: **A Service by hand**. One address, 10.0.9.1, shared out by a rule in the kernel of lb: the learner gives it its servers, mends the program that keeps it up to date, keeps each person on their server with a seeded hash, and hands the job to HAProxy when one office comes from one address.
 
 ### 18. Servers that come and go
 
