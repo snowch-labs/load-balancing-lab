@@ -1,0 +1,21 @@
+=== intro
+<p>The shop has a faster machine for lb2. From now on lb2 is the main balancer, with the higher priority, and lb is the spare. The file on lb is ready and right. The one on lb2 was copied from another shop.</p>
+
+=== fix picture
+{"alt": "The address 10.0.1.100 should be on lb2, and lb should wait.", "caption": "How it should be", "middle": [["lb", "waits"], ["lb2", "10.0.1.100"]]}
+
+=== fix
+<p><strong>lb still answers all visitors.</strong> Something in keepalived's file on lb2 is wrong, and perhaps more than one thing.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>lb2 has the address 10.0.1.100, and lb does not.</li>
+<li>When HAProxy stops on lb2, lb takes over. When it runs again, lb2 takes the address back.</li>
+</ul>
+<p class="step-how">Correct the file on lb2 and choose <strong>Reload</strong>. Under <strong>Terminals</strong> you can see the addresses of both balancers, and the file on lb. The check takes about 20 seconds, because it stops HAProxy on lb2 and starts it again.</p>
+
+=== question
+<p>After a repair lb2 takes the address back at once, although lb works well. Each move can cut off visitors, so the shop wants only one: lb should keep the address until lb itself fails.</p>
+<p>Which keyword inside <code>vrrp_instance</code> does that? Look in the manual page <a href="https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html">keepalived.conf</a>. To take the address from a balancer that works is called to <em>preempt</em> it.</p>
+
+=== manuals
+[{"tool": "keepalived.conf", "version": "2.2.7", "docs": "https://manpages.debian.org/bookworm/keepalived/keepalived.conf.5.en.html"}]

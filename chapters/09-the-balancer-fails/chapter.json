@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a balancer does, and that a health check finds a server that has stopped.",
+ "lessons": [
+  {"title": "A second one takes over", "objective": "See how a second balancer takes the shop's address when the first is gone."},
+  {"title": "The program dies, the machine lives", "objective": "Make a balancer give up the address when its HAProxy has stopped."},
+  {"title": "Both think they are in charge", "objective": "Find out why two balancers hold one address, and let them hear each other again."}
+ ],
+ "task": {"title": "Change places", "objective": "Make lb2 the main balancer, with lb as its spare."}
+}
