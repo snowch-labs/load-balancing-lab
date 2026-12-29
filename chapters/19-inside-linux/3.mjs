@@ -3,6 +3,8 @@
 import { mountLesson } from '../../lesson.mjs';
 import { PATH, rules, file, service, next, good, late, lateHint } from './shared.mjs';
 
+const since = list => list.slice(list.findIndex(v => v.code !== '200') >>> 0);
+
 mountLesson({
   right: 'B',
   example: {
@@ -11,10 +13,11 @@ mountLesson({
     chips: ['nginx', 'nginx -s stop', 'curl -s http://10.0.9.1/', 'nft list ruleset', 'ss -ltn'],
     run: {
       on: 'web2', command: 'nginx -s stop', note: 'web2 stops now.', before: 6,
-      until: list => list.length >= 24,
-      after({list}) {
-        const errors = list.filter(v => v.code !== '200').length;
-        return {text: `In your run, ${errors} of the ${list.length} visitors after the stop got no page.`,
+      // Counted from the first refusal: on a slow machine the stop itself takes a few visitors.
+      until: list => since(list).length >= 18,
+      after({list: all}) {
+        const list = since(all), errors = list.filter(v => v.code !== '200').length;
+        return {text: `In your run, ${errors} of the ${list.length} visitors got no page, from the first refusal on.`,
           odd: errors < list.length / 4 || errors > list.length / 2 ? 'This run was unusual: it should be about a third of the visitors. Choose Run to see it again.' : ''};
       },
     },
