@@ -53,8 +53,9 @@ With `cookie SRV insert` and a value for each server, all pay, on all three serv
 
 ## Step 3: Baskets in Redis
 
-Begin: Redis starts with copies, and the web servers' `shop.conf` names 10.0.2.1. Check: a basket begins on each server and is paid on the
-next, by their own addresses, so the cookie does not help. Then what the balancer says of the servers on port 6379.
+Begin: Redis starts with copies, and the web servers' `shop.conf` names 10.0.2.1. Check: first it waits up to 25 s for the balancer's
+checks, because just after a reload the new HAProxy takes every server as ready (the first test run failed on this). Then a basket begins
+on each server and is paid on the next, by their own addresses, so the cookie does not help.
 
 | Tried | Result |
 |---|---|
