@@ -1,0 +1,72 @@
+=== intro
+<p>A shop runs on three web servers behind a balancer, HAProxy. Each server keeps the baskets of its own visitors, so a visitor has to come back to the same server every time.</p>
+
+=== picture
+{"left": [["ann", "10.0.1.10"], ["ben", "10.0.1.10"], ["cat", "10.0.1.10"]], "alt": "Ann, Ben and Cat work in one office and have the same address, 10.0.1.10. They reach web1, web2 and web3 through the balancer, lb.", "caption": "An office with one address"}
+
+=== read
+<p>This balancer does that by address. Its file says <code>balance</code> with the word <code>source</code>: the balancer does a calculation with the visitor's address, and the result says which server to use.</p>
+<p>Six people in one office open the shop at about the same time. The router of the office gives all of them the same address towards the internet, as most offices and homes do.</p>
+
+=== question
+Which servers do the six people reach?
+
+=== choice A
+Two people on each server
+=== choice B
+All six on the same server
+=== choice C
+The first three on one server each, and the other three where there is room
+
+=== feedback A
+The balancer would have to count visitors for that. With <code>source</code> it looks only at the address, and here the address is always the same.
+=== feedback B
+The balancer sees one address, does the same calculation six times and gets the same server each time.
+=== feedback C
+The balancer does not look at how busy the servers are. With <code>source</code> it looks only at the address, and here the address is always the same.
+
+=== run
+<p>Here six people put tea in their baskets. The part of the address after <code>shop.example</code> says whose basket it is.</p>
+=== command
+visitor: for name in ann ben cat dan eve fay; do curl -s http://shop.example/$name/add/tea; done
+
+=== why
+<ol>
+<li><strong>One address gave one server.</strong> The balancer cannot tell the six people apart by their address.</li>
+<li><strong>The other two servers got no work.</strong> With a large office, one server can be full while the others wait.</li>
+</ol>
+<p>A <strong>cookie</strong> tells visitors apart, because each browser has its own. It is a short text that comes with an answer, and the browser sends it back with each later request. These lines make HAProxy use one:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  cookie SRV insert
+  default-server check
+  server web1 web1:80 cookie s1
+  server web2 web2:80 cookie s2
+  server web3 web3:80 cookie s3</pre>
+<ul>
+<li>The line <code>balance</code> chooses a server for each visitor who has no cookie yet. The word <code>roundrobin</code> means the next server in turn.</li>
+<li>The line <code>cookie</code> with <code>insert</code> adds a cookie called <code>SRV</code> to the answers. Its value is the word at the end of the server's line.</li>
+<li>A visitor who comes back with a cookie goes to the server with that value. For this visitor, <code>balance</code> no longer decides.</li>
+<li>The line <code>default-server</code> gives all servers the same options. Here that is <code>check</code>, so the balancer checks whether each server still works.</li>
+</ul>
+<p>Not every service can use cookies. For one that does not speak HTTP, the address may be all that the balancer has.</p>
+<p class="takeaway"><strong>Remember:</strong> an address can stand for many people. A cookie stands for one browser.</p>
+
+=== try
+<p>The visitor host also has three other addresses, as if from three homes. The option <code>--interface</code> tells <code>curl</code> which one to use. Tap the first three buttons to see where each home goes.</p>
+
+=== visitors
+Each visitor puts tea in a basket and then pays. A tick is in the row of the server that took the money. The newest is on the right.
+
+=== fix picture
+{"left": [["ann", "10.0.1.10"], ["ben", "10.0.1.10"], ["cat", "10.0.1.10"]], "alt": "The same office behind one address, the balancer lb, and web1, web2 and web3.", "caption": "The same office, and a balancer with cookies"}
+
+=== fix
+<p><strong>This balancer has cookies now, but the whole office is still on one server.</strong> The visitors in the row below all work in the office, and each has a browser of their own.</p>
+<p><strong>Should work:</strong> all three servers get visitors from the office, and every visitor can pay.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"},
+ {"tool": "HAProxy: cookie, in a backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-cookie"},
+ {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]
