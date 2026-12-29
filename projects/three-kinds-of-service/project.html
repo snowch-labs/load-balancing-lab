@@ -1,6 +1,6 @@
 === intro
 <p>A small tea shop has one balancer, lb, and three servers behind it, web1, web2 and web3. In this project the balancer takes on three kinds of service: the shop's web pages by HTTPS, baskets that must not get lost, and Redis, which is not HTTP and keeps its connections open.</p>
-<p>You need what chapters 12 to 17 taught, and Parts 1 and 2 before them. This time you choose what to change and how. There are five steps on the same shop, and the page checks each one. The project is optional.</p>
+<p>You need what chapters 12 to 15 taught, and Parts 1 and 2 before them. Storage and DNS are not part of it. This time you choose what to change and how. There are five steps on the same shop, and the page checks each one. The project is optional.</p>
 <p>The page remembers your step. The shop itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
 
 === picture 1
@@ -52,7 +52,7 @@
 </ol>
 
 === picture 3
-{"alt": "The web servers web1, web2 and web3 ask lb for Redis on port 6379. lb passes the connection to Redis on web1, the primary, or on web2 and web3, its copies.", "caption": "Baskets in Redis", "left": [["shop", "web1 to web3"]], "middle": [["lb", "10.0.2.1:6379"]], "right": [["web1", "primary"], ["web2", "copy"], ["web3", "copy"]]}
+{"alt": "The web servers web1, web2 and web3 ask lb for Redis on port 6379. lb passes the connection to Redis on web1, the primary, or on web2 and web3, its copies.", "caption": "Redis behind the balancer", "left": [["shop", "web1 to web3"]], "middle": [["lb", "10.0.2.1:6379"]], "right": [["web1", "primary"], ["web2", "copy"], ["web3", "copy"]]}
 
 === step 3
 <p>When a web server stops, its baskets are gone. So the shop now keeps every basket in Redis. Redis runs on web1, web2 and web3: web1 takes the writes, and web2 and web3 are its copies.</p>

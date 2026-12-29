@@ -280,6 +280,8 @@ mountProject({
       chips: ['cat /etc/lab/shop.conf', 'redis-cli info replication | grep role', 'redis-cli -h 10.0.2.1 ping', 'curl -s http://10.0.2.11/ann/add/tea'],
       async check(tools) {
         const {on, wrong} = tools, mark = `c${Date.now() % 1e6}`;
+        // Just after a reload the new balancer has not checked the servers yet, and takes them all as ready: wait for its checks.
+        const now = await redisState(tools, primaryOnly('web1'));
         // A basket begins on one server and is paid on the next, without the balancer's cookie.
         const results = [];
         for (const [i, web] of WEBS.entries()) {
@@ -287,7 +289,6 @@ mountProject({
           results.push({add, pay: /in the basket/.test(add) ? (await on('lb', `curl -s -m 10 http://${ADDRESS[next]}/${mark}${i}/pay`)).text : ''});
         }
         const saved = results.filter(r => /in the basket/.test(r.add)).length, paid = results.filter(r => /paid on/.test(r.pay)).length;
-        const now = await redisState(tools, primaryOnly('web1'));
         if (!saved) {
           const pong = (await on('web1', 'redis-cli -h 10.0.2.1 ping')).text;
           if (/refused|Could not connect/i.test(pong)) return '<p>The web servers ask for Redis at the balancer, 10.0.2.1, port 6379, and nothing answers there.</p>';
