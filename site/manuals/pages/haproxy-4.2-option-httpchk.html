@@ -1,0 +1,1107 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-option-httpchk" lang="en">
+<h3 class="keyword" id="option-httpchk">option httpchk
+<br>option httpchk &lt;uri&gt;
+<br>option httpchk &lt;method&gt; &lt;uri&gt;
+<br>option httpchk &lt;method&gt; &lt;uri&gt; &lt;version&gt;</h3>
+<p>Enables HTTP protocol to check on the servers health</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="method"><code>&lt;method&gt;</code></dt>
+<dd>
+<p>is the optional HTTP method used with the requests. When not set,
+the "OPTIONS" method is used, as it generally requires low server
+processing and is easy to filter out from the logs. Any method
+may be used, though it is not recommended to invent non-standard
+ones.</p>
+</dd>
+</dl>
+<dl>
+<dt id="uri"><code>&lt;uri&gt;</code></dt>
+<dd>
+<p>is the URI referenced in the HTTP requests. It defaults to " / "
+which is accessible by default on almost any server, but may be
+changed to any other URI. Query strings are permitted.</p>
+</dd>
+</dl>
+<dl>
+<dt id="version"><code>&lt;version&gt;</code></dt>
+<dd>
+<p>is the optional HTTP version string. It defaults to "HTTP/1.0"
+but some servers might behave incorrectly in HTTP 1.0, so turning
+it to HTTP/1.1 may sometimes help. Note that the Host field is
+mandatory in HTTP/1.1, use "<a class="xr" href="haproxy-4.2-http-check.html#http-check-send">http-check send</a>" directive to add it.</p>
+</dd>
+</dl>
+<p>By default, server health checks only consist in trying to establish a TCP
+connection. When "<a class="xr" href="#option-httpchk">option httpchk</a>" is specified, a complete HTTP request is
+sent once the TCP connection is established, and responses 2xx and 3xx are
+considered valid, while all other ones indicate a server failure, including
+the lack of any response.</p>
+<p>Combined with "http-check" directives, it is possible to customize the
+request sent during the HTTP health checks or the matching rules on the
+response. It is also possible to configure a send/expect sequence, just like
+with the directive "tcp-check" for TCP health checks.</p>
+<p>The server configuration is used by default to open connections to perform
+HTTP health checks. By it is also possible to overwrite server parameters
+using "<a class="xr" href="haproxy-4.2-http-check.html#http-check-connect">http-check connect</a>" rules.</p>
+<p>"httpchk" option does not necessarily require an HTTP backend, it also works
+with plain TCP backends. This is particularly useful to check simple scripts
+bound to some dedicated ports using the inetd daemon. However, it will always
+internally relies on an HTX multiplexer. Thus, it means the request
+formatting and the response parsing will be strict.</p>
+<dl>
+<dt id="Note"><code>Note :</code></dt>
+<dd>
+<p>For a while, there was no way to add headers or body in the request
+used for HTTP health checks. So a workaround was to hide it at the end
+of the version string with a "\r\n" after the version. It is now
+deprecated. The directive "<a class="xr" href="haproxy-4.2-http-check.html#http-check-send">http-check send</a>" must be used instead.</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre># Relay HTTPS traffic to Apache instance and check service availability
+# using HTTP request "OPTIONS * HTTP/1.1" on port 80.
+backend https_relay
+    mode tcp
+    option httpchk OPTIONS * HTTP/1.1
+    http-check send hdr Host www
+    server apache1 192.168.1.1:443 check port 80</pre>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-ssl-hello-chk">option ssl-hello-chk</a>", "<a class="xr" href="#option-smtpchk">option smtpchk</a>", "<a class="xr" href="#option-mysql-check">option mysql-check</a>",
+"<a class="xr" href="#option-pgsql-check">option pgsql-check</a>", "http-check" and the "<a class="xr" href="haproxy-5.2.html#check">check</a>", "<a class="xr" href="haproxy-5.2.html#port">port</a>" and
+"<a class="xr" href="haproxy-5.2.html#inter">inter</a>" server options.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-httpclose">option httpclose
+<br>no option httpclose</h3>
+<p>Enable or disable HTTP/1.x connection closing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>By default HAProxy operates in keep-alive mode with regards to persistent
+HTTP/1.x connections: for each connection it processes each request and
+response, and leaves the connection idle on both sides. This mode may be
+changed by several options such as "<a class="xr" href="haproxy-4.2-option.html#option-http-server-close">option http-server-close</a>" or "option
+httpclose".</p>
+<p>If "<a class="xr" href="#option-httpclose">option httpclose</a>" is set, HAProxy will close the client or the server
+connection, depending where the option is set. Only the frontend is
+considered for client connections while the frontend and the backend are
+considered for server ones. In this case the option is enabled if at least
+one of the frontend or backend holding the connection has it enabled. If the
+option is set on a listener, it is applied both on client and server
+connections. It will check if a "Connection: close" header is already set in
+each direction, and will add one if missing.</p>
+<p>This option may also be combined with "<a class="xr" href="haproxy-4.2-option.html#option-http-pretend-keepalive">option http-pretend-keepalive</a>", which
+will disable sending of the "Connection: close" request header, but will
+still cause the connection to be closed once the whole response is received.</p>
+<p>It disables and replaces any previous "<a class="xr" href="haproxy-4.2-option.html#option-http-server-close">option http-server-close</a>" or "option
+http-keep-alive".</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-http-server-close">option http-server-close</a>".</p>
+<h3 class="keyword" id="option-httplog">option httplog [ clf ]</h3>
+<p>Enable logging of HTTP request, session state and timers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="clf"><code>clf</code></dt>
+<dd>
+<p>if the "clf" argument is added, then the output format will be
+the CLF format instead of HAProxy's default HTTP format. You can
+use this when you need to feed HAProxy's logs through a specific
+log analyzer which only support the CLF format and which is not
+extensible.</p>
+</dd>
+</dl>
+<p>By default, the log output format is very poor, as it only contains the
+source and destination addresses, and the instance name. By specifying
+"<a class="xr" href="#option-httplog">option httplog</a>", each log line turns into a much richer format including,
+but not limited to, the HTTP request, the connection timers, the session
+status, the connections numbers, the captured headers and cookies, the
+frontend, backend and server name, and of course the source address and
+ports.</p>
+<p>Specifying only "<a class="xr" href="#option-httplog">option httplog</a>" will automatically clear the 'clf' mode
+if it was set by default.</p>
+<p>"<a class="xr" href="#option-httplog">option httplog</a>" overrides any previous "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" directive.</p>
+<p>See also :  section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+<h3 class="keyword" id="option-httpslog">option httpslog</h3>
+<p>Enable logging of HTTPS request, session state and timers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>By default, the log output format is very poor, as it only contains the
+source and destination addresses, and the instance name. By specifying
+"<a class="xr" href="#option-httpslog">option httpslog</a>", each log line turns into a much richer format including,
+but not limited to, the HTTP request, the connection timers, the session
+status, the connections numbers, the captured headers and cookies, the
+frontend, backend and server name, the SSL certificate verification and SSL
+handshake statuses, and of course the source address and ports.</p>
+<p>"<a class="xr" href="#option-httpslog">option httpslog</a>" overrides any previous "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" directive.</p>
+<p>See also :  section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+<h3 class="keyword" id="option-independent-streams">option independent-streams
+<br>no option independent-streams</h3>
+<p>Enable or disable independent timeout processing for both directions</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |  yes</pre>
+<p>Arguments : none</p>
+<p>By default, when data is sent over a socket, both the write timeout and the
+read timeout for that socket are refreshed, because we consider that there is
+activity on that socket, and we have no other means of guessing if we should
+receive data or not.</p>
+<p>While this default behavior is desirable for almost all applications, there
+exists a situation where it is desirable to disable it, and only refresh the
+read timeout if there are incoming data. This happens on sessions with large
+timeouts and low amounts of exchanged data such as telnet session. If the
+server suddenly disappears, the output data accumulates in the system's
+socket buffers, both timeouts are correctly refreshed, and there is no way
+to know the server does not receive them, so we don't timeout. However, when
+the underlying protocol always echoes sent data, it would be enough by itself
+to detect the issue using the read timeout. Note that this problem does not
+happen with more verbose protocols because data won't accumulate long in the
+socket buffers.</p>
+<p>When this option is set on the frontend, it will disable read timeout updates
+on data sent to the client. There probably is little use of this case. When
+the option is set on the backend, it will disable read timeout updates on
+data sent to the server. Doing so will typically break large HTTP posts from
+slow lines, so use it with caution.</p>
+<p>See also : "timeout client", "timeout server" and "<a class="xr" href="haproxy-4.2-timeout.html#timeout-tunnel">timeout tunnel</a>"</p>
+<h3 class="keyword" id="option-ldap-check">option ldap-check</h3>
+<p>Use LDAPv3 health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>It is possible to test that the server correctly talks LDAPv3 instead of just
+testing that it accepts the TCP connection. When this option is set, an
+LDAPv3 anonymous simple bind message is sent to the server, and the response
+is analyzed to find an LDAPv3 bind response message.</p>
+<p>The server is considered valid only when the LDAP response contains success
+resultCode (http://tools.ietf.org/html/rfc4511#section-4.1.9).</p>
+<p>Logging of bind requests is server dependent see your documentation how to
+configure it.</p>
+<p>Example :</p>
+<pre>option ldap-check</pre>
+<p>See also : "<a class="xr" href="#option-httpchk">option httpchk</a>"</p>
+<h3 class="keyword" id="option-external-check">option external-check</h3>
+<p>Use external processes for server health checks</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>It is possible to test the health of a server using an external command.
+This is achieved by running the executable set using "external-check
+command".</p>
+<p>Requires the "<a class="xr" href="haproxy-3.1.html#external-check">external-check</a>" global to be set.</p>
+<p>See also : "<a class="xr" href="haproxy-3.1.html#external-check">external-check</a>", "<a class="xr" href="#external-check-command">external-check command</a>", "<a class="xr" href="#external-check-path">external-check path</a>"</p>
+<h3 class="keyword" id="option-idle-close-on-response">option idle-close-on-response
+<br>no option idle-close-on-response</h3>
+<p>Avoid closing idle frontend connections if a soft stop is in progress</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>By default, idle connections will be closed during a soft stop. In some
+environments, a client talking to the proxy may have prepared some idle
+connections in order to send requests later. If there is no proper retry on
+write errors, this can result in errors while haproxy is reloading. Even
+though a proper implementation should retry on connection/write errors, this
+option was introduced to support backwards compatibility with haproxy prior
+to version 2.4. Indeed before v2.4, haproxy used to wait for a last request
+and response to add a "connection: close" header before closing, thus
+notifying the client that the connection would not be reusable.</p>
+<p>In a real life example, this behavior was seen in AWS using the ALB in front
+of a haproxy. The end result was ALB sending 502 during haproxy reloads.</p>
+<p>Users are warned that using this option may increase the number of old
+processes if connections remain idle for too long. Adjusting the client
+timeouts and/or the "<a class="xr" href="haproxy-3.1.html#hard-stop-after">hard-stop-after</a>" parameter accordingly might be
+needed in case of frequent reloads.</p>
+<dl>
+<dt id="option-idle-close-on-response-See"><code>See also:</code></dt>
+<dd>
+<p>"timeout client", "<a class="xr" href="haproxy-4.2-timeout.html#timeout-client-fin">timeout client-fin</a>", "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-request">timeout http-request</a>",
+"<a class="xr" href="haproxy-3.1.html#hard-stop-after">hard-stop-after</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-log-health-checks">option log-health-checks
+<br>no option log-health-checks</h3>
+<p>Enable or disable logging of health checks status updates</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |  yes</pre>
+<p>Arguments : none</p>
+<p>By default, failed health check are logged if server is UP and successful
+health checks are logged if server is DOWN, so the amount of additional
+information is limited.</p>
+<p>When this option is enabled, any change of the health check status or to
+the server's health will be logged, so that it becomes possible to know
+that a server was failing occasional checks before crashing, or exactly when
+it failed to respond a valid HTTP status, then when the port started to
+reject connections, then when the server stopped responding at all.</p>
+<p>Note that status changes not caused by health checks (e.g. enable/disable on
+the CLI) are intentionally not logged by this option.</p>
+<dl>
+<dt id="option-log-health-checks-See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-httpchk">option httpchk</a>", "<a class="xr" href="#option-ldap-check">option ldap-check</a>", "<a class="xr" href="#option-mysql-check">option mysql-check</a>",
+"<a class="xr" href="#option-pgsql-check">option pgsql-check</a>", "<a class="xr" href="#option-redis-check">option redis-check</a>", "<a class="xr" href="#option-smtpchk">option smtpchk</a>",
+"<a class="xr" href="#option-tcp-check">option tcp-check</a>", "log" and section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-log-separate-errors">option log-separate-errors
+<br>no option log-separate-errors</h3>
+<p>Change log level for non-completely successful connections</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>Sometimes looking for errors in logs is not easy. This option makes HAProxy
+raise the level of logs containing potentially interesting information such
+as errors, timeouts, retries, redispatches, or HTTP status codes 5xx. The
+level changes from "info" to "err". This makes it possible to log them
+separately to a different file with most syslog daemons. Be careful not to
+remove them from the original file, otherwise you would lose ordering which
+provides very important information.</p>
+<p>Using this option, large sites dealing with several thousand connections per
+second may log normal traffic to a rotating buffer and only archive smaller
+error logs.</p>
+<dl>
+<dt id="option-log-separate-errors-See"><code>See also :</code></dt>
+<dd>
+<p>"log", "dontlognull", "dontlog-normal" and section <a class="xr" href="haproxy-8.2.html#8">8</a> about
+logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-logasap">option logasap
+<br>no option logasap</h3>
+<p>Enable or disable early logging.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>By default, logs are emitted when all the log format variables and sample
+fetches used in the definition of the log-format string return a value, or
+when the session is terminated. This allows the built in log-format strings
+to account for the transfer time, or the number of bytes in log messages.</p>
+<p>When handling long lived connections such as large file transfers or RDP,
+it may take a while for the request or connection to appear in the logs.
+Using "<a class="xr" href="#option-logasap">option logasap</a>", the log message is created as soon as the server
+connection is established in mode tcp, or as soon as the server sends the
+complete headers in mode http. Missing information in the logs will be the
+total number of bytes which will only indicate the amount of data transferred
+before the message was created and the total time which will not take the
+remainder of the connection life or transfer time into account. For the case
+of HTTP, it is good practice to capture the Content-Length response header
+so that the logs at least indicate how many bytes are expected to be
+transferred.</p>
+<p>Examples :</p>
+<pre>listen http_proxy 0.0.0.0:80
+    mode http
+    option httplog
+    option logasap
+    log 192.168.2.200 local3</pre>
+<pre>&gt;&gt;&gt; Feb  6 12:14:14 localhost \
+      haproxy[14389]: 10.0.1.2:33317 [06/Feb/2009:12:14:14.655] http-in \
+      static/srv1 9/10/7/14/+30 200 +243 - - ---- 3/1/1/1/0 1/0 \
+      "GET /image.iso HTTP/1.0"</pre>
+<dl>
+<dt id="option-logasap-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-httplog">option httplog</a>", "<a class="xr" href="haproxy-4.2-acl.html#capture-response-header">capture response header</a>", and section <a class="xr" href="haproxy-8.2.html#8">8</a> about
+logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-mysql-check">option mysql-check [ user &lt;username&gt; [ { post-41 | pre-41 } ] ]</h3>
+<p>Use MySQL health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="username"><code>&lt;username&gt;</code></dt>
+<dd>
+<p>This is the username which will be used when connecting to MySQL
+server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="post-41"><code>post-41</code></dt>
+<dd>
+<p>Send post v4.1 client compatible checks (the default)</p>
+</dd>
+</dl>
+<dl>
+<dt id="pre-41"><code>pre-41</code></dt>
+<dd>
+<p>Send pre v4.1 client compatible checks</p>
+</dd>
+</dl>
+<p>If you specify a username, the check consists of sending two MySQL packet,
+one Client Authentication packet, and one QUIT packet, to correctly close
+MySQL session. We then parse the MySQL Handshake Initialization packet and/or
+Error packet. It is a basic but useful test which does not produce error nor
+aborted connect on the server. However, it requires an unlocked authorised
+user without a password. To create a basic limited user in MySQL with
+optional resource limits:</p>
+<pre>CREATE USER '&lt;username&gt;'@'&lt;ip_of_haproxy|network_of_haproxy/netmask&gt;'
+/*!50701 WITH MAX_QUERIES_PER_HOUR 1 MAX_UPDATES_PER_HOUR 0 */
+/*M!100201 MAX_STATEMENT_TIME 0.0001 */;</pre>
+<p>If you don't specify a username (it is deprecated and not recommended), the
+check only consists in parsing the Mysql Handshake Initialization packet or
+Error packet, we don't send anything in this mode. It was reported that it
+can generate lockout if check is too frequent and/or if there is not enough
+traffic. In fact, you need in this case to check MySQL "max_connect_errors"
+value as if a connection is established successfully within fewer than MySQL
+"max_connect_errors" attempts after a previous connection was interrupted,
+the error count for the host is cleared to zero. If HAProxy's server get
+blocked, the "FLUSH HOSTS" statement is the only way to unblock it.</p>
+<p>Remember that this does not check database presence nor database consistency.
+To do this, you can use an external check with xinetd for example.</p>
+<p>The check requires MySQL &gt;=3.22, for older version, please use TCP check.</p>
+<p>Most often, an incoming MySQL server needs to see the client's IP address for
+various purposes, including IP privilege matching and connection logging.
+When possible, it is often wise to masquerade the client's IP address when
+connecting to the server using the "usesrc" argument of the "source" keyword,
+which requires the transparent proxy feature to be compiled in, and the MySQL
+server to route the client via the machine hosting HAProxy.</p>
+<p>See also: "<a class="xr" href="#option-httpchk">option httpchk</a>"</p>
+<h3 class="keyword" id="option-nolinger">option nolinger
+<br>no option nolinger</h3>
+<p>Enable or disable immediate session resource cleaning after close</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When clients or servers abort connections in a dirty way (e.g. they are
+physically disconnected), the session timeouts triggers and the session is
+closed. But it will remain in FIN_WAIT1 state for some time in the system,
+using some resources and possibly limiting the ability to establish newer
+connections.</p>
+<p>When this happens, it is possible to activate "<a class="xr" href="#option-nolinger">option nolinger</a>" which forces
+the system to immediately remove any socket's pending data on close. Thus,
+a TCP RST is emitted, any pending data are truncated, and the session is
+instantly purged from the system's tables. The generally visible effect for
+a client is that responses are truncated if the close happens with a last
+block of data (e.g. on a redirect or error response). On the server side,
+it may help release the source ports immediately when forwarding a client
+aborts in tunnels. In both cases, TCP resets are emitted and given that
+the session is instantly destroyed, there will be no retransmit. On a lossy
+network this can increase problems, especially when there is a firewall on
+the lossy side, because the firewall might see and process the reset (hence
+purge its session) and block any further traffic for this session,, including
+retransmits from the other side. So if the other side doesn't receive it,
+it will never receive any RST again, and the firewall might log many blocked
+packets.</p>
+<p>For all these reasons, it is strongly recommended NOT to use this option,
+unless absolutely needed as a last resort. In most situations, using the
+"client-fin" or "server-fin" timeouts achieves similar results with a more
+reliable behavior. On Linux it's also possible to use the "tcp-ut" bind or
+server setting.</p>
+<p>This option may be used both on frontends and backends, depending on the side
+where it is required. Use it on the frontend for clients, and on the backend
+for servers. While this option is technically supported in "defaults"
+sections, it must really not be used there as it risks to accidentally
+propagate to sections that must no use it and to cause problems there.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-nolinger-See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-timeout.html#timeout-client-fin">timeout client-fin</a>", "<a class="xr" href="haproxy-4.2-timeout.html#timeout-server-fin">timeout server-fin</a>", "tcp-ut" bind or server
+keywords.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-originalto">option originalto [ except &lt;network&gt; ] [ header &lt;name&gt; ]</h3>
+<p>Enable insertion of the X-Original-To header to requests sent to servers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="network"><code>&lt;network&gt;</code></dt>
+<dd>
+<p>is an optional argument used to disable this option for sources
+matching &lt;network&gt;</p>
+</dd>
+</dl>
+<dl>
+<dt id="name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>an optional argument to specify a different "X-Original-To"
+header name.</p>
+</dd>
+</dl>
+<p>Since HAProxy can work in transparent mode, every request from a client can
+be redirected to the proxy and HAProxy itself can proxy every request to a
+complex SQUID environment and the destination host from SO_ORIGINAL_DST will
+be lost. This is annoying when you want access rules based on destination ip
+addresses. To solve this problem, a new HTTP header "X-Original-To" may be
+added by HAProxy to all requests sent to the server. This header contains a
+value representing the original destination IP address. Since this must be
+configured to always use the last occurrence of this header only. Note that
+only the last occurrence of the header must be used, since it is really
+possible that the client has already brought one.</p>
+<p>The keyword "header" may be used to supply a different header name to replace
+the default "X-Original-To". This can be useful where you might already
+have a "X-Original-To" header from a different application, and you need
+preserve it. Also if your backend server doesn't use the "X-Original-To"
+header and requires different one.</p>
+<p>Sometimes, a same HAProxy instance may be shared between a direct client
+access and a reverse-proxy access (for instance when an SSL reverse-proxy is
+used to decrypt HTTPS traffic). It is possible to disable the addition of the
+header for a known destination address or network by adding the "except"
+keyword followed by the network address. In this case, any destination IP
+matching the network will not cause an addition of this header. Most common
+uses are with private networks or 127.0.0.1. IPv4 and IPv6 are both
+supported.</p>
+<p>This option may be specified either in the frontend or in the backend. If at
+least one of them uses it, the header will be added. Note that the backend's
+setting of the header subargument takes precedence over the frontend's if
+both are defined.</p>
+<p>Examples :</p>
+<pre># Original Destination address
+frontend www
+    mode http
+    option originalto except 127.0.0.1
+
+# Those servers want the IP Address in X-Client-Dst
+backend www
+    mode http
+    option originalto header X-Client-Dst</pre>
+<p>See also : "<a class="xr" href="#option-httpclose">option httpclose</a>", "<a class="xr" href="haproxy-4.2-option.html#option-http-server-close">option http-server-close</a>".</p>
+<h3 class="keyword" id="option-persist">option persist
+<br>no option persist</h3>
+<p>Enable or disable forced persistence on down servers</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When an HTTP request reaches a backend with a cookie which references a dead
+server, by default it is redispatched to another server. It is possible to
+force the request to be sent to the dead server first using "<a class="xr" href="#option-persist">option persist</a>"
+if absolutely needed. A common use case is when servers are under extreme
+load and spend their time flapping. In this case, the users would still be
+directed to the server they opened the session on, in the hope they would be
+correctly served. It is recommended to use "<a class="xr" href="#option-redispatch">option redispatch</a>" in conjunction
+with this option so that in the event it would not be possible to connect to
+the server at all (server definitely dead), the client would finally be
+redirected to another valid server.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="#option-redispatch">option redispatch</a>", "<a class="xr" href="haproxy-4.2-server.html#retries">retries</a>", "<a class="xr" href="haproxy-4.2-cookie.html#force-persist">force-persist</a>"</p>
+<h3 class="keyword" id="option-pgsql-check">option pgsql-check user &lt;username&gt;</h3>
+<p>Use PostgreSQL health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="option-pgsql-check-username"><code>&lt;username&gt;</code></dt>
+<dd>
+<p>This is the username which will be used when connecting to
+PostgreSQL server.</p>
+</dd>
+</dl>
+<p>The check sends a PostgreSQL StartupMessage and waits for either
+Authentication request or ErrorResponse message. It is a basic but useful
+test which does not produce error nor aborted connect on the server.
+This check is identical with the "mysql-check".</p>
+<p>See also: "<a class="xr" href="#option-httpchk">option httpchk</a>"</p>
+<h3 class="keyword" id="option-prefer-last-server">option prefer-last-server
+<br>no option prefer-last-server</h3>
+<p>Allow multiple load balanced requests to remain on the same server</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When the load balancing algorithm in use is not deterministic, and a previous
+request was sent to a server to which HAProxy still holds a connection, it is
+sometimes desirable that subsequent requests on a same session go to the same
+server as much as possible. Note that this is different from persistence, as
+we only indicate a preference which HAProxy tries to apply without any form
+of warranty. The real use is for keep-alive connections sent to servers. When
+this option is used, HAProxy will try to reuse the same connection that is
+attached to the server instead of rebalancing to another server, causing a
+close of the connection. This can make sense for static file servers. It does
+not make much sense to use this in combination with hashing algorithms. Note,
+HAProxy already automatically tries to stick to a server which sends a 401 or
+to a proxy which sends a 407 (authentication required), when the load
+balancing algorithm is not deterministic. This is mandatory for use with the
+broken NTLM authentication challenge, and significantly helps in
+troubleshooting some faulty applications. Option prefer-last-server might be
+desirable in these environments as well, to avoid redistributing the traffic
+after every other response.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also: "<a class="xr" href="haproxy-4.2-option.html#option-http-keep-alive">option http-keep-alive</a>"</p>
+<h3 class="keyword" id="option-redispatch">option redispatch
+<br>option redispatch &lt;interval&gt;
+<br>no option redispatch</h3>
+<p>Enable or disable session redistribution in case of connection failure</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="interval"><code>&lt;interval&gt;</code></dt>
+<dd>
+<p>The optional integer value that controls how often redispatches
+occur when retrying connections. Positive value P indicates a
+redispatch is desired on every Pth retry, and negative value
+N indicate a redispatch is desired on the Nth retry prior to the
+last retry. For example, the default of -1 preserves the
+historical behavior of redispatching on the last retry, a
+positive value of 1 would indicate a redispatch on every retry,
+and a positive value of 3 would indicate a redispatch on every
+third retry. You can disable redispatches with a value of 0.</p>
+</dd>
+</dl>
+<p>In HTTP mode, if a server designated by a cookie is down, clients may
+definitely stick to it because they cannot flush the cookie, so they will not
+be able to access the service anymore.</p>
+<p>Specifying "<a class="xr" href="#option-redispatch">option redispatch</a>" will allow the proxy to break cookie or
+consistent hash based persistence and redistribute them to a working server.</p>
+<p>Active servers are selected from a subset of the list of available
+servers. Active servers that are not down or in maintenance (i.e., whose
+health is not checked or that have been checked as "up"), are selected in the
+following order:</p>
+<div class="manual-item">
+<p>1. Any active, non-backup server, if any, or,</p>
+</div>
+<div class="manual-item">
+<p>2. If the "allbackups" option is not set, the first backup server in the
+list, or</p>
+</div>
+<div class="manual-item">
+<p>3. If the "allbackups" option is set, any backup server.</p>
+</div>
+<p>When a retry occurs, HAProxy tries to select another server than the last
+one. The new server is selected from the current list of servers.</p>
+<p>Sometimes, if the list is updated between retries (e.g., if numerous retries
+occur and last longer than the time needed to check that a server is down,
+remove it from the list and fall back on the list of backup servers),
+connections may be redirected to a backup server, though.</p>
+<p>It also allows to retry connections to another server in case of multiple
+connection failures. Of course, it requires having "<a class="xr" href="haproxy-4.2-server.html#retries">retries</a>" set to a nonzero
+value.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-server.html#retries">retries</a>", "<a class="xr" href="haproxy-4.2-cookie.html#force-persist">force-persist</a>"</p>
+<h3 class="keyword" id="option-redis-check">option redis-check</h3>
+<p>Use redis health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>It is possible to test that the server correctly talks REDIS protocol instead
+of just testing that it accepts the TCP connection. When this option is set,
+a PING redis command is sent to the server, and the response is analyzed to
+find the "+PONG" response message.</p>
+<p>Example :</p>
+<pre>option redis-check</pre>
+<p>See also : "<a class="xr" href="#option-httpchk">option httpchk</a>", "<a class="xr" href="#option-tcp-check">option tcp-check</a>", "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-expect">tcp-check expect</a>"</p>
+<h3 class="keyword" id="option-smtpchk">option smtpchk
+<br>option smtpchk &lt;hello&gt; &lt;domain&gt;</h3>
+<p>Use SMTP health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="hello"><code>&lt;hello&gt;</code></dt>
+<dd>
+<p>is an optional argument. It is the "hello" command to use. It can
+be either "HELO" (for SMTP) or "EHLO" (for ESMTP). All other
+values will be turned into the default command ("HELO").</p>
+</dd>
+</dl>
+<dl>
+<dt id="domain"><code>&lt;domain&gt;</code></dt>
+<dd>
+<p>is the domain name to present to the server. It may only be
+specified (and is mandatory) if the hello command has been
+specified. By default, "localhost" is used.</p>
+</dd>
+</dl>
+<p>When "<a class="xr" href="#option-smtpchk">option smtpchk</a>" is set, the health checks will consist in TCP
+connections followed by an SMTP command. By default, this command is
+"HELO localhost". The server's return code is analyzed and only return codes
+starting with a "2" will be considered as valid. All other responses,
+including a lack of response will constitute an error and will indicate a
+dead server.</p>
+<p>This test is meant to be used with SMTP servers or relays. Depending on the
+request, it is possible that some servers do not log each connection attempt,
+so you may want to experiment to improve the behavior. Using telnet on port
+25 is often easier than adjusting the configuration.</p>
+<p>Most often, an incoming SMTP server needs to see the client's IP address for
+various purposes, including spam filtering, anti-spoofing and logging. When
+possible, it is often wise to masquerade the client's IP address when
+connecting to the server using the "usesrc" argument of the "source" keyword,
+which requires the transparent proxy feature to be compiled in.</p>
+<p>Example :</p>
+<pre>option smtpchk HELO mydomain.org</pre>
+<p>See also : "<a class="xr" href="#option-httpchk">option httpchk</a>", "source"</p>
+<h3 class="keyword" id="option-socket-stats">option socket-stats
+<br>no option socket-stats</h3>
+<p>Enable or disable collecting &amp; providing separate statistics for each socket.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<h3 class="keyword" id="option-splice-auto">option splice-auto
+<br>no option splice-auto</h3>
+<p>Enable or disable automatic kernel acceleration on sockets in both directions</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When this option is enabled either on a frontend or on a backend, HAProxy
+will automatically evaluate the opportunity to use kernel tcp splicing to
+forward data between the client and the server, in either direction. HAProxy
+uses heuristics to estimate if kernel splicing might improve performance or
+not. Both directions are handled independently. Note that the heuristics used
+are not much aggressive in order to limit excessive use of splicing. This
+option requires splicing to be enabled at compile time, and may be globally
+disabled with the global option "<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>". Since splice uses pipes, using it
+requires that there are enough spare pipes.</p>
+<p>Important note: kernel-based TCP splicing is a Linux-specific feature which
+first appeared in kernel 2.6.25. It offers kernel-based acceleration to
+transfer data between sockets without copying these data to user-space, thus
+providing noticeable performance gains and CPU cycles savings. Since many
+early implementations are buggy, corrupt data and/or are inefficient, this
+feature is not enabled by default, and it should be used with extreme care.
+While it is not possible to detect the correctness of an implementation,
+2.6.29 is the first version offering a properly working implementation. In
+case of doubt, splicing may be globally disabled using the global "<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>"
+keyword.</p>
+<p>Example :</p>
+<pre>option splice-auto</pre>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-splice-auto-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-splice-request">option splice-request</a>", "<a class="xr" href="#option-splice-response">option splice-response</a>", and global
+options "<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>" and "<a class="xr" href="haproxy-3.2.html#maxpipes">maxpipes</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-splice-request">option splice-request
+<br>no option splice-request</h3>
+<p>Enable or disable automatic kernel acceleration on sockets for requests</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When this option is enabled either on a frontend or on a backend, HAProxy
+will use kernel tcp splicing whenever possible to forward data going from
+the client to the server. It might still use the recv/send scheme if there
+are no spare pipes left. This option requires splicing to be enabled at
+compile time, and may be globally disabled with the global option "<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>".
+Since splice uses pipes, using it requires that there are enough spare pipes.</p>
+<p>Important note: see "<a class="xr" href="#option-splice-auto">option splice-auto</a>" for usage limitations.</p>
+<p>Example :</p>
+<pre>option splice-request</pre>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-splice-request-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-splice-auto">option splice-auto</a>", "<a class="xr" href="#option-splice-response">option splice-response</a>", and global options
+"<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>" and "<a class="xr" href="haproxy-3.2.html#maxpipes">maxpipes</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-splice-response">option splice-response
+<br>no option splice-response</h3>
+<p>Enable or disable automatic kernel acceleration on sockets for responses</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When this option is enabled either on a frontend or on a backend, HAProxy
+will use kernel tcp splicing whenever possible to forward data going from
+the server to the client. It might still use the recv/send scheme if there
+are no spare pipes left. This option requires splicing to be enabled at
+compile time, and may be globally disabled with the global option "<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>".
+Since splice uses pipes, using it requires that there are enough spare pipes.</p>
+<p>Important note: see "<a class="xr" href="#option-splice-auto">option splice-auto</a>" for usage limitations.</p>
+<p>Example :</p>
+<pre>option splice-response</pre>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-splice-response-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-splice-auto">option splice-auto</a>", "<a class="xr" href="#option-splice-request">option splice-request</a>", and global options
+"<a class="xr" href="haproxy-3.2.html#nosplice">nosplice</a>" and "<a class="xr" href="haproxy-3.2.html#maxpipes">maxpipes</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-spop-check">option spop-check</h3>
+<p>Use SPOP health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>It is possible to test that the server correctly talks SPOP protocol instead
+of just testing that it accepts the TCP connection. When this option is set,
+a HELLO handshake is performed between HAProxy and the server, and the
+response is analyzed to check no error is reported.</p>
+<p>Example :</p>
+<pre>option spop-check</pre>
+<p>See also : "<a class="xr" href="#option-httpchk">option httpchk</a>"</p>
+<h3 class="keyword" id="option-srvtcpka">option srvtcpka
+<br>no option srvtcpka</h3>
+<p>Enable or disable the sending of TCP keepalive packets on the server side</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When there is a firewall or any session-aware component between a client and
+a server, and when the protocol involves very long sessions with long idle
+periods (e.g. remote desktops), there is a risk that one of the intermediate
+components decides to expire a session which has remained idle for too long.</p>
+<p>Enabling socket-level TCP keep-alives makes the system regularly send packets
+to the other end of the connection, leaving it active. The delay between
+keep-alive probes is controlled by the system only and depends both on the
+operating system and its tuning parameters.</p>
+<p>It is important to understand that keep-alive packets are neither emitted nor
+received at the application level. It is only the network stacks which sees
+them. For this reason, even if one side of the proxy already uses keep-alives
+to maintain its connection alive, those keep-alive packets will not be
+forwarded to the other side of the proxy.</p>
+<p>Please note that this has nothing to do with HTTP keep-alive.</p>
+<p>Using option "srvtcpka" enables the emission of TCP keep-alive probes on the
+server side of a connection, which should help when session expirations are
+noticed between HAProxy and a server.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-clitcpka">option clitcpka</a>", "<a class="xr" href="#option-tcpka">option tcpka</a>"</p>
+<h3 class="keyword" id="option-ssl-hello-chk">option ssl-hello-chk</h3>
+<p>Use SSLv3 client hello health checks for server testing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When some SSL-based protocols are relayed in TCP mode through HAProxy, it is
+possible to test that the server correctly talks SSL instead of just testing
+that it accepts the TCP connection. When "<a class="xr" href="#option-ssl-hello-chk">option ssl-hello-chk</a>" is set, pure
+SSLv3 client hello messages are sent once the connection is established to
+the server, and the response is analyzed to find an SSL server hello message.
+The server is considered valid only when the response contains this server
+hello message.</p>
+<p>All servers tested till there correctly reply to SSLv3 client hello messages,
+and most servers tested do not even log the requests containing only hello
+messages, which is appreciable.</p>
+<p>Note that this check works even when SSL support was not built into HAProxy
+because it forges the SSL message. When SSL support is available, it is best
+to use native SSL health checks instead of this one.</p>
+<p>See also: "<a class="xr" href="#option-httpchk">option httpchk</a>", "<a class="xr" href="haproxy-5.2.html#check-ssl">check-ssl</a>"</p>
+<h3 class="keyword" id="option-tcp-check">option tcp-check</h3>
+<p>Perform health checks using tcp-check send/expect sequences</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>This health check method is intended to be combined with "tcp-check" command
+lists in order to support send/expect types of health check sequences.</p>
+<p>TCP checks currently support 4 modes of operations :</p>
+<div class="manual-item">
+<p>- no "tcp-check" directive : the health check only consists in a connection
+attempt, which remains the default mode.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-send">tcp-check send</a>" or "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-send-binary">tcp-check send-binary</a>" only is mentioned : this is
+used to send a string along with a connection opening. With some
+protocols, it helps sending a "QUIT" message for example that prevents
+the server from logging a connection error for each health check. The
+check result will still be based on the ability to open the connection
+only.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-expect">tcp-check expect</a>" only is mentioned : this is used to test a banner.
+The connection is opened and HAProxy waits for the server to present some
+contents which must validate some rules. The check result will be based
+on the matching between the contents and the rules. This is suited for
+POP, IMAP, SMTP, FTP, SSH, TELNET.</p>
+</div>
+<div class="manual-item">
+<p>- both "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-send">tcp-check send</a>" and "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-expect">tcp-check expect</a>" are mentioned : this is
+used to test a hello-type protocol. HAProxy sends a message, the server
+responds and its response is analyzed. the check result will be based on
+the matching between the response contents and the rules. This is often
+suited for protocols which require a binding or a request/response model.
+LDAP, MySQL, Redis and SSL are example of such protocols, though they
+already all have their dedicated checks with a deeper understanding of
+the respective protocols.
+In this mode, many questions may be sent and many answers may be
+analyzed.</p>
+</div>
+<p>A fifth mode can be used to insert comments in different steps of the script.</p>
+<p>For each tcp-check rule you create, you can add a "comment" directive,
+followed by a string. This string will be reported in the log and stderr in
+debug mode. It is useful to make user-friendly error reporting.  The
+"comment" is of course optional.</p>
+<p>During the execution of a health check, a variable scope is made available to
+store data samples, using the "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-set-var">tcp-check set-var</a>" operation. Freeing those
+variable is possible using "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-unset-var">tcp-check unset-var</a>".</p>
+<p>Examples :</p>
+<pre># perform a POP check (analyze only server's banner)
+option tcp-check
+tcp-check expect string +OK\ POP3\ ready comment POP\ protocol
+
+# perform an IMAP check (analyze only server's banner)
+option tcp-check
+tcp-check expect string *\ OK\ IMAP4\ ready comment IMAP\ protocol
+
+# look for the redis master server after ensuring it speaks well
+# redis protocol, then it exits properly.
+# (send a command then analyze the response 3 times)
+option tcp-check
+tcp-check comment PING\ phase
+tcp-check send PING\r\n
+tcp-check expect string +PONG
+tcp-check comment role\ check
+tcp-check send info\ replication\r\n
+tcp-check expect string role:master
+tcp-check comment QUIT\ phase
+tcp-check send QUIT\r\n
+tcp-check expect string +OK
+
+forge a HTTP request, then analyze the response
+(send many headers before analyzing)
+option tcp-check
+tcp-check comment forge\ and\ send\ HTTP\ request
+tcp-check send HEAD\ /\ HTTP/1.1\r\n
+tcp-check send Host:\ www.mydomain.com\r\n
+tcp-check send User-Agent:\ HAProxy\ tcpcheck\r\n
+tcp-check send \r\n
+tcp-check expect rstring HTTP/1\..\ (2..|3..) comment check\ HTTP\ response</pre>
+<p>See also : "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-connect">tcp-check connect</a>", "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-expect">tcp-check expect</a>" and "<a class="xr" href="haproxy-4.2-stick-table.html#tcp-check-send">tcp-check send</a>".</p>
+<h3 class="keyword" id="option-tcp-smart-accept">option tcp-smart-accept
+<br>no option tcp-smart-accept</h3>
+<p>Enable or disable the saving of one ACK packet during the accept sequence</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |    no</pre>
+<p>Arguments : none</p>
+<p>When an HTTP connection request comes in, the system acknowledges it on
+behalf of HAProxy, then the client immediately sends its request, and the
+system acknowledges it too while it is notifying HAProxy about the new
+connection. HAProxy then reads the request and responds. This means that we
+have one TCP ACK sent by the system for nothing, because the request could
+very well be acknowledged by HAProxy when it sends its response.</p>
+<p>For this reason, in HTTP mode, HAProxy automatically asks the system to avoid
+sending this useless ACK on platforms which support it (currently at least
+Linux). It must not cause any problem, because the system will send it anyway
+after 40 ms if the response takes more time than expected to come.</p>
+<p>During complex network debugging sessions, it may be desirable to disable
+this optimization because delayed ACKs can make troubleshooting more complex
+when trying to identify where packets are delayed. It is then possible to
+fall back to normal behavior by specifying "<a class="xr" href="#option-tcp-smart-accept">no option tcp-smart-accept</a>".</p>
+<p>It is also possible to force it for non-HTTP proxies by simply specifying
+"<a class="xr" href="#option-tcp-smart-accept">option tcp-smart-accept</a>". For instance, it can make sense with some services
+such as SMTP where the server speaks first.</p>
+<p>It is recommended to avoid forcing this option in a defaults section. In case
+of doubt, consider setting it back to automatic values by prepending the
+"default" keyword before it, or disabling it using the "no" keyword.</p>
+<p>See also : "<a class="xr" href="#option-tcp-smart-connect">option tcp-smart-connect</a>"</p>
+<h3 class="keyword" id="option-tcp-smart-connect">option tcp-smart-connect
+<br>no option tcp-smart-connect</h3>
+<p>Enable or disable the saving of one ACK packet during the connect sequence</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>On certain systems (at least Linux), HAProxy can ask the kernel not to
+immediately send an empty ACK upon a connection request, but to directly
+send the buffer request instead. This saves one packet on the network and
+thus boosts performance. It can also be useful for some servers, because they
+immediately get the request along with the incoming connection.</p>
+<p>This feature is enabled when "<a class="xr" href="#option-tcp-smart-connect">option tcp-smart-connect</a>" is set in a backend.
+It is not enabled by default because it makes network troubleshooting more
+complex.</p>
+<p>It only makes sense to enable it with protocols where the client speaks first
+such as HTTP. In other situations, if there is no data to send in place of
+the ACK, a normal ACK is sent.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="#option-tcp-smart-accept">option tcp-smart-accept</a>"</p>
+<h3 class="keyword" id="option-tcpka">option tcpka</h3>
+<p>Enable or disable the sending of TCP keepalive packets on both sides</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When there is a firewall or any session-aware component between a client and
+a server, and when the protocol involves very long sessions with long idle
+periods (e.g. remote desktops), there is a risk that one of the intermediate
+components decides to expire a session which has remained idle for too long.</p>
+<p>Enabling socket-level TCP keep-alives makes the system regularly send packets
+to the other end of the connection, leaving it active. The delay between
+keep-alive probes is controlled by the system only and depends both on the
+operating system and its tuning parameters.</p>
+<p>It is important to understand that keep-alive packets are neither emitted nor
+received at the application level. It is only the network stacks which sees
+them. For this reason, even if one side of the proxy already uses keep-alives
+to maintain its connection alive, those keep-alive packets will not be
+forwarded to the other side of the proxy.</p>
+<p>Please note that this has nothing to do with HTTP keep-alive.</p>
+<p>Using option "tcpka" enables the emission of TCP keep-alive probes on both
+the client and server sides of a connection. Note that this is meaningful
+only in "defaults" or "listen" sections. If this option is used in a
+frontend, only the client side will get keep-alives, and if this option is
+used in a backend, only the server side will get keep-alives. For this
+reason, it is strongly recommended to explicitly use "<a class="xr" href="haproxy-4.2-option.html#option-clitcpka">option clitcpka</a>" and
+"<a class="xr" href="#option-srvtcpka">option srvtcpka</a>" when the configuration is split between frontends and
+backends.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-clitcpka">option clitcpka</a>", "<a class="xr" href="#option-srvtcpka">option srvtcpka</a>"</p>
+<h3 class="keyword" id="option-tcplog">option tcplog</h3>
+<p>Enable advanced logging of TCP connections with session state and timers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>By default, the log output format is very poor, as it only contains the
+source and destination addresses, and the instance name. By specifying
+"<a class="xr" href="#option-tcplog">option tcplog</a>", each log line turns into a much richer format including, but
+not limited to, the connection timers, the session status, the connections
+numbers, the frontend, backend and server name, and of course the source
+address and ports. This option is useful for pure TCP proxies in order to
+find which of the client or server disconnects or times out. For normal HTTP
+proxies, it's better to use "<a class="xr" href="#option-httplog">option httplog</a>" which is even more complete.</p>
+<p>"<a class="xr" href="#option-tcplog">option tcplog</a>" overrides any previous "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" directive.</p>
+<p>See also :  "<a class="xr" href="#option-httplog">option httplog</a>", and section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+<h3 class="keyword" id="option-transparent">option transparent
+<br>no option transparent</h3>
+<p>Enable client-side transparent proxying</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>This option was introduced in order to provide layer 7 persistence to layer 3
+load balancers. The idea is to use the OS's ability to redirect an incoming
+connection for a remote address to a local process (here HAProxy), and let
+this process know what address was initially requested. When this option is
+used, sessions without cookies will be forwarded to the original destination
+IP address of the incoming request (which should match that of another
+equipment), while requests with cookies will still be forwarded to the
+appropriate server.</p>
+<p>Note that contrary to a common belief, this option does NOT make HAProxy
+present the client's IP to the server when establishing the connection.</p>
+<dl>
+<dt id="option-transparent-See"><code>See also:</code></dt>
+<dd>
+<p>the "usesrc" argument of the "source" keyword, and the
+"transparent" option of the "bind" keyword.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="external-check-command">external-check command &lt;command&gt;</h3>
+<p>Executable to run when performing an external-check</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;command&gt; is the external command to run</pre>
+<p>The arguments passed to the to the command are:</p>
+<p>&lt;proxy_address&gt; &lt;proxy_port&gt; &lt;server_address&gt; &lt;server_port&gt;</p>
+<p>The &lt;proxy_address&gt; and &lt;proxy_port&gt; are derived from the first listener
+that is either IPv4, IPv6 or a UNIX socket. In the case of a UNIX socket
+listener the proxy_address will be the path of the socket and the
+&lt;proxy_port&gt; will be the string "NOT_USED". In a backend section, it's not
+possible to determine a listener, and both &lt;proxy_address&gt; and &lt;proxy_port&gt;
+will have the string value "NOT_USED".</p>
+<p>Some values are also provided through environment variables.</p>
+<p>Environment variables :</p>
+<dl>
+<dt id="HAPROXY_PROXY_ADDR"><code>HAPROXY_PROXY_ADDR</code></dt>
+<dd>
+<p>The first bind address if available (or empty if not
+applicable, for example in a "backend" section).</p>
+</dd>
+</dl>
+<pre>HAPROXY_PROXY_ID        The backend id.
+
+HAPROXY_PROXY_NAME      The backend name.</pre>
+<dl>
+<dt id="HAPROXY_PROXY_PORT"><code>HAPROXY_PROXY_PORT</code></dt>
+<dd>
+<p>The first bind port if available (or empty if not
+applicable, for example in a "backend" section or
+for a UNIX socket).</p>
+</dd>
+</dl>
+<pre>HAPROXY_SERVER_ADDR     The server address.
+
+HAPROXY_SERVER_CURCONN  The current number of connections on the server.
+
+HAPROXY_SERVER_ID       The server id.
+
+HAPROXY_SERVER_MAXCONN  The server max connections.
+
+HAPROXY_SERVER_NAME     The server name.</pre>
+<dl>
+<dt id="HAPROXY_SERVER_PORT"><code>HAPROXY_SERVER_PORT</code></dt>
+<dd>
+<p>The server port if available (or empty for a UNIX
+socket).</p>
+</dd>
+</dl>
+<pre>HAPROXY_SERVER_SSL      "0" when SSL is not used, "1" when it is used</pre>
+<dl>
+<dt id="HAPROXY_SERVER_PROTO"><code>HAPROXY_SERVER_PROTO</code></dt>
+<dd>
+<p>The protocol used by this server, which can be one
+of "cli" (the haproxy CLI), "syslog" (syslog TCP
+server), "<a class="xr" href="haproxy-3.3.html#peers">peers</a>" (peers TCP server), "h1" (HTTP/1.x
+server), "h2" (HTTP/2 server), or "tcp" (any other
+TCP server).</p>
+</dd>
+</dl>
+<dl>
+<dt id="PATH"><code>PATH</code></dt>
+<dd>
+<p>The PATH environment variable used when executing
+the command may be set using "<a class="xr" href="#external-check-path">external-check path</a>".</p>
+</dd>
+</dl>
+<p>See also "2.3. Environment variables" for other variables.</p>
+<p>If the command executed and exits with a zero status then the check is
+considered to have passed, otherwise the check is considered to have
+failed.</p>
+<p>Example :</p>
+<pre>external-check command /bin/true</pre>
+<p>See also : "<a class="xr" href="haproxy-3.1.html#external-check">external-check</a>", "<a class="xr" href="#option-external-check">option external-check</a>", "<a class="xr" href="#external-check-path">external-check path</a>"</p>
+<h3 class="keyword" id="external-check-path">external-check path &lt;path&gt;</h3>
+<p>The value of the PATH environment variable used when running an external-check</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;path&gt; is the path used when executing external command to run</pre>
+<p>The default path is "".</p>
+<p>Example :</p>
+<pre>external-check path "/usr/bin:/bin"</pre>
+<dl>
+<dt id="external-check-path-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-3.1.html#external-check">external-check</a>", "<a class="xr" href="#option-external-check">option external-check</a>",
+"<a class="xr" href="#external-check-command">external-check command</a>"</p>
+</dd>
+</dl>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "option httpchk" to "external-check path" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

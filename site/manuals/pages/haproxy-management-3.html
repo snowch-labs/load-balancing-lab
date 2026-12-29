@@ -1,0 +1,663 @@
+<article class="man-page doc-page" data-page="haproxy-management-3" lang="en">
+<pre>------------------------
+HAProxy Management Guide
+------------------------
+      version 2.6</pre>
+<p>This document describes how to start, stop, manage, and troubleshoot HAProxy,
+as well as some known limitations and traps to avoid. It does not describe how
+to configure it (for this please read configuration.txt).</p>
+<p>Note to documentation contributors :</p>
+<p>This document is formatted with 80 columns per line, with even number of
+spaces for indentation and without tabs. Please follow these rules strictly
+so that it remains easily printable everywhere. If you add sections, please
+update the summary below for easier searching.</p>
+<pre>Summary
+-------</pre>
+<ul class="manual-sections">
+<li><a class="xr" href="#1">1.    Prerequisites</a></li>
+<li><a class="xr" href="#2">2.    Quick reminder about HAProxy's architecture</a></li>
+<li><a class="xr" href="#3">3.    Starting HAProxy</a></li>
+<li><a class="xr" href="haproxy-management-4.html#4">4.    Stopping and restarting HAProxy</a></li>
+<li><a class="xr" href="haproxy-management-4.html#5">5.    File-descriptor limitations</a></li>
+<li><a class="xr" href="haproxy-management-4.html#6">6.    Memory management</a></li>
+<li><a class="xr" href="haproxy-management-4.html#7">7.    CPU usage</a></li>
+<li><a class="xr" href="haproxy-management-4.html#8">8.    Logging</a></li>
+<li><a class="xr" href="haproxy-management-9.1.html#9">9.    Statistics and monitoring</a></li>
+<li><a class="xr" href="haproxy-management-9.1.html#9.1">9.1.      CSV format</a></li>
+<li><a class="xr" href="haproxy-management-9.1.html#9.2">9.2.      Typed output format</a></li>
+<li><a class="xr" href="haproxy-management-9.3.html#9.3">9.3.      Unix Socket commands</a></li>
+<li><a class="xr" href="haproxy-management-9.4.html#9.4">9.4.      Master CLI</a></li>
+<li><a class="xr" href="haproxy-management-9.4.html#9.4.1">9.4.1.    Master CLI commands</a></li>
+<li><a class="xr" href="haproxy-management-9.4.html#10">10.   Tricks for easier configuration management</a></li>
+<li><a class="xr" href="haproxy-management-9.4.html#11">11.   Well-known traps to avoid</a></li>
+<li><a class="xr" href="haproxy-management-9.4.html#12">12.   Debugging and performance issues</a></li>
+<li><a class="xr" href="haproxy-management-9.4.html#13">13.   Security considerations</a></li>
+</ul>
+<h1 id="1">1. Prerequisites</h1>
+<p>In this document it is assumed that the reader has sufficient administration
+skills on a UNIX-like operating system, uses the shell on a daily basis and is
+familiar with troubleshooting utilities such as strace and tcpdump.</p>
+<h1 id="2">2. Quick reminder about HAProxy's architecture</h1>
+<p>HAProxy is a multi-threaded, event-driven, non-blocking daemon. This means is
+uses event multiplexing to schedule all of its activities instead of relying on
+the system to schedule between multiple activities. Most of the time it runs as
+a single process, so the output of "ps aux" on a system will report only one
+"haproxy" process, unless a soft reload is in progress and an older process is
+finishing its job in parallel to the new one. It is thus always easy to trace
+its activity using the strace utility. In order to scale with the number of
+available processors, by default haproxy will start one worker thread per
+processor it is allowed to run on. Unless explicitly configured differently,
+the incoming traffic is spread over all these threads, all running the same
+event loop. A great care is taken to limit inter-thread dependencies to the
+strict minimum, so as to try to achieve near-linear scalability. This has some
+impacts such as the fact that a given connection is served by a single thread.
+Thus in order to use all available processing capacity, it is needed to have at
+least as many connections as there are threads, which is almost always granted.</p>
+<p>HAProxy is designed to isolate itself into a chroot jail during startup, where
+it cannot perform any file-system access at all. This is also true for the
+libraries it depends on (eg: libc, libssl, etc). The immediate effect is that
+a running process will not be able to reload a configuration file to apply
+changes, instead a new process will be started using the updated configuration
+file. Some other less obvious effects are that some timezone files or resolver
+files the libc might attempt to access at run time will not be found, though
+this should generally not happen as they're not needed after startup. A nice
+consequence of this principle is that the HAProxy process is totally stateless,
+and no cleanup is needed after it's killed, so any killing method that works
+will do the right thing.</p>
+<p>HAProxy doesn't write log files, but it relies on the standard syslog protocol
+to send logs to a remote server (which is often located on the same system).</p>
+<p>HAProxy uses its internal clock to enforce timeouts, that is derived from the
+system's time but where unexpected drift is corrected. This is done by limiting
+the time spent waiting in poll() for an event, and measuring the time it really
+took. In practice it never waits more than one second. This explains why, when
+running strace over a completely idle process, periodic calls to poll() (or any
+of its variants) surrounded by two gettimeofday() calls are noticed. They are
+normal, completely harmless and so cheap that the load they imply is totally
+undetectable at the system scale, so there's nothing abnormal there. Example :</p>
+<pre>16:35:40.002320 gettimeofday({1442759740, 2605}, NULL) = 0
+16:35:40.002942 epoll_wait(0, {}, 200, 1000) = 0
+16:35:41.007542 gettimeofday({1442759741, 7641}, NULL) = 0
+16:35:41.007998 gettimeofday({1442759741, 8114}, NULL) = 0
+16:35:41.008391 epoll_wait(0, {}, 200, 1000) = 0
+16:35:42.011313 gettimeofday({1442759742, 11411}, NULL) = 0</pre>
+<p>HAProxy is a TCP proxy, not a router. It deals with established connections that
+have been validated by the kernel, and not with packets of any form nor with
+sockets in other states (eg: no SYN_RECV nor TIME_WAIT), though their existence
+may prevent it from binding a port. It relies on the system to accept incoming
+connections and to initiate outgoing connections. An immediate effect of this is
+that there is no relation between packets observed on the two sides of a
+forwarded connection, which can be of different size, numbers and even family.
+Since a connection may only be accepted from a socket in LISTEN state, all the
+sockets it is listening to are necessarily visible using the "netstat" utility
+to show listening sockets. Example :</p>
+<pre># netstat -ltnp
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address   Foreign Address   State    PID/Program name
+tcp        0      0 0.0.0.0:22      0.0.0.0:*         LISTEN   1629/sshd
+tcp        0      0 0.0.0.0:80      0.0.0.0:*         LISTEN   2847/haproxy
+tcp        0      0 0.0.0.0:443     0.0.0.0:*         LISTEN   2847/haproxy</pre>
+<h1 id="3">3. Starting HAProxy</h1>
+<p>HAProxy is started by invoking the "haproxy" program with a number of arguments
+passed on the command line. The actual syntax is :</p>
+<pre>$ haproxy [&lt;options&gt;]*</pre>
+<p>where [&lt;options&gt;]* is any number of options. An option always starts with '-'
+followed by one of more letters, and possibly followed by one or multiple extra
+arguments. Without any option, HAProxy displays the help page with a reminder
+about supported options. Available options may vary slightly based on the
+operating system. A fair number of these options overlap with an equivalent one
+if the "global" section. In this case, the command line always has precedence
+over the configuration file, so that the command line can be used to quickly
+enforce some settings without touching the configuration files. The current
+list of options is :</p>
+<dl>
+<dt id="part"><code>-- &lt;cfgfile&gt;* :</code></dt>
+<dd>
+<p>all the arguments following "--" are paths to configuration
+file/directory to be loaded and processed in the declaration order. It is
+mostly useful when relying on the shell to load many files that are
+numerically ordered. See also "-f". The difference between "--" and "-f" is
+that one "-f" must be placed before each file name, while a single "--" is
+needed before all file names. Both options can be used together, the
+command line ordering still applies. When more than one file is specified,
+each file must start on a section boundary, so the first keyword of each
+file must be one of "global", "defaults", "peers", "listen", "frontend",
+"backend", and so on. A file cannot contain just a server list for example.</p>
+</dd>
+</dl>
+<dl>
+<dt id="f"><code>-f &lt;cfgfile|cfgdir&gt; :</code></dt>
+<dd>
+<p>adds &lt;cfgfile&gt; to the list of configuration files to be
+loaded. If &lt;cfgdir&gt; is a directory, all the files (and only files) it
+contains are added in lexical order (using LC_COLLATE=C) to the list of
+configuration files to be loaded ; only files with ".cfg" extension are
+added, only non hidden files (not prefixed with ".") are added.
+Configuration files are loaded and processed in their declaration order.
+This option may be specified multiple times to load multiple files. See
+also "--". The difference between "--" and "-f" is that one "-f" must be
+placed before each file name, while a single "--" is needed before all file
+names. Both options can be used together, the command line ordering still
+applies. When more than one file is specified, each file must start on a
+section boundary, so the first keyword of each file must be one of
+"global", "defaults", "peers", "listen", "frontend", "backend", and so on.
+A file cannot contain just a server list for example.</p>
+</dd>
+</dl>
+<dl>
+<dt id="C"><code>-C &lt;dir&gt; :</code></dt>
+<dd>
+<p>changes to directory &lt;dir&gt; before loading configuration
+files. This is useful when using relative paths. Warning when using
+wildcards after "--" which are in fact replaced by the shell before
+starting haproxy.</p>
+</dd>
+</dl>
+<dl>
+<dt id="D"><code>-D :</code></dt>
+<dd>
+<p>start as a daemon. The process detaches from the current terminal after
+forking, and errors are not reported anymore in the terminal. It is
+equivalent to the "daemon" keyword in the "global" section of the
+configuration. It is recommended to always force it in any init script so
+that a faulty configuration doesn't prevent the system from booting.</p>
+</dd>
+</dl>
+<dl>
+<dt id="L"><code>-L &lt;name&gt; :</code></dt>
+<dd>
+<p>change the local peer name to &lt;name&gt;, which defaults to the local
+hostname. This is used only with peers replication. You can use the
+variable $HAPROXY_LOCALPEER in the configuration file to reference the
+peer name.</p>
+</dd>
+</dl>
+<dl>
+<dt id="N"><code>-N &lt;limit&gt; :</code></dt>
+<dd>
+<p>sets the default per-proxy maxconn to &lt;limit&gt; instead of the
+builtin default value (usually 2000). Only useful for debugging.</p>
+</dd>
+</dl>
+<dl>
+<dt id="V"><code>-V :</code></dt>
+<dd>
+<p>enable verbose mode (disables quiet mode). Reverts the effect of "-q" or
+"quiet".</p>
+</dd>
+</dl>
+<dl>
+<dt id="W"><code>-W :</code></dt>
+<dd>
+<p>master-worker mode. It is equivalent to the "master-worker" keyword in
+the "global" section of the configuration. This mode will launch a "master"
+which will monitor the "workers". Using this mode, you can reload HAProxy
+directly by sending a SIGUSR2 signal to the master.  The master-worker mode
+is compatible either with the foreground or daemon mode.  It is
+recommended to use this mode with multiprocess and systemd.</p>
+</dd>
+</dl>
+<dl>
+<dt id="Ws"><code>-Ws :</code></dt>
+<dd>
+<p>master-worker mode with support of `notify` type of systemd service.
+This option is only available when HAProxy was built with `USE_SYSTEMD`
+build option enabled.</p>
+</dd>
+</dl>
+<dl>
+<dt id="c"><code>-c :</code></dt>
+<dd>
+<p>only performs a check of the configuration files and exits before trying
+to bind. The exit status is zero if everything is OK, or non-zero if an
+error is encountered. Presence of warnings will be reported if any.</p>
+</dd>
+</dl>
+<dl>
+<dt id="cc"><code>-cc :</code></dt>
+<dd>
+<p>evaluates a condition as used within a conditional block of the
+configuration. The exit status is zero if the condition is true, 1 if the
+condition is false or 2 if an error is encountered.</p>
+</dd>
+</dl>
+<dl>
+<dt id="d"><code>-d :</code></dt>
+<dd>
+<p>enable debug mode. This disables daemon mode, forces the process to stay
+in foreground and to show incoming and outgoing events. It must never be
+used in an init script.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dD"><code>-dD :</code></dt>
+<dd>
+<p>enable diagnostic mode. This mode will output extra warnings about
+suspicious configuration statements. This will never prevent startup even in
+"zero-warning" mode nor change the exit status code.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dG"><code>-dG :</code></dt>
+<dd>
+<p>disable use of getaddrinfo() to resolve host names into addresses. It
+can be used when suspecting that getaddrinfo() doesn't work as expected.
+This option was made available because many bogus implementations of
+getaddrinfo() exist on various systems and cause anomalies that are
+difficult to troubleshoot.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dK-class"><code>-dK&lt;class[,class]*&gt; :</code></dt>
+<dd>
+<p>dumps the list of registered keywords in each class.
+The list of classes is available with "-dKhelp". All classes may be dumped
+using "-dKall", otherwise a selection of those shown in the help can be
+specified as a comma-delimited list. The output format will vary depending
+on what class of keywords is being dumped (e.g. "cfg" will show the known
+configuration keywords in a format resembling the config file format while
+"smp" will show sample fetch functions prefixed with a compatibility matrix
+with each rule set). These may rarely be used as-is by humans but can be of
+great help for external tools that try to detect the appearance of new
+keywords at certain places to automatically update some documentation,
+syntax highlighting files, configuration parsers, API etc. The output
+format may evolve a bit over time so it is really recommended to use this
+output mostly to detect differences with previous archives. Note that not
+all keywords are listed because many keywords have existed long before the
+different keyword registration subsystems were created, and they do not
+appear there. However since new keywords are only added via the modern
+mechanisms, it's reasonably safe to assume that this output may be used to
+detect language additions with a good accuracy. The keywords are only
+dumped after the configuration is fully parsed, so that even dynamically
+created keywords can be dumped. A good way to dump and exit is to run a
+silent config check on an existing configuration:</p>
+<pre>./haproxy -dKall -q -c -f foo.cfg</pre>
+<p>If no configuration file is available, using "-f /dev/null" will work as
+well to dump all default keywords, but then the return status will not be
+zero since there will be no listener, and will have to be ignored.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dL"><code>-dL :</code></dt>
+<dd>
+<p>dumps the list of dynamic shared libraries that are loaded at the end
+of the config processing. This will generally also include deep dependencies
+such as anything loaded from Lua code for example, as well as the executable
+itself. The list is printed in a format that ought to be easy enough to
+sanitize to directly produce a tarball of all dependencies. Since it doesn't
+stop the program's startup, it is recommended to only use it in combination
+with "-c" and "-q" where only the list of loaded objects will be displayed
+(or nothing in case of error). In addition, keep in mind that when providing
+such a package to help with a core file analysis, most libraries are in fact
+symbolic links that need to be dereferenced when creating the archive:</p>
+<pre>./haproxy -W -q -c -dL -f foo.cfg | tar -T - -hzcf archive.tgz</pre>
+</dd>
+</dl>
+<dl>
+<dt id="dM"><code>-dM[&lt;byte&gt;[,]][help|options,...] :</code></dt>
+<dd>
+<p>forces memory poisoning, and/or changes
+memory other debugging options. Memory poisonning means that each and every
+memory region allocated with malloc() or pool_alloc() will be filled with
+&lt;byte&gt; before being passed to the caller. When &lt;byte&gt; is not specified, it
+defaults to 0x50 ('P'). While this slightly slows down operations, it is
+useful to reliably trigger issues resulting from missing initializations in
+the code that cause random crashes. Note that -dM0 has the effect of
+turning any malloc() into a calloc(). In any case if a bug appears or
+disappears when using this option it means there is a bug in haproxy, so
+please report it. A number of other options are available either alone or
+after a comma following the byte. The special option "<a class="xr" href="haproxy-management-9.3.html#help">help</a>" will list the
+currently supported options and their current value. Each debugging option
+may be forced on or off. The most optimal options are usually chosen at
+build time based on the operating system and do not need to be adjusted,
+unless suggested by a developer. Supported debugging options include
+(set/clear):</p>
+<p>- fail / no-fail:</p>
+<p>This enables randomly failing memory allocations, in conjunction with
+the global "tune.fail-alloc" setting. This is used to detect missing
+error checks in the code.</p>
+<p>- no-merge / merge:</p>
+<p>By default, pools of very similar sizes are merged, resulting in more
+efficiency, but this complicates the analysis of certain memory dumps.
+This option allows to disable this mechanism, and may slightly increase
+the memory usage.</p>
+<p>- cold-first / hot-first:</p>
+<p>In order to optimize the CPU cache hit ratio, by default the most
+recently released objects ("hot") are recycled for new allocations.
+But doing so also complicates analysis of memory dumps and may hide
+use-after-free bugs. This option allows to instead pick the coldest
+objects first, which may result in a slight increase of CPU usage.</p>
+<p>- integrity / no-integrity:</p>
+<p>When this option is enabled, memory integrity checks are enabled on
+the allocated area to verify that it hasn't been modified since it was
+last released. This works best with "no-merge", "cold-first" and "tag".
+Enabling this option will slightly increase the CPU usage.</p>
+<p>- no-global / global:</p>
+<p>Depending on the operating system, a process-wide global memory cache
+may be enabled if it is estimated that the standard allocator is too
+slow or inefficient with threads. This option allows to forcefully
+disable it or enable it. Disabling it may result in a CPU usage
+increase with inefficient allocators. Enabling it may result in a
+higher memory usage with efficient allocators.</p>
+<p>- no-cache / cache:</p>
+<p>Each thread uses a very fast local object cache for allocations, which
+is always enabled by default. This option allows to disable it. Since
+the global cache also passes via the local caches, this will
+effectively result in disabling all caches and allocating directly from
+the default allocator. This may result in a significant increase of CPU
+usage, but may also result in small memory savings on tiny systems.</p>
+<p>- caller / no-caller:</p>
+<p>Enabling this option reserves some extra space in each allocated object
+to store the address of the last caller that allocated or released it.
+This helps developers go back in time when analysing memory dumps and
+to guess how something unexpected happened.</p>
+<p>- tag / no-tag:</p>
+<p>Enabling this option reserves some extra space in each allocated object
+to store a tag that allows to detect bugs such as double-free, freeing
+an invalid object, and buffer overflows. It offers much stronger
+reliability guarantees at the expense of 4 or 8 extra bytes per
+allocation. It usually is the first step to detect memory corruption.</p>
+<p>- poison / no-poison:</p>
+<p>Enabling this option will fill allocated objects with a fixed pattern
+that will make sure that some accidental values such as 0 will not be
+present if a newly added field was mistakenly forgotten in an
+initialization routine. Such bugs tend to rarely reproduce, especially
+when pools are not merged. This is normally enabled by directly passing
+the byte's value to -dM but using this option allows to disable/enable
+use of a previously set value.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dS"><code>-dS :</code></dt>
+<dd>
+<p>disable use of the splice() system call. It is equivalent to the
+"global" section's "nosplice" keyword. This may be used when splice() is
+suspected to behave improperly or to cause performance issues, or when
+using strace to see the forwarded data (which do not appear when using
+splice()).</p>
+</dd>
+</dl>
+<dl>
+<dt id="dV"><code>-dV :</code></dt>
+<dd>
+<p>disable SSL verify on the server side. It is equivalent to having
+"ssl-server-verify none" in the "global" section. This is useful when
+trying to reproduce production issues out of the production
+environment. Never use this in an init script as it degrades SSL security
+to the servers.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dW"><code>-dW :</code></dt>
+<dd>
+<p>if set, haproxy will refuse to start if any warning was emitted while
+processing the configuration. This helps detect subtle mistakes and keep the
+configuration clean and portable across versions. It is recommended to set
+this option in service scripts when configurations are managed by humans,
+but it is recommended not to use it with generated configurations, which
+tend to emit more warnings. It may be combined with "-c" to cause warnings
+in checked configurations to fail. This is equivalent to global option
+"zero-warning".</p>
+</dd>
+</dl>
+<dl>
+<dt id="db"><code>-db :</code></dt>
+<dd>
+<p>disable background mode and multi-process mode. The process remains in
+foreground. It is mainly used during development or during small tests, as
+Ctrl-C is enough to stop the process. Never use it in an init script.</p>
+</dd>
+</dl>
+<dl>
+<dt id="de"><code>-de :</code></dt>
+<dd>
+<p>disable the use of the "epoll" poller. It is equivalent to the "global"
+section's keyword "noepoll". It is mostly useful when suspecting a bug
+related to this poller. On systems supporting epoll, the fallback will
+generally be the "poll" poller.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dk"><code>-dk :</code></dt>
+<dd>
+<p>disable the use of the "kqueue" poller. It is equivalent to the
+"global" section's keyword "nokqueue". It is mostly useful when suspecting
+a bug related to this poller. On systems supporting kqueue, the fallback
+will generally be the "poll" poller.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dp"><code>-dp :</code></dt>
+<dd>
+<p>disable the use of the "poll" poller. It is equivalent to the "global"
+section's keyword "nopoll". It is mostly useful when suspecting a bug
+related to this poller. On systems supporting poll, the fallback will
+generally be the "select" poller, which cannot be disabled and is limited
+to 1024 file descriptors.</p>
+</dd>
+</dl>
+<dl>
+<dt id="dr"><code>-dr :</code></dt>
+<dd>
+<p>ignore server address resolution failures. It is very common when
+validating a configuration out of production not to have access to the same
+resolvers and to fail on server address resolution, making it difficult to
+test a configuration. This option simply appends the "none" method to the
+list of address resolution methods for all servers, ensuring that even if
+the libc fails to resolve an address, the startup sequence is not
+interrupted.</p>
+</dd>
+</dl>
+<dl>
+<dt id="m"><code>-m &lt;limit&gt; :</code></dt>
+<dd>
+<p>limit the total allocatable memory to &lt;limit&gt; megabytes across
+all processes. This may cause some connection refusals or some slowdowns
+depending on the amount of memory needed for normal operations. This is
+mostly used to force the processes to work in a constrained resource usage
+scenario. It is important to note that the memory is not shared between
+processes, so in a multi-process scenario, this value is first divided by
+global.nbproc before forking.</p>
+</dd>
+</dl>
+<dl>
+<dt id="n"><code>-n &lt;limit&gt; :</code></dt>
+<dd>
+<p>limits the per-process connection limit to &lt;limit&gt;. This is
+equivalent to the global section's keyword "maxconn". It has precedence
+over this keyword. This may be used to quickly force lower limits to avoid
+a service outage on systems where resource limits are too low.</p>
+</dd>
+</dl>
+<dl>
+<dt id="p"><code>-p &lt;file&gt; :</code></dt>
+<dd>
+<p>write all processes' pids into &lt;file&gt; during startup. This is
+equivalent to the "global" section's keyword "pidfile". The file is opened
+before entering the chroot jail, and after doing the chdir() implied by
+"-C". Each pid appears on its own line.</p>
+</dd>
+</dl>
+<dl>
+<dt id="q"><code>-q :</code></dt>
+<dd>
+<p>set "quiet" mode. This disables some messages during the configuration
+parsing and during startup. It can be used in combination with "-c" to
+just check if a configuration file is valid or not.</p>
+</dd>
+</dl>
+<pre>-S &lt;bind&gt;[,bind_options...]: in master-worker mode, bind a master CLI, which
+  allows the access to every processes, running or leaving ones.
+  For security reasons, it is recommended to bind the master CLI to a local
+  UNIX socket. The bind options are the same as the keyword "bind" in
+  the configuration file with words separated by commas instead of spaces.</pre>
+<p>Note that this socket can't be used to retrieve the listening sockets from
+an old process during a seamless reload.</p>
+<dl>
+<dt id="sf"><code>-sf &lt;pid&gt;* :</code></dt>
+<dd>
+<p>send the "finish" signal (SIGUSR1) to older processes after boot
+completion to ask them to finish what they are doing and to leave. &lt;pid&gt;
+is a list of pids to signal (one per argument). The list ends on any
+option starting with a "-". It is not a problem if the list of pids is
+empty, so that it can be built on the fly based on the result of a command
+like "pidof" or "pgrep". QUIC connections will be aborted.</p>
+</dd>
+</dl>
+<dl>
+<dt id="st"><code>-st &lt;pid&gt;* :</code></dt>
+<dd>
+<p>send the "terminate" signal (SIGTERM) to older processes after
+boot completion to terminate them immediately without finishing what they
+were doing. &lt;pid&gt; is a list of pids to signal (one per argument). The list
+is ends on any option starting with a "-". It is not a problem if the list
+of pids is empty, so that it can be built on the fly based on the result of
+a command like "pidof" or "pgrep".</p>
+</dd>
+</dl>
+<pre>-v : report the version and build date.</pre>
+<dl>
+<dt id="vv"><code>-vv :</code></dt>
+<dd>
+<p>display the version, build options, libraries versions and usable
+pollers. This output is systematically requested when filing a bug report.</p>
+</dd>
+</dl>
+<dl>
+<dt id="x"><code>-x &lt;unix_socket&gt; :</code></dt>
+<dd>
+<p>connect to the specified socket and try to retrieve any
+listening sockets from the old process, and use them instead of trying to
+bind new ones. This is useful to avoid missing any new connection when
+reloading the configuration on Linux. The capability must be enable on the
+stats socket using "expose-fd listeners" in your configuration.
+In master-worker mode, the master will use this option upon a reload with
+the "sockpair@" syntax, which allows the master to connect directly to a
+worker without using stats socket declared in the configuration.</p>
+</dd>
+</dl>
+<p>A safe way to start HAProxy from an init file consists in forcing the daemon
+mode, storing existing pids to a pid file and using this pid file to notify
+older processes to finish before leaving :</p>
+<dl>
+<dt id="haproxy"><code>haproxy</code></dt>
+<dd>
+<p>-f /etc/haproxy.cfg \
+-D -p /var/run/haproxy.pid -sf $(cat /var/run/haproxy.pid)</p>
+</dd>
+</dl>
+<p>When the configuration is split into a few specific files (eg: tcp vs http),
+it is recommended to use the "-f" option :</p>
+<pre>haproxy -f /etc/haproxy/global.cfg -f /etc/haproxy/stats.cfg \
+        -f /etc/haproxy/default-tcp.cfg -f /etc/haproxy/tcp.cfg \
+        -f /etc/haproxy/default-http.cfg -f /etc/haproxy/http.cfg \
+        -D -p /var/run/haproxy.pid -sf $(cat /var/run/haproxy.pid)</pre>
+<p>When an unknown number of files is expected, such as customer-specific files,
+it is recommended to assign them a name starting with a fixed-size sequence
+number and to use "--" to load them, possibly after loading some defaults :</p>
+<pre>haproxy -f /etc/haproxy/global.cfg -f /etc/haproxy/stats.cfg \
+        -f /etc/haproxy/default-tcp.cfg -f /etc/haproxy/tcp.cfg \
+        -f /etc/haproxy/default-http.cfg -f /etc/haproxy/http.cfg \
+        -D -p /var/run/haproxy.pid -sf $(cat /var/run/haproxy.pid) \
+        -f /etc/haproxy/default-customers.cfg -- /etc/haproxy/customers/*</pre>
+<p>Sometimes a failure to start may happen for whatever reason. Then it is
+important to verify if the version of HAProxy you are invoking is the expected
+version and if it supports the features you are expecting (eg: SSL, PCRE,
+compression, Lua, etc). This can be verified using "haproxy -vv". Some
+important information such as certain build options, the target system and
+the versions of the libraries being used are reported there. It is also what
+you will systematically be asked for when posting a bug report :</p>
+<pre>$ haproxy -vv
+HAProxy version 1.6-dev7-a088d3-4 2015/10/08
+Copyright 2000-2015 Willy Tarreau &lt;willy@haproxy.org&gt;</pre>
+<p>Build options :</p>
+<pre>TARGET  = linux2628
+CPU     = generic
+CC      = gcc
+CFLAGS  = -pg -O0 -g -fno-strict-aliasing -Wdeclaration-after-statement \
+          -DBUFSIZE=8030 -DMAXREWRITE=1030 -DSO_MARK=36 -DTCP_REPAIR=19
+OPTIONS = USE_ZLIB=1 USE_DLMALLOC=1 USE_OPENSSL=1 USE_LUA=1 USE_PCRE=1</pre>
+<p>Default settings :</p>
+<pre>maxconn = 2000, bufsize = 8030, maxrewrite = 1030, maxpollevents = 200</pre>
+<pre>Encrypted password support via crypt(3): yes
+Built with zlib version : 1.2.6
+Compression algorithms supported : identity("identity"), deflate("deflate"), \
+                                   raw-deflate("deflate"), gzip("gzip")
+Built with OpenSSL version : OpenSSL 1.0.1o 12 Jun 2015
+Running on OpenSSL version : OpenSSL 1.0.1o 12 Jun 2015
+OpenSSL library supports TLS extensions : yes
+OpenSSL library supports SNI : yes
+OpenSSL library supports prefer-server-ciphers : yes
+Built with PCRE version : 8.12 2011-01-15
+PCRE library supports JIT : no (USE_PCRE_JIT not set)
+Built with Lua version : Lua 5.3.1
+Built with transparent proxy support using: IP_TRANSPARENT IP_FREEBIND</pre>
+<p>Available polling systems :</p>
+<pre>      epoll : pref=300,  test result OK
+       poll : pref=200,  test result OK
+     select : pref=150,  test result OK
+Total: 3 (3 usable), will use epoll.</pre>
+<p>The relevant information that many non-developer users can verify here are :</p>
+<div class="manual-item">
+<p>- the version : 1.6-dev7-a088d3-4 above means the code is currently at commit
+ID "a088d3" which is the 4th one after after official version "1.6-dev7".
+Version 1.6-dev7 would show as "1.6-dev7-8c1ad7". What matters here is in
+fact "1.6-dev7". This is the 7th development version of what will become
+version 1.6 in the future. A development version not suitable for use in
+production (unless you know exactly what you are doing). A stable version
+will show as a 3-numbers version, such as "1.5.14-16f863", indicating the
+14th level of fix on top of version 1.5. This is a production-ready version.</p>
+</div>
+<div class="manual-item">
+<p>- the release date : 2015/10/08. It is represented in the universal
+year/month/day format. Here this means August 8th, 2015. Given that stable
+releases are issued every few months (1-2 months at the beginning, sometimes
+6 months once the product becomes very stable), if you're seeing an old date
+here, it means you're probably affected by a number of bugs or security
+issues that have since been fixed and that it might be worth checking on the
+official site.</p>
+</div>
+<div class="manual-item">
+<p>- build options : they are relevant to people who build their packages
+themselves, they can explain why things are not behaving as expected. For
+example the development version above was built for Linux 2.6.28 or later,
+targeting a generic CPU (no CPU-specific optimizations), and lacks any
+code optimization (-O0) so it will perform poorly in terms of performance.</p>
+</div>
+<div class="manual-item">
+<p>- libraries versions : zlib version is reported as found in the library
+itself. In general zlib is considered a very stable product and upgrades
+are almost never needed. OpenSSL reports two versions, the version used at
+build time and the one being used, as found on the system. These ones may
+differ by the last letter but never by the numbers. The build date is also
+reported because most OpenSSL bugs are security issues and need to be taken
+seriously, so this library absolutely needs to be kept up to date. Seeing a
+4-months old version here is highly suspicious and indeed an update was
+missed. PCRE provides very fast regular expressions and is highly
+recommended. Certain of its extensions such as JIT are not present in all
+versions and still young so some people prefer not to build with them,
+which is why the build status is reported as well. Regarding the Lua
+scripting language, HAProxy expects version 5.3 which is very young since
+it was released a little time before HAProxy 1.6. It is important to check
+on the Lua web site if some fixes are proposed for this branch.</p>
+</div>
+<div class="manual-item">
+<p>- Available polling systems will affect the process's scalability when
+dealing with more than about one thousand of concurrent connections. These
+ones are only available when the correct system was indicated in the TARGET
+variable during the build. The "epoll" mechanism is highly recommended on
+Linux, and the kqueue mechanism is highly recommended on BSD. Lacking them
+will result in poll() or even select() being used, causing a high CPU usage
+when dealing with a lot of connections.</p>
+</div>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/management.txt">doc/management.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: the beginning and sections 1 to 3 of the HAProxy Management Guide. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 6 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

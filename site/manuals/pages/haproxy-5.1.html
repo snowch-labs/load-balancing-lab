@@ -1,0 +1,677 @@
+<article class="man-page doc-page" data-page="haproxy-5.1" lang="en">
+<h1 id="5">5. Bind and server options</h1>
+<p>The "bind", "server" and "default-server" keywords support a number of settings
+depending on some build options and on the system HAProxy was built on. These
+settings generally each consist in one word sometimes followed by a value,
+written on the same line as the "bind" or "server" line. All these options are
+described in this section.</p>
+<h3 id="5.1">5.1. Bind options</h3>
+<p>The "bind" keyword supports a certain number of settings which are all passed
+as arguments on the same line. The order in which those arguments appear makes
+no importance, provided that they appear after the bind address. All of these
+parameters are optional. Some of them consist in a single words (booleans),
+while other ones expect a value after them. In this case, the value must be
+provided immediately after the setting name.</p>
+<p>The currently supported settings are the following ones.</p>
+<h3 class="keyword" id="accept-netscaler-cip">accept-netscaler-cip &lt;magic number&gt;</h3>
+<p>Enforces the use of the NetScaler Client IP insertion protocol over any
+connection accepted by any of the TCP sockets declared on the same line. The
+NetScaler Client IP insertion protocol dictates the layer 3/4 addresses of
+the incoming connection to be used everywhere an address is used, with the
+only exception of "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rules which will only see the
+real connection address. Logs will reflect the addresses indicated in the
+protocol, unless it is violated, in which case the real  address will still
+be used. This keyword combined with support from external components can be
+used as an efficient and reliable alternative to the X-Forwarded-For
+mechanism which is not always reliable and not even always usable. See also
+"tcp-request connection expect-netscaler-cip" for a finer-grained setting of
+which client is allowed to use the protocol.</p>
+<h3 class="keyword" id="accept-proxy">accept-proxy</h3>
+<p>Enforces the use of the PROXY protocol over any connection accepted by any of
+the sockets declared on the same line. Versions 1 and 2 of the PROXY protocol
+are supported and correctly detected. The PROXY protocol dictates the layer
+3/4 addresses of the incoming connection to be used everywhere an address is
+used, with the only exception of "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rules which will
+only see the real connection address. Logs will reflect the addresses
+indicated in the protocol, unless it is violated, in which case the real
+address will still be used. This keyword combined with support from external
+components can be used as an efficient and reliable alternative to the
+X-Forwarded-For mechanism which is not always reliable and not even always
+usable. See also "tcp-request connection expect-proxy" for a finer-grained
+setting of which client is allowed to use the protocol.</p>
+<h3 class="keyword" id="allow-0rtt">allow-0rtt</h3>
+<p>Allow receiving early data when using TLSv1.3. This is disabled by default,
+due to security considerations. Because it is vulnerable to replay attacks,
+you should only allow if for requests that are safe to replay, i.e. requests
+that are idempotent. You can use the "wait-for-handshake" action for any
+request that wouldn't be safe with early data.</p>
+<h3 class="keyword" id="alpn">alpn &lt;protocols&gt;</h3>
+<p>This enables the TLS ALPN extension and advertises the specified protocol
+list as supported on top of ALPN. The protocol list consists in a comma-
+delimited list of protocol names, for instance: "http/1.1,http/1.0" (without
+quotes). This requires that the SSL library is built with support for TLS
+extensions enabled (check with haproxy -vv). The ALPN extension replaces the
+initial NPN extension. ALPN is required to enable HTTP/2 on an HTTP frontend.
+Versions of OpenSSL prior to 1.0.2 didn't support ALPN and only supposed the
+now obsolete NPN extension. At the time of writing this, most browsers still
+support both ALPN and NPN for HTTP/2 so a fallback to NPN may still work for
+a while. But ALPN must be used whenever possible. If both HTTP/2 and HTTP/1.1
+are expected to be supported, both versions can be advertised, in order of
+preference, like below :</p>
+<pre>bind :443 ssl crt pub.pem alpn h2,http/1.1</pre>
+<p>QUIC supports only h3 and hq-interop as ALPN. h3 is for HTTP/3 and hq-interop
+is used for http/0.9 and QUIC interop runner (see https://interop.seemann.io).</p>
+<h3 class="keyword" id="backlog">backlog &lt;backlog&gt;</h3>
+<p>Sets the socket's backlog to this value. If unspecified or 0, the frontend's
+backlog is used instead, which generally defaults to the maxconn value.</p>
+<h3 class="keyword" id="curves">curves &lt;curves&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+the string describing the list of elliptic curves algorithms ("curve suite")
+that are negotiated during the SSL/TLS handshake with ECDHE. The format of the
+string is a colon-delimited list of curve name.</p>
+<pre>Example: "X25519:P-256" (without quote)
+When "curves" is set, "ecdhe" parameter is ignored.</pre>
+<h3 class="keyword" id="ecdhe">ecdhe &lt;named curve&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+the named curve (RFC 4492) used to generate ECDH ephemeral keys. By default,
+used named curve is prime256v1.</p>
+<h3 class="keyword" id="ca-file">ca-file &lt;cafile&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+designates a PEM file from which to load CA certificates used to verify
+client's certificate. It is possible to load a directory containing multiple
+CAs, in this case HAProxy will try to load every ".pem", ".crt", ".cer", and
+.crl" available in the directory, files starting with a dot are ignored.</p>
+<p>Warning: The "@system-ca" parameter could be used in place of the cafile
+in order to use the trusted CAs of your system, like its done with the server
+directive. But you mustn't use it unless you know what you are doing.
+Configuring it this way basically mean that the bind will accept any client
+certificate generated from one of the CA present on your system, which is
+extremely unsecure.</p>
+<h3 class="keyword" id="ca-ignore-err">ca-ignore-err [all|&lt;errorID&gt;,...]</h3>
+<p>This setting is only available when support for OpenSSL was built in.
+Sets a comma separated list of errorIDs to ignore during verify at depth &gt; 0.
+If set to 'all', all errors are ignored. SSL handshake is not aborted if an
+error is ignored.</p>
+<h3 class="keyword" id="ca-sign-file">ca-sign-file &lt;cafile&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+designates a PEM file containing both the CA certificate and the CA private
+key used to create and sign server's certificates. This is a mandatory
+setting when the dynamic generation of certificates is enabled. See
+'generate-certificates' for details.</p>
+<h3 class="keyword" id="ca-sign-pass">ca-sign-pass &lt;passphrase&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It is
+the CA private key passphrase. This setting is optional and used only when
+the dynamic generation of certificates is enabled. See
+'generate-certificates' for details.</p>
+<h3 class="keyword" id="ca-verify-file">ca-verify-file &lt;cafile&gt;</h3>
+<p>This setting designates a PEM file from which to load CA certificates used to
+verify client's certificate. It designates CA certificates which must not be
+included in CA names sent in server hello message. Typically, "<a class="xr" href="#ca-file">ca-file</a>" must
+be defined with intermediate certificates, and "<a class="xr" href="#ca-verify-file">ca-verify-file</a>" with
+certificates to ending the chain, like root CA.</p>
+<h3 class="keyword" id="ciphers">ciphers &lt;ciphers&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+the string describing the list of cipher algorithms ("cipher suite") that are
+negotiated during the SSL/TLS handshake up to TLSv1.2. The format of the
+string is defined in "man 1 ciphers" from OpenSSL man pages. For background
+information and recommendations see e.g.
+(https://wiki.mozilla.org/Security/Server_Side_TLS) and
+(https://mozilla.github.io/server-side-tls/ssl-config-generator/). For TLSv1.3
+cipher configuration, please check the "<a class="xr" href="#ciphersuites">ciphersuites</a>" keyword.</p>
+<h3 class="keyword" id="ciphersuites">ciphersuites &lt;ciphersuites&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in and
+OpenSSL 1.1.1 or later was used to build HAProxy. It sets the string describing
+the list of cipher algorithms ("cipher suite") that are negotiated during the
+TLSv1.3 handshake. The format of the string is defined in "man 1 ciphers" from
+OpenSSL man pages under the "<a class="xr" href="#ciphersuites">ciphersuites</a>" section. For cipher configuration
+for TLSv1.2 and earlier, please check the "<a class="xr" href="#ciphers">ciphers</a>" keyword.</p>
+<h3 class="keyword" id="crl-file">crl-file &lt;crlfile&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+designates a PEM file from which to load certificate revocation list used
+to verify client's certificate. You need to provide a certificate revocation
+list for every certificate of your certificate authority chain.</p>
+<h3 class="keyword" id="crt">crt &lt;cert&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+designates a PEM file containing both the required certificates and any
+associated private keys. This file can be built by concatenating multiple
+PEM files into one (e.g. cat cert.pem key.pem &gt; combined.pem). If your CA
+requires an intermediate certificate, this can also be concatenated into this
+file. Intermediate certificate can also be shared in a directory via
+"<a class="xr" href="haproxy-3.1.html#issuers-chain-path">issuers-chain-path</a>" directive.</p>
+<p>If the file does not contain a private key, HAProxy will try to load
+the key at the same path suffixed by a ".key".</p>
+<p>If the OpenSSL used supports Diffie-Hellman, parameters present in this file
+are loaded.</p>
+<p>If a directory name is used instead of a PEM file, then all files found in
+that directory will be loaded in alphabetic order unless their name ends
+with '.key', '.issuer', '.ocsp' or '.sctl' (reserved extensions). Files
+starting with a dot are also ignored. This directive may be specified multiple
+times in order to load certificates from multiple files or directories. The
+certificates will be presented to clients who provide a valid TLS Server Name
+Indication field matching one of their CN or alt subjects. Wildcards are
+supported, where a wildcard character '*' is used instead of the first
+hostname component (e.g. *.example.org matches www.example.org but not
+www.sub.example.org).</p>
+<p>If no SNI is provided by the client or if the SSL library does not support
+TLS extensions, or if the client provides an SNI hostname which does not
+match any certificate, then the first loaded certificate will be presented.
+This means that when loading certificates from a directory, it is highly
+recommended to load the default one first as a file or to ensure that it will
+always be the first one in the directory.</p>
+<p>Note that the same cert may be loaded multiple times without side effects.</p>
+<p>Some CAs (such as GoDaddy) offer a drop down list of server types that do not
+include HAProxy when obtaining a certificate. If this happens be sure to
+choose a web server that the CA believes requires an intermediate CA (for
+GoDaddy, selection Apache Tomcat will get the correct bundle, but many
+others, e.g. nginx, result in a wrong bundle that will not work for some
+clients).</p>
+<p>For each PEM file, HAProxy checks for the presence of file at the same path
+suffixed by ".ocsp". If such file is found, support for the TLS Certificate
+Status Request extension (also known as "OCSP stapling") is automatically
+enabled. The content of this file is optional. If not empty, it must contain
+a valid OCSP Response in DER format. In order to be valid an OCSP Response
+must comply with the following rules: it has to indicate a good status,
+it has to be a single response for the certificate of the PEM file, and it
+has to be valid at the moment of addition. If these rules are not respected
+the OCSP Response is ignored and a warning is emitted. In order to  identify
+which certificate an OCSP Response applies to, the issuer's certificate is
+necessary. If the issuer's certificate is not found in the PEM file, it will
+be loaded from a file at the same path as the PEM file suffixed by ".issuer"
+if it exists otherwise it will fail with an error.</p>
+<p>For each PEM file, HAProxy also checks for the presence of file at the same
+path suffixed by ".sctl". If such file is found, support for Certificate
+Transparency (RFC6962) TLS extension is enabled. The file must contain a
+valid Signed Certificate Timestamp List, as described in RFC. File is parsed
+to check basic syntax, but no signatures are verified.</p>
+<p>There are cases where it is desirable to support multiple key types, e.g. RSA
+and ECDSA in the cipher suites offered to the clients. This allows clients
+that support EC certificates to be able to use EC ciphers, while
+simultaneously supporting older, RSA only clients.</p>
+<p>To achieve this, OpenSSL 1.1.1 is required, you can configure this behavior
+by providing one crt entry per certificate type, or by configuring a "cert
+bundle" like it was required before HAProxy 1.8. See "<a class="xr" href="haproxy-3.1.html#ssl-load-extra-files">ssl-load-extra-files</a>".</p>
+<h3 class="keyword" id="crt-ignore-err">crt-ignore-err &lt;errors&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. Sets a
+comma separated list of errorIDs to ignore during verify at depth == 0. If
+set to 'all', all errors are ignored. SSL handshake is not aborted if an error
+is ignored.</p>
+<h3 class="keyword" id="crt-list">crt-list &lt;file&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+designates a list of PEM file with an optional ssl configuration and a SNI
+filter per certificate, with the following format for each line :</p>
+<pre>&lt;crtfile&gt; [\[&lt;sslbindconf&gt; ...\]] [[!]&lt;snifilter&gt; ...]</pre>
+<p>sslbindconf supports "<a class="xr" href="#allow-0rtt">allow-0rtt</a>", "<a class="xr" href="#alpn">alpn</a>", "<a class="xr" href="#ca-file">ca-file</a>", "<a class="xr" href="#ca-verify-file">ca-verify-file</a>",
+"<a class="xr" href="#ciphers">ciphers</a>", "<a class="xr" href="#ciphersuites">ciphersuites</a>", "<a class="xr" href="#crl-file">crl-file</a>", "<a class="xr" href="#curves">curves</a>", "<a class="xr" href="#ecdhe">ecdhe</a>", "<a class="xr" href="#no-ca-names">no-ca-names</a>",
+"<a class="xr" href="#npn">npn</a>", "<a class="xr" href="#verify">verify</a>" configuration. With BoringSSL and Openssl &gt;= 1.1.1
+"<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>" are also supported. It overrides the
+configuration set in bind line for the certificate.</p>
+<p>Wildcards are supported in the SNI filter. Negative filter are also supported,
+useful in combination with a wildcard filter to exclude a particular SNI, or
+after the first certificate to exclude a pattern from its CN or Subject Alt
+Name (SAN). The certificates will be presented to clients who provide a valid
+TLS Server Name Indication field matching one of the SNI filters. If no SNI
+filter is specified, the CN and SAN are used. This directive may be specified
+multiple times. See the "<a class="xr" href="#crt">crt</a>" option for more information. The default
+certificate is still needed to meet OpenSSL expectations. If it is not used,
+the 'strict-sni' option may be used.</p>
+<p>Multi-cert bundling (see "<a class="xr" href="haproxy-3.1.html#ssl-load-extra-files">ssl-load-extra-files</a>") is supported with crt-list,
+as long as only the base name is given in the crt-list. SNI filter will do
+the same work on all bundled certificates.</p>
+<p>Empty lines as well as lines beginning with a hash ('#') will be ignored.</p>
+<p>The first declared certificate of a bind line is used as the default
+certificate, either from crt or crt-list option, which HAProxy should use in
+the TLS handshake if no other certificate matches. This certificate will also
+be used if the provided SNI matches its CN or SAN, even if a matching SNI
+filter is found on any crt-list. The SNI filter !* can be used after the first
+declared certificate to not include its CN and SAN in the SNI tree, so it will
+never match except if no other certificate matches. This way the first
+declared certificate act as a fallback.</p>
+<p>crt-list file example:</p>
+<pre>cert1.pem !*
+# comment
+cert2.pem [alpn h2,http/1.1]
+certW.pem                   *.domain.tld !secure.domain.tld
+certS.pem [curves X25519:P-256 ciphers ECDHE-ECDSA-AES256-GCM-SHA384] secure.domain.tld</pre>
+<h3 class="keyword" id="defer-accept">defer-accept</h3>
+<p>Is an optional keyword which is supported only on certain Linux kernels. It
+states that a connection will only be accepted once some data arrive on it,
+or at worst after the first retransmit. This should be used only on protocols
+for which the client talks first (e.g. HTTP). It can slightly improve
+performance by ensuring that most of the request is already available when
+the connection is accepted. On the other hand, it will not be able to detect
+connections which don't talk. It is important to note that this option is
+broken in all kernels up to 2.6.31, as the connection is never accepted until
+the client talks. This can cause issues with front firewalls which would see
+an established connection while the proxy will only see it in SYN_RECV. This
+option is only supported on TCPv4/TCPv6 sockets and ignored by other ones.</p>
+<h3 class="keyword" id="expose-fd-listeners">expose-fd listeners</h3>
+<p>This option is only usable with the stats socket. It gives your stats socket
+the capability to pass listeners FD to another HAProxy process.
+In master-worker mode, this is not required anymore, the listeners will be
+passed using the internal socketpairs between the master and the workers.
+See also "-x" in the management guide.</p>
+<h3 class="keyword" id="force-sslv3">force-sslv3</h3>
+<p>This option enforces use of SSLv3 only on SSL connections instantiated from
+this listener. SSLv3 is generally less expensive than the TLS counterparts
+for high connection rates. This option is also available on global statement
+"<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". See also "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>".</p>
+<h3 class="keyword" id="force-tlsv10">force-tlsv10</h3>
+<p>This option enforces use of TLSv1.0 only on SSL connections instantiated from
+this listener. This option is also available on global statement
+"<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". See also "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>".</p>
+<h3 class="keyword" id="force-tlsv11">force-tlsv11</h3>
+<p>This option enforces use of TLSv1.1 only on SSL connections instantiated from
+this listener. This option is also available on global statement
+"<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". See also "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>".</p>
+<h3 class="keyword" id="force-tlsv12">force-tlsv12</h3>
+<p>This option enforces use of TLSv1.2 only on SSL connections instantiated from
+this listener. This option is also available on global statement
+"<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". See also "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>".</p>
+<h3 class="keyword" id="force-tlsv13">force-tlsv13</h3>
+<p>This option enforces use of TLSv1.3 only on SSL connections instantiated from
+this listener. This option is also available on global statement
+"<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". See also "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>".</p>
+<h3 class="keyword" id="generate-certificates">generate-certificates</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+enables the dynamic SSL certificates generation. A CA certificate and its
+private key are necessary (see 'ca-sign-file'). When HAProxy is configured as
+a transparent forward proxy, SSL requests generate errors because of a common
+name mismatch on the certificate presented to the client. With this option
+enabled, HAProxy will try to forge a certificate using the SNI hostname
+indicated by the client. This is done only if no certificate matches the SNI
+hostname (see 'crt-list'). If an error occurs, the default certificate is
+used, else the 'strict-sni' option is set.
+It can also be used when HAProxy is configured as a reverse proxy to ease the
+deployment of an architecture with many backends.</p>
+<p>Creating a SSL certificate is an expensive operation, so a LRU cache is used
+to store forged certificates (see 'tune.ssl.ssl-ctx-cache-size'). It
+increases the HAProxy's memory footprint to reduce latency when the same
+certificate is used many times.</p>
+<h3 class="keyword" id="gid">gid &lt;gid&gt;</h3>
+<p>Sets the group of the UNIX sockets to the designated system gid. It can also
+be set by default in the global section's "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" statement. Note that
+some platforms simply ignore this. This setting is equivalent to the "<a class="xr" href="#group">group</a>"
+setting except that the group ID is used instead of its name. This setting is
+ignored by non UNIX sockets.</p>
+<h3 class="keyword" id="group">group &lt;group&gt;</h3>
+<p>Sets the group of the UNIX sockets to the designated system group. It can
+also be set by default in the global section's "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" statement. Note
+that some platforms simply ignore this. This setting is equivalent to the
+"<a class="xr" href="#gid">gid</a>" setting except that the group name is used instead of its gid. This
+setting is ignored by non UNIX sockets.</p>
+<h3 class="keyword" id="id">id &lt;id&gt;</h3>
+<p>Fixes the socket ID. By default, socket IDs are automatically assigned, but
+sometimes it is more convenient to fix them to ease monitoring. This value
+must be strictly positive and unique within the listener/frontend. This
+option can only be used when defining only a single socket.</p>
+<h3 class="keyword" id="interface">interface &lt;interface&gt;</h3>
+<p>Restricts the socket to a specific interface. When specified, only packets
+received from that particular interface are processed by the socket. This is
+currently only supported on Linux. The interface must be a primary system
+interface, not an aliased interface. It is also possible to bind multiple
+frontends to the same address if they are bound to different interfaces. Note
+that binding to a network interface requires root privileges. This parameter
+is only compatible with TCPv4/TCPv6 sockets. When specified, return traffic
+uses the same interface as inbound traffic, and its associated routing table,
+even if there are explicit routes through different interfaces configured.
+This can prove useful to address asymmetric routing issues when the same
+client IP addresses need to be able to reach frontends hosted on different
+interfaces.</p>
+<h3 class="keyword" id="level">level &lt;level&gt;</h3>
+<p>This setting is used with the stats sockets only to restrict the nature of
+the commands that can be issued on the socket. It is ignored by other
+sockets. &lt;level&gt; can be one of :</p>
+<div class="manual-item">
+<p>- "<a class="xr" href="#user">user</a>" is the least privileged level; only non-sensitive stats can be
+read, and no change is allowed. It would make sense on systems where it
+is not easy to restrict access to the socket.</p>
+</div>
+<div class="manual-item">
+<p>- "operator" is the default level and fits most common uses. All data can
+be read, and only non-sensitive changes are permitted (e.g. clear max
+counters).</p>
+</div>
+<div class="manual-item">
+<p>- "admin" should be used with care, as everything is permitted (e.g. clear
+all counters).</p>
+</div>
+<h3 class="keyword" id="severity-output">severity-output &lt;format&gt;</h3>
+<p>This setting is used with the stats sockets only to configure severity
+level output prepended to informational feedback messages. Severity
+level of messages can range between 0 and 7, conforming to syslog
+rfc5424. Valid and successful socket commands requesting data
+(i.e. "show map", "get acl foo" etc.) will never have a severity level
+prepended. It is ignored by other sockets. &lt;format&gt; can be one of :</p>
+<div class="manual-item">
+<p>- "none" (default) no severity level is prepended to feedback messages.</p>
+</div>
+<div class="manual-item">
+<p>- "number" severity level is prepended as a number.</p>
+</div>
+<div class="manual-item">
+<p>- "string" severity level is prepended as a string following the
+rfc5424 convention.</p>
+</div>
+<h3 class="keyword" id="maxconn">maxconn &lt;maxconn&gt;</h3>
+<p>Limits the sockets to this number of concurrent connections. Extraneous
+connections will remain in the system's backlog until a connection is
+released. If unspecified, the limit will be the same as the frontend's
+maxconn. Note that in case of port ranges or multiple addresses, the same
+value will be applied to each socket. This setting enables different
+limitations on expensive sockets, for instance SSL entries which may easily
+eat all memory.</p>
+<h3 class="keyword" id="mode">mode &lt;mode&gt;</h3>
+<p>Sets the octal mode used to define access permissions on the UNIX socket. It
+can also be set by default in the global section's "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" statement.
+Note that some platforms simply ignore this. This setting is ignored by non
+UNIX sockets.</p>
+<h3 class="keyword" id="mss">mss &lt;maxseg&gt;</h3>
+<p>Sets the TCP Maximum Segment Size (MSS) value to be advertised on incoming
+connections. This can be used to force a lower MSS for certain specific
+ports, for instance for connections passing through a VPN. Note that this
+relies on a kernel feature which is theoretically supported under Linux but
+was buggy in all versions prior to 2.6.28. It may or may not work on other
+operating systems. It may also not change the advertised value but change the
+effective size of outgoing segments. The commonly advertised value for TCPv4
+over Ethernet networks is 1460 = 1500(MTU) - 40(IP+TCP). If this value is
+positive, it will be used as the advertised MSS. If it is negative, it will
+indicate by how much to reduce the incoming connection's advertised MSS for
+outgoing segments. This parameter is only compatible with TCP v4/v6 sockets.</p>
+<h3 class="keyword" id="name">name &lt;name&gt;</h3>
+<p>Sets an optional name for these sockets, which will be reported on the stats
+page.</p>
+<h3 class="keyword" id="namespace">namespace &lt;name&gt;</h3>
+<p>On Linux, it is possible to specify which network namespace a socket will
+belong to. This directive makes it possible to explicitly bind a listener to
+a namespace different from the default one. Please refer to your operating
+system's documentation to find more details about network namespaces.</p>
+<h3 class="keyword" id="nice">nice &lt;nice&gt;</h3>
+<p>Sets the 'niceness' of connections initiated from the socket. Value must be
+in the range -1024..1024 inclusive, and defaults to zero. Positive values
+means that such connections are more friendly to others and easily offer
+their place in the scheduler. On the opposite, negative values mean that
+connections want to run with a higher priority than others. The difference
+only happens under high loads when the system is close to saturation.
+Negative values are appropriate for low-latency or administration services,
+and high values are generally recommended for CPU intensive tasks such as SSL
+processing or bulk transfers which are less sensible to latency. For example,
+it may make sense to use a positive value for an SMTP socket and a negative
+one for an RDP socket.</p>
+<h3 class="keyword" id="no-ca-names">no-ca-names</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+prevents from send CA names in server hello message when ca-file is used.
+Use "<a class="xr" href="#ca-verify-file">ca-verify-file</a>" instead of "<a class="xr" href="#ca-file">ca-file</a>" with "<a class="xr" href="#no-ca-names">no-ca-names</a>".</p>
+<h3 class="keyword" id="no-sslv3">no-sslv3</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+disables support for SSLv3 on any sockets instantiated from the listener when
+SSL is supported. Note that SSLv2 is forced disabled in the code and cannot
+be enabled using any configuration option. This option is also available on
+global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". Use "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" and
+"<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>" instead.</p>
+<h3 class="keyword" id="no-tls-tickets">no-tls-tickets</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+disables the stateless session resumption (RFC 5077 TLS Ticket
+extension) and force to use stateful session resumption. Stateless
+session resumption is more expensive in CPU usage. This option is also
+available on global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>".
+The TLS ticket mechanism is only used up to TLS 1.2.
+Forward Secrecy is compromised with TLS tickets, unless ticket keys
+are periodically rotated (via reload or by using "<a class="xr" href="#tls-ticket-keys">tls-ticket-keys</a>").</p>
+<h3 class="keyword" id="no-tlsv10">no-tlsv10</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+disables support for TLSv1.0 on any sockets instantiated from the listener
+when SSL is supported. Note that SSLv2 is forced disabled in the code and
+cannot be enabled using any configuration option. This option is also
+available on global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". Use "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>"
+and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>" instead.</p>
+<h3 class="keyword" id="no-tlsv11">no-tlsv11</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+disables support for TLSv1.1 on any sockets instantiated from the listener
+when SSL is supported. Note that SSLv2 is forced disabled in the code and
+cannot be enabled using any configuration option. This option is also
+available on global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". Use "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>"
+and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>" instead.</p>
+<h3 class="keyword" id="no-tlsv12">no-tlsv12</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+disables support for TLSv1.2 on any sockets instantiated from the listener
+when SSL is supported. Note that SSLv2 is forced disabled in the code and
+cannot be enabled using any configuration option. This option is also
+available on global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". Use "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>"
+and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>" instead.</p>
+<h3 class="keyword" id="no-tlsv13">no-tlsv13</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+disables support for TLSv1.3 on any sockets instantiated from the listener
+when SSL is supported. Note that SSLv2 is forced disabled in the code and
+cannot be enabled using any configuration option. This option is also
+available on global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". Use "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>"
+and "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>" instead.</p>
+<h3 class="keyword" id="npn">npn &lt;protocols&gt;</h3>
+<p>This enables the NPN TLS extension and advertises the specified protocol list
+as supported on top of NPN. The protocol list consists in a comma-delimited
+list of protocol names, for instance: "http/1.1,http/1.0" (without quotes).
+This requires that the SSL library is built with support for TLS extensions
+enabled (check with haproxy -vv). Note that the NPN extension has been
+replaced with the ALPN extension (see the "<a class="xr" href="#alpn">alpn</a>" keyword), though this one is
+only available starting with OpenSSL 1.0.2. If HTTP/2 is desired on an older
+version of OpenSSL, NPN might still be used as most clients still support it
+at the time of writing this. It is possible to enable both NPN and ALPN
+though it probably doesn't make any sense out of testing.</p>
+<h3 class="keyword" id="prefer-client-ciphers">prefer-client-ciphers</h3>
+<p>Use the client's preference when selecting the cipher suite, by default
+the server's preference is enforced. This option is also available on
+global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>".
+Note that with OpenSSL &gt;= 1.1.1 ChaCha20-Poly1305 is reprioritized anyway
+(without setting this option), if a ChaCha20-Poly1305 cipher is at the top of
+the client cipher list.</p>
+<h3 class="keyword" id="process">process &lt;process-set&gt;[/&lt;thread-set&gt;]</h3>
+<p>This restricts the list of threads on which this listener is allowed to run.
+It does not enforce any of them but eliminates those which do not match. Note
+that only process number 1 is permitted. If a thread set is specified, it
+limits the threads allowed to process incoming connections for this listener.
+For the unlikely case where several ranges are needed, this directive may be
+repeated. &lt;process-set&gt; and &lt;thread-set&gt; must use the format</p>
+<pre>all | odd | even | number[-[number]]</pre>
+<p>Ranges can be partially defined. The higher bound can be omitted. In such a
+case, it is replaced by the corresponding maximum value. The main purpose is
+to have multiple bind lines sharing the same IP:port but not the same thread
+in a listener, so that the system can distribute the incoming connections
+into multiple queues, bypassing haproxy's internal queue load balancing.
+Currently Linux 3.9 and above is known for supporting this.</p>
+<p>This directive is deprecated in favor of the more suited "<a class="xr" href="#thread">thread</a>" directive
+below, and will be removed in 2.7.</p>
+<h3 class="keyword" id="proto">proto &lt;name&gt;</h3>
+<p>Forces the multiplexer's protocol to use for the incoming connections. It
+must be compatible with the mode of the frontend (TCP or HTTP). It must also
+be usable on the frontend side. The list of available protocols is reported
+in haproxy -vv. The protocols properties are reported : the mode (TCP/HTTP),
+the side (FE/BE), the mux name and its flags.</p>
+<p>Some protocols are subject to the head-of-line blocking on server side
+(flag=HOL_RISK). Finally some protocols don't support upgrades (flag=NO_UPG).
+The HTX compatibility is also reported (flag=HTX).</p>
+<p>Here are the protocols that may be used as argument to a "<a class="xr" href="#proto">proto</a>" directive on
+a bind line :</p>
+<pre>h2   : mode=HTTP  side=FE|BE  mux=H2    flags=HTX|HOL_RISK|NO_UPG
+h1   : mode=HTTP  side=FE|BE  mux=H1    flags=HTX|NO_UPG
+none : mode=TCP   side=FE|BE  mux=PASS  flags=NO_UPG</pre>
+<p>Idea behind this option is to bypass the selection of the best multiplexer's
+protocol for all connections instantiated from this listening socket. For
+instance, it is possible to force the http/2 on clear TCP by specifying "proto
+h2" on the bind line.</p>
+<h3 class="keyword" id="quic-cc-algo">quic-cc-algo [ cubic | newreno ]</h3>
+<p>Warning: QUIC support in HAProxy is currently experimental. Configuration may</p>
+<p>This is a QUIC specific setting to select the congestion control algorithm
+for any connection attempts to the configured QUIC listeners. They are similar
+to those used by TCP.</p>
+<p>Default value: cubic</p>
+<h3 class="keyword" id="quic-force-retry">quic-force-retry</h3>
+<p>Warning: QUIC support in HAProxy is currently experimental. Configuration may
+change without deprecation in the future.</p>
+<p>This is a QUIC specific setting which forces the use of the QUIC Retry feature
+for all the connection attempts to the configured QUIC listeners. It consists
+in veryfying the peers are able to receive packets at the transport address
+they used to initiate a new connection, sending them a Retry packet which
+contains a token. This token must be sent back to the Retry packet sender,
+this latter being the only one to be able to validate the token. Note that QUIC
+Retry will always be used even if a Retry threshold was set (see
+"<a class="xr" href="haproxy-3.2.html#tune.quic.retry-threshold">tune.quic.retry-threshold</a>" setting).</p>
+<p>This setting requires the cluster secret to be set or else an error will be
+reported on startup (see "<a class="xr" href="haproxy-3.1.html#cluster-secret">cluster-secret</a>").</p>
+<p>See https://www.rfc-editor.org/rfc/rfc9000.html#section-8.1.2 for more
+information about QUIC retry.</p>
+<h3 class="keyword" id="shards">shards &lt;number&gt; | by-thread</h3>
+<p>In multi-threaded mode, on operating systems supporting multiple listeners on
+the same IP:port, this will automatically create this number of multiple
+identical listeners for the same line, all bound to a fair share of the number
+of the threads attached to this listener. This can sometimes be useful when
+using very large thread counts where the in-kernel locking on a single socket
+starts to cause a significant overhead. In this case the incoming traffic is
+distributed over multiple sockets and the contention is reduced. Note that
+doing this can easily increase the CPU usage by making more threads work a
+little bit.</p>
+<p>If the number of shards is higher than the number of available threads, it
+will automatically be trimmed to the number of threads (i.e. one shard per
+thread). The special "by-thread" value also creates as many shards as there
+are threads on the "bind" line. Since the system will evenly distribute the
+incoming traffic between all these shards, it is important that this number
+is an integral divisor of the number of threads.</p>
+<h3 class="keyword" id="ssl">ssl</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+enables SSL deciphering on connections instantiated from this listener. A
+certificate is necessary (see "<a class="xr" href="#crt">crt</a>" above). All contents in the buffers will
+appear in clear text, so that ACLs and HTTP processing will only have access
+to deciphered contents. SSLv3 is disabled per default, use "ssl-min-ver SSLv3"
+to enable it.</p>
+<h3 class="keyword" id="ssl-max-ver">ssl-max-ver [ SSLv3 | TLSv1.0 | TLSv1.1 | TLSv1.2 | TLSv1.3 ]</h3>
+<p>This option enforces use of &lt;version&gt; or lower on SSL connections instantiated
+from this listener. Using this setting without "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>" can be
+ambiguous because the default ssl-min-ver value could change in future HAProxy
+versions. This option is also available on global statement
+"<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>". See also "<a class="xr" href="#ssl-min-ver">ssl-min-ver</a>".</p>
+<h3 class="keyword" id="ssl-min-ver">ssl-min-ver [ SSLv3 | TLSv1.0 | TLSv1.1 | TLSv1.2 | TLSv1.3 ]</h3>
+<p>This option enforces use of &lt;version&gt; or upper on SSL connections
+instantiated from this listener. The default value is "TLSv1.2". This option
+is also available on global statement "<a class="xr" href="haproxy-3.1.html#ssl-default-bind-options">ssl-default-bind-options</a>".
+See also "<a class="xr" href="#ssl-max-ver">ssl-max-ver</a>".</p>
+<h3 class="keyword" id="strict-sni">strict-sni</h3>
+<p>This setting is only available when support for OpenSSL was built in. The
+SSL/TLS negotiation is allow only if the client provided an SNI which match
+a certificate. The default certificate is not used.
+See the "<a class="xr" href="#crt">crt</a>" option for more information.</p>
+<h3 class="keyword" id="tcp-ut">tcp-ut &lt;delay&gt;</h3>
+<p>Sets the TCP User Timeout for all incoming connections instantiated from this
+listening socket. This option is available on Linux since version 2.6.37. It
+allows HAProxy to configure a timeout for sockets which contain data not
+receiving an acknowledgment for the configured delay. This is especially
+useful on long-lived connections experiencing long idle periods such as
+remote terminals or database connection pools, where the client and server
+timeouts must remain high to allow a long period of idle, but where it is
+important to detect that the client has disappeared in order to release all
+resources associated with its connection (and the server's session). The
+argument is a delay expressed in milliseconds by default. This only works
+for regular TCP connections, and is ignored for other protocols.</p>
+<h3 class="keyword" id="tfo">tfo</h3>
+<p>Is an optional keyword which is supported only on Linux kernels &gt;= 3.7. It
+enables TCP Fast Open on the listening socket, which means that clients which
+support this feature will be able to send a request and receive a response
+during the 3-way handshake starting from second connection, thus saving one
+round-trip after the first connection. This only makes sense with protocols
+that use high connection rates and where each round trip matters. This can
+possibly cause issues with many firewalls which do not accept data on SYN
+packets, so this option should only be enabled once well tested. This option
+is only supported on TCPv4/TCPv6 sockets and ignored by other ones. You may
+need to build HAProxy with USE_TFO=1 if your libc doesn't define
+TCP_FASTOPEN.</p>
+<h3 class="keyword" id="thread">thread [&lt;thread-group&gt;/]&lt;thread-set&gt;</h3>
+<p>This restricts the list of threads on which this listener is allowed to run.
+It does not enforce any of them but eliminates those which do not match. It
+limits the threads allowed to process incoming connections for this listener.</p>
+<p>There are two numbering schemes. By default, thread numbers are absolute in
+the process, comprised between 1 and the value specified in global.nbthread.
+When thread groups are enabled, the number of a single desired thread group
+(starting at 1) may be specified before a slash ('/') before the thread
+range. In this case, the thread numbers in the range are relative to the
+thread group instead, and start at 1 for each thread group. Absolute and
+relative thread numbers may be used interchangeably but they must not be
+mixed on a single "bind" line, as those not set will be resolved at the end
+of the parsing.</p>
+<p>For the unlikely case where several ranges are needed, this directive may be
+repeated. It is not permitted to use different thread groups even when using
+multiple directives. The &lt;thread-set&gt; specification must use the format:</p>
+<pre>all | odd | even | number[-[number]]</pre>
+<p>Ranges can be partially defined. The higher bound can be omitted. In such a
+case, it is replaced by the corresponding maximum value. The main purpose is
+to have multiple bind lines sharing the same IP:port but not the same thread
+in a listener, so that the system can distribute the incoming connections
+into multiple queues, bypassing haproxy's internal queue load balancing.
+Currently Linux 3.9 and above is known for supporting this.</p>
+<h3 class="keyword" id="tls-ticket-keys">tls-ticket-keys &lt;keyfile&gt;</h3>
+<p>Sets the TLS ticket keys file to load the keys from. The keys need to be 48
+or 80 bytes long, depending if aes128 or aes256 is used, encoded with base64
+with one line per key (ex. openssl rand 80 | openssl base64 -A | xargs echo).
+The first key determines the key length used for next keys: you can't mix
+aes128 and aes256 keys. Number of keys is specified by the TLS_TICKETS_NO
+build option (default 3) and at least as many keys need to be present in
+the file. Last TLS_TICKETS_NO keys will be used for decryption and the
+penultimate one for encryption. This enables easy key rotation by just
+appending new key to the file and reloading the process.  Keys must be
+periodically rotated (ex. every 12h) or Perfect Forward Secrecy is
+compromised. It is also a good idea to keep the keys off any permanent
+storage such as hard drives (hint: use tmpfs and don't swap those files).
+Lifetime hint can be changed using tune.ssl.timeout.</p>
+<h3 class="keyword" id="transparent">transparent</h3>
+<p>Is an optional keyword which is supported only on certain Linux kernels. It
+indicates that the addresses will be bound even if they do not belong to the
+local machine, and that packets targeting any of these addresses will be
+intercepted just as if the addresses were locally configured. This normally
+requires that IP forwarding is enabled. Caution! do not use this with the
+default address '*', as it would redirect any traffic for the specified port.
+This keyword is available only when HAProxy is built with USE_LINUX_TPROXY=1.
+This parameter is only compatible with TCPv4 and TCPv6 sockets, depending on
+kernel version. Some distribution kernels include backports of the feature,
+so check for support with your vendor.</p>
+<h3 class="keyword" id="v4v6">v4v6</h3>
+<p>Is an optional keyword which is supported only on most recent systems
+including Linux kernels &gt;= 2.4.21. It is used to bind a socket to both IPv4
+and IPv6 when it uses the default address. Doing so is sometimes necessary
+on systems which bind to IPv6 only by default. It has no effect on non-IPv6
+sockets, and is overridden by the "<a class="xr" href="#v6only">v6only</a>" option.</p>
+<h3 class="keyword" id="v6only">v6only</h3>
+<p>Is an optional keyword which is supported only on most recent systems
+including Linux kernels &gt;= 2.4.21. It is used to bind a socket to IPv6 only
+when it uses the default address. Doing so is sometimes preferred to doing it
+system-wide as it is per-listener. It has no effect on non-IPv6 sockets and
+has precedence over the "<a class="xr" href="#v4v6">v4v6</a>" option.</p>
+<h3 class="keyword" id="uid">uid &lt;uid&gt;</h3>
+<p>Sets the owner of the UNIX sockets to the designated system uid. It can also
+be set by default in the global section's "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" statement. Note that
+some platforms simply ignore this. This setting is equivalent to the "<a class="xr" href="#user">user</a>"
+setting except that the user numeric ID is used instead of its name. This
+setting is ignored by non UNIX sockets.</p>
+<h3 class="keyword" id="user">user &lt;user&gt;</h3>
+<p>Sets the owner of the UNIX sockets to the designated system user. It can also
+be set by default in the global section's "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" statement. Note that
+some platforms simply ignore this. This setting is equivalent to the "<a class="xr" href="#uid">uid</a>"
+setting except that the user name is used instead of its uid. This setting is
+ignored by non UNIX sockets.</p>
+<h3 class="keyword" id="verify">verify [none|optional|required]</h3>
+<p>This setting is only available when support for OpenSSL was built in. If set
+to 'none', client certificate is not requested. This is the default. In other
+cases, a client certificate is requested. If the client does not provide a
+certificate after the request and if 'verify' is set to 'required', then the
+handshake is aborted, while it would have succeeded if set to 'optional'. The
+certificate provided by the client is always verified using CAs from
+'ca-file' and optional CRLs from 'crl-file'. On verify failure the handshake
+is aborted, regardless of the 'verify' option, unless the error code exactly
+matches one of those listed with 'ca-ignore-err' or 'crt-ignore-err'.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 5 and 5.1 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

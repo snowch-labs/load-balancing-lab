@@ -1,0 +1,287 @@
+<article class="man-page" data-page="ab.1" lang="en">
+<div class="table-wrap"><table class="head">
+  <tr>
+    <td class="head-ltitle">AB(1)</td>
+    <td class="head-vol">ab</td>
+    <td class="head-rtitle">AB(1)</td>
+  </tr>
+</table></div>
+<div class="manual-text">
+<p class="Pp"></p>
+<section class="Sh">
+<h1 class="Sh" id="name">NAME</h1>
+<p class="Pp">ab - Apache HTTP server benchmarking tool</p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="synopsis">SYNOPSIS</h1>
+<p class="Pp"><b></b><b>ab</b> [ -<b>A</b> <i>auth-username</i>:<i>password</i>
+    ] [ -<b>b</b> <i>windowsize</i> ] [ -<b>B</b> <i>local-address</i> ] [
+    -<b>c</b> <i>concurrency</i> ] [ -<b>C</b> <i>cookie-name</i>=<i>value</i> ]
+    [ -<b>d</b> ] [ -<b>e</b> <i>csv-file</i> ] [ -<b>E</b>
+    <i>client-certificate file</i> ] [ -<b>f</b> <i>protocol</i> ] [ -<b>g</b>
+    <i>gnuplot-file</i> ] [ -<b>h</b> ] [ -<b>H</b> <i>custom-header</i> ] [
+    -<b>i</b> ] [ -<b>k</b> ] [ -<b>l</b> ] [ -<b>m</b> <i>HTTP-method</i> ] [
+    -<b>n</b> <i>requests</i> ] [ -<b>p</b> <i>POST-file</i> ] [ -<b>P</b>
+    <i>proxy-auth-username</i>:<i>password</i> ] [ -<b>q</b> ] [ -<b>r</b> ] [
+    -<b>s</b> <i>timeout</i> ] [ -<b>S</b> ] [ -<b>t</b> <i>timelimit</i> ] [
+    -<b>T</b> <i>content-type</i> ] [ -<b>u</b> <i>PUT-file</i> ] [ -<b>v</b>
+    <i>verbosity</i>] [ -<b>V</b> ] [ -<b>w</b> ] [ -<b>x</b>
+    <i>&lt;table&gt;-attributes</i> ] [ -<b>X</b> <i>proxy</i>[:<i>port</i>] ] [
+    -<b>y</b> <i>&lt;tr&gt;-attributes</i> ] [ -<b>z</b>
+    <i>&lt;td&gt;-attributes</i> ] [ -<b>Z</b> <i>ciphersuite</i> ]
+    [http[s]://]<i>hostname</i>[:<i>port</i>]/<i>path</i></p>
+<p class="Pp"></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="summary">SUMMARY</h1>
+<p class="Pp"><b>ab</b> is a tool for benchmarking your Apache Hypertext
+    Transfer Protocol (HTTP) server. It is designed to give you an impression of
+    how your current Apache installation performs. This especially shows you how
+    many requests per second your Apache installation is capable of serving.</p>
+<p class="Pp"></p>
+<p class="Pp"></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="options">OPTIONS</h1>
+<dl class="Bl-tag">
+  <dt id="A"><b>-A
+    </b><i>auth-username</i>:<i>password</i></dt>
+  <dd>Supply BASIC Authentication credentials to the server. The username and
+      password are separated by a single <b>:</b> and sent on the wire base64
+      encoded. The string is sent regardless of whether the server needs it
+      (<i>i.e.</i>, has sent an 401 authentication needed).</dd>
+  <dt id="b"><b>-b </b><i>windowsize</i></dt>
+  <dd>Size of TCP send/receive buffer, in bytes.</dd>
+  <dt id="B"><b>-B
+    </b><i>local-address</i></dt>
+  <dd>Address to bind to when making outgoing connections.</dd>
+  <dt id="c"><b>-c
+    </b><i>concurrency</i></dt>
+  <dd>Number of multiple requests to perform at a time. Default is one request
+      at a time.</dd>
+  <dt id="C"><b>-C
+    </b><i>cookie-name</i>=<i>value</i></dt>
+  <dd>Add a <b>Cookie:</b> line to the request. The argument is typically in the
+      form of a <b></b><i>name</i>=<i>value</i> pair. This field is
+    repeatable.</dd>
+  <dt id="d"><b>-d</b></dt>
+  <dd>Do not display the &quot;percentage served within XX [ms] table&quot;.
+      (legacy support).</dd>
+  <dt id="e"><b>-e </b><i>csv-file</i></dt>
+  <dd>Write a Comma separated value (CSV) file which contains for each
+      percentage (from 1% to 100%) the time (in milliseconds) it took to serve
+      that percentage of the requests. This is usually more useful than the
+      'gnuplot' file; as the results are already 'binned'.</dd>
+  <dt id="E"><b>-E
+    </b><i>client-certificate-file</i></dt>
+  <dd>When connecting to an SSL website, use the provided client certificate in
+      PEM format to authenticate with the server. The file is expected to
+      contain the client certificate, followed by intermediate certificates,
+      followed by the private key. Available in 2.4.36 and later.</dd>
+  <dt id="f"><b>-f </b><i>protocol</i></dt>
+  <dd>Specify SSL/TLS protocol (SSL2, SSL3, TLS1, TLS1.1, TLS1.2, or ALL).
+      TLS1.1 and TLS1.2 support available in 2.4.4 and later.</dd>
+  <dt id="g"><b>-g
+    </b><i>gnuplot-file</i></dt>
+  <dd>Write all measured values out as a 'gnuplot' or TSV (Tab separate values)
+      file. This file can easily be imported into packages like Gnuplot, IDL,
+      Mathematica, Igor or even Excel. The labels are on the first line of the
+      file.</dd>
+  <dt id="h"><b>-h</b></dt>
+  <dd>Display usage information.</dd>
+  <dt id="H"><b>-H
+    </b><i>custom-header</i></dt>
+  <dd>Append extra headers to the request. The argument is typically in the form
+      of a valid header line, containing a colon-separated field-value pair
+      (<i>i.e.</i>, <b>&quot;Accept-Encoding: zip/zop;8bit&quot;</b>).</dd>
+  <dt id="i"><b>-i</b></dt>
+  <dd>Do <b>HEAD</b> requests instead of <b>GET</b>.</dd>
+  <dt id="k"><b>-k</b></dt>
+  <dd>Enable the HTTP KeepAlive feature, <i>i.e.</i>, perform multiple requests
+      within one HTTP session. Default is no KeepAlive.</dd>
+  <dt id="l"><b>-l</b></dt>
+  <dd>Do not report errors if the length of the responses is not constant. This
+      can be useful for dynamic pages. Available in 2.4.7 and later.</dd>
+  <dt id="m"><b>-m
+    </b><i>HTTP-method</i></dt>
+  <dd>Custom HTTP method for the requests. Available in 2.4.10 and later.</dd>
+  <dt id="n"><b>-n </b><i>requests</i></dt>
+  <dd>Number of requests to perform for the benchmarking session. The default is
+      to just perform a single request which usually leads to non-representative
+      benchmarking results.</dd>
+  <dt id="p"><b>-p </b><i>POST-file</i></dt>
+  <dd>File containing data to POST. Remember to also set <b>-T</b>.</dd>
+  <dt id="P"><b>-P
+    </b><i>proxy-auth-username</i>:<i>password</i></dt>
+  <dd>Supply BASIC Authentication credentials to a proxy en-route. The username
+      and password are separated by a single <b>:</b> and sent on the wire
+      base64 encoded. The string is sent regardless of whether the proxy needs
+      it (<i>i.e.</i>, has sent an 407 proxy authentication needed).</dd>
+  <dt id="q"><b>-q</b></dt>
+  <dd>When processing more than 150 requests, <b>ab</b> outputs a progress count
+      on <b>stderr</b> every 10% or 100 requests or so. The <b>-q</b> flag will
+      suppress these messages.</dd>
+  <dt id="r"><b>-r</b></dt>
+  <dd>Don't exit on socket receive errors.</dd>
+  <dt id="s"><b>-s </b><i>timeout</i></dt>
+  <dd>Maximum number of seconds to wait before the socket times out. Default is
+      30 seconds. Available in 2.4.4 and later.</dd>
+  <dt id="S"><b>-S</b></dt>
+  <dd>Do not display the median and standard deviation values, nor display the
+      warning/error messages when the average and median are more than one or
+      two times the standard deviation apart. And default to the min/avg/max
+      values. (legacy support).</dd>
+  <dt id="t"><b>-t </b><i>timelimit</i></dt>
+  <dd>Maximum number of seconds to spend for benchmarking. This implies a <b>-n
+      50000</b> internally. Use this to benchmark the server within a fixed
+      total amount of time. Per default there is no timelimit.</dd>
+  <dt id="T"><b>-T
+    </b><i>content-type</i></dt>
+  <dd>Content-type header to use for POST/PUT data, eg.
+      <b>application/x-www-form-urlencoded</b>. Default is
+    <b>text/plain</b>.</dd>
+  <dt id="u"><b>-u </b><i>PUT-file</i></dt>
+  <dd>File containing data to PUT. Remember to also set <b>-T</b>.</dd>
+  <dt id="v"><b>-v </b><i>verbosity</i></dt>
+  <dd>Set verbosity level - <b>4</b> and above prints information on headers,
+      <b>3</b> and above prints response codes (404, 200, etc.), <b>2</b> and
+      above prints warnings and info.</dd>
+  <dt id="V"><b>-V</b></dt>
+  <dd>Display version number and exit.</dd>
+  <dt id="w"><b>-w</b></dt>
+  <dd>Print out results in HTML tables. Default table is two columns wide, with
+      a white background.</dd>
+  <dt id="x"><b>-x
+    </b><i>&lt;table&gt;-attributes</i></dt>
+  <dd>String to use as attributes for <b>&lt;table&gt;</b>. Attributes are
+      inserted <b>&lt;table </b><i>here</i> &gt;.</dd>
+  <dt id="X"><b>-X
+    </b><i>proxy</i>[:<i>port</i>]</dt>
+  <dd>Use a proxy server for the requests.</dd>
+  <dt id="y"><b>-y
+    </b><i>&lt;tr&gt;-attributes</i></dt>
+  <dd>String to use as attributes for <b>&lt;tr&gt;</b>.</dd>
+  <dt id="z"><b>-z
+    </b><i>&lt;td&gt;-attributes</i></dt>
+  <dd>String to use as attributes for <b>&lt;td&gt;</b>.</dd>
+  <dt id="Z"><b>-Z
+    </b><i>ciphersuite</i></dt>
+  <dd>Specify SSL/TLS cipher suite (See openssl ciphers)
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="output">OUTPUT</h1>
+<p class="Pp">The following list describes the values returned by <b>ab</b>:</p>
+<p class="Pp"></p>
+<p class="Pp"></p>
+<dl class="Bl-tag">
+  <dt id="Server">Server Software</dt>
+  <dd>The value, if any, returned in the <i>server</i> HTTP header of the first
+      successful response. This includes all characters in the header from
+      beginning to the point a character with decimal value of 32 (most notably:
+      a space or CR/LF) is detected.</dd>
+  <dt id="output-Server">Server
+    Hostname</dt>
+  <dd>The DNS or IP address given on the command line</dd>
+  <dt id="output-Server-2">Server Port</dt>
+  <dd>The port to which ab is connecting. If no port is given on the command
+      line, this will default to 80 for http and 443 for https.</dd>
+  <dt id="SSL.TLS">SSL/TLS
+    Protocol</dt>
+  <dd>The protocol parameters negotiated between the client and server. This
+      will only be printed if SSL is used.</dd>
+  <dt id="Document">Document Path</dt>
+  <dd>The request URI parsed from the command line string.</dd>
+  <dt id="output-Document">Document
+    Length</dt>
+  <dd>This is the size in bytes of the first successfully returned document. If
+      the document length changes during testing, the response is considered an
+      error.</dd>
+  <dt id="Concurrency">Concurrency
+    Level</dt>
+  <dd>The number of concurrent clients used during the test</dd>
+  <dt id="Time">Time taken for tests</dt>
+  <dd>This is the time taken from the moment the first socket connection is
+      created to the moment the last response is received</dd>
+  <dt id="Complete">Complete
+    requests</dt>
+  <dd>The number of successful responses received</dd>
+  <dt id="Failed">Failed requests</dt>
+  <dd>The number of requests that were considered a failure. If the number is
+      greater than zero, another line will be printed showing the number of
+      requests that failed due to connecting, reading, incorrect content length,
+      or exceptions.</dd>
+  <dt id="Write">Write errors</dt>
+  <dd>The number of errors that failed during write (broken pipe).</dd>
+  <dt id="Non-2xx">Non-2xx
+    responses</dt>
+  <dd>The number of responses that were not in the 200 series of response codes.
+      If all responses were 200, this field is not printed.</dd>
+  <dt id="Keep-Alive">Keep-Alive
+    requests</dt>
+  <dd>The number of connections that resulted in Keep-Alive requests</dd>
+  <dt id="Total">Total body sent</dt>
+  <dd>If configured to send data as part of the test, this is the total number
+      of bytes sent during the tests. This field is omitted if the test did not
+      include a body to send.</dd>
+  <dt id="output-Total">Total
+    transferred</dt>
+  <dd>The total number of bytes received from the server. This number is
+      essentially the number of bytes sent over the wire.</dd>
+  <dt id="HTML">HTML transferred</dt>
+  <dd>The total number of document bytes received from the server. This number
+      excludes bytes received in HTTP headers</dd>
+  <dt id="Requests">Requests per
+    second</dt>
+  <dd>This is the number of requests per second. This value is the result of
+      dividing the number of requests by the total time taken</dd>
+  <dt id="output-Time">Time per request</dt>
+  <dd>The average time spent per request. The first value is calculated with the
+      formula <b>concurrency * timetaken * 1000 / done</b> while the second
+      value is calculated with the formula <b>timetaken * 1000 / done</b></dd>
+  <dt id="Transfer">Transfer rate</dt>
+  <dd>The rate of transfer as calculated by the formula <b>totalread / 1024 /
+      timetaken</b>
+    <p class="Pp"></p>
+  </dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="bugs">BUGS</h1>
+<p class="Pp">There are various statically declared buffers of fixed length.
+    Combined with the lazy parsing of the command line arguments, the response
+    headers from the server and other external inputs, this might bite you.</p>
+<p class="Pp"></p>
+<p class="Pp">It does not implement HTTP/1.x fully; only accepts some 'expected'
+    forms of responses. The rather heavy use of <b>strstr(3)</b> shows up top in
+    profile, which might indicate a performance problem; <i>i.e.</i>, you would
+    measure the <b>ab</b> performance rather than the server's.</p>
+<p class="Pp"></p>
+</section>
+</div>
+<div class="table-wrap"><table class="foot">
+  <tr>
+    <td class="foot-date">2026-04-30</td>
+    <td class="foot-os">Apache HTTP Server</td>
+  </tr>
+</table></div>
+
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>apache2-utils</b> version <b>2.4.72-1~deb12u1</b> (source package apache2 2.4.72-1~deb12u1).</p>
+<p>Licence: <a class="licence" href="../licences/Apache-2.0.txt">Apache License 2.0</a> (SPDX: <code>Apache-2.0</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/apache2-NOTICE.txt">apache2-NOTICE.txt</a>.</p>
+<p>The page's original header, reproduced verbatim:</p>
+<pre class="notice-header">.\&quot; XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+.\&quot; DO NOT EDIT! Generated from XML source.
+.\&quot; XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</pre>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/apache2_2.4.72-1~deb12u1.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">2022 The Apache Software Foundation</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/apache2-2.4.72-1~deb12u1/installed/usr/share/man/man1/ab.1">usr/share/man/man1/ab.1</a> (as installed by the .deb). Online: <a href="https://sources.debian.org/src/apache2/2.4.72-1~deb12u1/docs/man/ab.1/">sources.debian.org/src/apache2/2.4.72-1~deb12u1/docs/man/ab.1</a>.</p>
+<p class="notice-modified">Converted from the original manual page to HTML on 2026-12-28: anchors and links added; text unchanged. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+</footer>
+</article>

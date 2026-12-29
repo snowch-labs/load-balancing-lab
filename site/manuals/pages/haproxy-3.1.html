@@ -1,0 +1,1317 @@
+<article class="man-page doc-page" data-page="haproxy-3.1" lang="en">
+<h1 id="3">3. Global parameters</h1>
+<p>Parameters in the "global" section are process-wide and often OS-specific. They
+are generally set once for all and do not need being changed once correct. Some
+of them have command-line equivalents.</p>
+<p>The following keywords are supported in the "global" section :</p>
+<pre>* Process management and security
+  - 51degrees-cache-size
+  - 51degrees-data-file
+  - 51degrees-property-name-list
+  - 51degrees-property-separator
+  - ca-base
+  - chroot
+  - cluster-secret
+  - cpu-map
+  - crt-base
+  - daemon
+  - default-path
+  - description
+  - deviceatlas-json-file
+  - deviceatlas-log-level
+  - deviceatlas-properties-cookie
+  - deviceatlas-separator
+  - expose-experimental-directives
+  - external-check
+  - fd-hard-limit
+  - gid
+  - grace
+  - group
+  - h1-accept-payload-with-any-method
+  - h1-case-adjust
+  - h1-case-adjust-file
+  - h2-workaround-bogus-websocket-clients
+  - hard-stop-after
+  - httpclient.resolvers.id
+  - httpclient.resolvers.prefer
+  - httpclient.ssl.ca-file
+  - httpclient.ssl.verify
+  - insecure-fork-wanted
+  - insecure-setuid-wanted
+  - issuers-chain-path
+  - localpeer
+  - log
+  - log-send-hostname
+  - log-tag
+  - lua-load
+  - lua-load-per-thread
+  - lua-prepend-path
+  - mworker-max-reloads
+  - nbthread
+  - node
+  - numa-cpu-mapping
+  - pidfile
+  - pp2-never-send-local
+  - presetenv
+  - resetenv
+  - set-dumpable
+  - set-var
+  - setenv
+  - ssl-default-bind-ciphers
+  - ssl-default-bind-ciphersuites
+  - ssl-default-bind-curves
+  - ssl-default-bind-options
+  - ssl-default-server-ciphers
+  - ssl-default-server-ciphersuites
+  - ssl-default-server-options
+  - ssl-dh-param-file
+  - ssl-propquery
+  - ssl-provider
+  - ssl-provider-path
+  - ssl-server-verify
+  - ssl-skip-self-issued-ca
+  - stats
+  - strict-limits
+  - uid
+  - ulimit-n
+  - unix-bind
+  - unsetenv
+  - user
+  - wurfl-cache-size
+  - wurfl-data-file
+  - wurfl-information-list
+  - wurfl-information-list-separator
+
+* Performance tuning
+  - busy-polling
+  - max-spread-checks
+  - maxcompcpuusage
+  - maxcomprate
+  - maxconn
+  - maxconnrate
+  - maxpipes
+  - maxsessrate
+  - maxsslconn
+  - maxsslrate
+  - maxzlibmem
+  - no-memory-trimming
+  - noepoll
+  - noevports
+  - nogetaddrinfo
+  - nokqueue
+  - nopoll
+  - noreuseport
+  - nosplice
+  - profiling.tasks
+  - server-state-base
+  - server-state-file
+  - spread-checks
+  - ssl-engine
+  - ssl-mode-async
+  - tune.buffers.limit
+  - tune.buffers.reserve
+  - tune.bufsize
+  - tune.comp.maxlevel
+  - tune.fail-alloc
+  - tune.fd.edge-triggered
+  - tune.h2.header-table-size
+  - tune.h2.initial-window-size
+  - tune.h2.max-concurrent-streams
+  - tune.http.cookielen
+  - tune.http.logurilen
+  - tune.http.maxhdr
+  - tune.idle-pool.shared
+  - tune.idletimer
+  - tune.lua.forced-yield
+  - tune.lua.maxmem
+  - tune.lua.service-timeout
+  - tune.lua.session-timeout
+  - tune.lua.task-timeout
+  - tune.maxaccept
+  - tune.maxpollevents
+  - tune.maxrewrite
+  - tune.pattern.cache-size
+  - tune.peers.max-updates-at-once
+  - tune.pipesize
+  - tune.pool-high-fd-ratio
+  - tune.pool-low-fd-ratio
+  - tune.quic.frontend.conn-tx-buffers.limit
+  - tune.quic.frontend.max-idle-timeout
+  - tune.quic.frontend.max-streams-bidi
+  - tune.quic.retry-threshold
+  - tune.rcvbuf.client
+  - tune.rcvbuf.server
+  - tune.recv_enough
+  - tune.runqueue-depth
+  - tune.sched.low-latency
+  - tune.sndbuf.client
+  - tune.sndbuf.server
+  - tune.ssl.cachesize
+  - tune.ssl.capture-buffer-size
+  - tune.ssl.capture-cipherlist-size (deprecated)
+  - tune.ssl.default-dh-param
+  - tune.ssl.force-private-cache
+  - tune.ssl.hard-maxrecord
+  - tune.ssl.keylog
+  - tune.ssl.lifetime
+  - tune.ssl.maxrecord
+  - tune.ssl.ssl-ctx-cache-size
+  - tune.vars.global-max-size
+  - tune.vars.proc-max-size
+  - tune.vars.reqres-max-size
+  - tune.vars.sess-max-size
+  - tune.vars.txn-max-size
+  - tune.zlib.memlevel
+  - tune.zlib.windowsize
+
+* Debugging
+  - quiet
+  - zero-warning</pre>
+<h3 id="3.1">3.1. Process management and security</h3>
+<h3 class="keyword" id="51degrees-data-file">51degrees-data-file &lt;file path&gt;</h3>
+<p>The path of the 51Degrees data file to provide device detection services. The
+file should be unzipped and accessible by HAProxy with relevant permissions.</p>
+<p>Please note that this option is only available when HAProxy has been
+compiled with USE_51DEGREES.</p>
+<h3 class="keyword" id="51degrees-property-name-list">51degrees-property-name-list [&lt;string&gt; ...]</h3>
+<p>A list of 51Degrees property names to be load from the dataset. A full list
+of names is available on the 51Degrees website:
+https://51degrees.com/resources/property-dictionary</p>
+<p>Please note that this option is only available when HAProxy has been
+compiled with USE_51DEGREES.</p>
+<h3 class="keyword" id="51degrees-property-separator">51degrees-property-separator &lt;char&gt;</h3>
+<p>A char that will be appended to every property value in a response header
+containing 51Degrees results. If not set that will be set as ','.</p>
+<p>Please note that this option is only available when HAProxy has been
+compiled with USE_51DEGREES.</p>
+<h3 class="keyword" id="51degrees-cache-size">51degrees-cache-size &lt;number&gt;</h3>
+<p>Sets the size of the 51Degrees converter cache to &lt;number&gt; entries. This
+is an LRU cache which reminds previous device detections and their results.
+By default, this cache is disabled.</p>
+<p>Please note that this option is only available when HAProxy has been
+compiled with USE_51DEGREES.</p>
+<h3 class="keyword" id="ca-base">ca-base &lt;dir&gt;</h3>
+<p>Assigns a default directory to fetch SSL CA certificates and CRLs from when a
+relative path is used with "ca-file", "<a class="xr" href="haproxy-5.1.html#ca-verify-file">ca-verify-file</a>" or "crl-file"
+directives. Absolute locations specified in "ca-file", "<a class="xr" href="haproxy-5.1.html#ca-verify-file">ca-verify-file</a>" and
+"crl-file" prevail and ignore "<a class="xr" href="#ca-base">ca-base</a>".</p>
+<h3 class="keyword" id="chroot">chroot &lt;jail dir&gt;</h3>
+<p>Changes current directory to &lt;jail dir&gt; and performs a chroot() there before
+dropping privileges. This increases the security level in case an unknown
+vulnerability would be exploited, since it would make it very hard for the
+attacker to exploit the system. This only works when the process is started
+with superuser privileges. It is important to ensure that &lt;jail_dir&gt; is both
+empty and non-writable to anyone.</p>
+<h3 class="keyword" id="close-spread-time">close-spread-time &lt;time&gt;</h3>
+<p>Define a time window during which idle connections and active connections
+closing is spread in case of soft-stop. After a SIGUSR1 is received and the
+grace period is over (if any), the idle connections will all be closed at
+once if this option is not set, and active HTTP or HTTP2 connections will be
+ended after the next request is received, either by appending a "Connection:
+close" line to the HTTP response, or by sending a GOAWAY frame in case of
+HTTP2. When this option is set, connection closing will be spread over this
+set &lt;time&gt;.
+If the close-spread-time is set to "infinite", active connection closing
+during a soft-stop will be disabled. The "Connection: close" header will not
+be added to HTTP responses (or GOAWAY for HTTP2) anymore and idle connections
+will only be closed once their timeout is reached (based on the various
+timeouts set in the configuration).</p>
+<p>Arguments :</p>
+<dl>
+<dt id="time"><code>&lt;time&gt;</code></dt>
+<dd>
+<p>is a time window (by default in milliseconds) during which
+connection closing will be spread during a soft-stop operation, or
+"infinite" if active connection closing should be disabled.</p>
+</dd>
+</dl>
+<p>It is recommended to set this setting to a value lower than the one used in
+the "<a class="xr" href="#hard-stop-after">hard-stop-after</a>" option if this one is used, so that all connections
+have a chance to gracefully close before the process stops.</p>
+<p>See also: grace, hard-stop-after, idle-close-on-response</p>
+<h3 class="keyword" id="cluster-secret">cluster-secret &lt;secret&gt;</h3>
+<p>Define an ASCII string secret shared between several nodes belonging to the
+same cluster. It could be used for different usages. It is at least used to
+derive stateless reset tokens for all the QUIC connections instantiated by
+this process. This is also the case to derive secrets used to encrypt Retry
+tokens. If you do not set this parameter, the stateless reset and Retry QUIC
+features will be both silently disabled.</p>
+<h3 class="keyword" id="cpu-map">cpu-map [auto:]&lt;thread-group&gt;[/&lt;thread-set&gt;] &lt;cpu-set&gt;...</h3>
+<p>On some operating systems, it is possible to bind a thread group or a thread
+to a specific CPU set. This means that the designated threads will never run
+on other CPUs. The "<a class="xr" href="#cpu-map">cpu-map</a>" directive specifies CPU sets for individual
+threads or thread groups. The first argument is a thread group range,
+optionally followed by a thread set. These ranges have the following format:</p>
+<pre>all | odd | even | number[-[number]]</pre>
+<p>&lt;number&gt; must be a number between 1 and 32 or 64, depending on the machine's
+word size. Any process IDs above 1 and any thread IDs above nbthread are
+ignored. It is possible to specify a range with two such number delimited by
+a dash ('-'). It also is possible to specify all thraeds at once using
+"all", only odd numbers using "<a class="xr" href="haproxy-7.3.1.html#odd">odd</a>" or even numbers using "<a class="xr" href="haproxy-7.3.1.html#even">even</a>", just like
+with the "<a class="xr" href="haproxy-4.2-acl.html#bind-process">bind-process</a>" directive. The second and forthcoming arguments are
+CPU sets. Each CPU set is either a unique number starting at 0 for the first
+CPU or a range with two such numbers delimited by a dash ('-'). Outside of
+Linux and BSDs, there may be a limitation on the maximum CPU index to either
+31 or 63. Multiple CPU numbers or ranges may be specified, and the processes
+or threads will be allowed to bind to all of them. Obviously, multiple
+"<a class="xr" href="#cpu-map">cpu-map</a>" directives may be specified. Each "<a class="xr" href="#cpu-map">cpu-map</a>" directive will replace
+the previous ones when they overlap. A thread will be bound on the
+intersection of its mapping and the one of the process on which it is
+attached. If the intersection is null, no specific binding will be set for
+the thread.</p>
+<p>Ranges can be partially defined. The higher bound can be omitted. In such
+case, it is replaced by the corresponding maximum value, 32 or 64 depending
+on the machine's word size.</p>
+<p>The prefix "auto:" can be added before the process set to let HAProxy
+automatically bind a process or a thread to a CPU by incrementing threads and
+CPU sets. To be valid, both sets must have the same size. No matter the
+declaration order of the CPU sets, it will be bound from the lowest to the
+highest bound. Having both a process and a thread range with the "auto:"
+prefix is not supported. Only one range is supported, the other one must be
+a fixed number.</p>
+<p>Note that process ranges are supported for historical reasons. Nowadays, a
+lone number designates a process and must be 1, and specifying a thread range
+or number requires to prepend "1/" in front of it. Finally, "1" is strictly
+equivalent to "1/all" and designates all threads on the process.</p>
+<p>Examples:</p>
+<pre>cpu-map 1/all 0-3 # bind all threads of the first process on the
+                  # first 4 CPUs
+
+cpu-map 1/1- 0-   # will be replaced by "cpu-map 1/1-64 0-63"
+                  # or "cpu-map 1/1-32 0-31" depending on the machine's
+                  # word size.
+
+# all these lines bind the thread 1 to the cpu 0, the thread 2 to cpu 1
+# and so on.
+cpu-map auto:1/1-4   0-3
+cpu-map auto:1/1-4   0-1 2-3
+cpu-map auto:1/1-4   3 2 1 0
+
+# bind each thread to exactly one CPU using all/odd/even keyword
+cpu-map auto:1/all   0-63
+cpu-map auto:1/even  0-31
+cpu-map auto:1/odd   32-63
+
+# invalid cpu-map because thread and CPU sets have different sizes.
+cpu-map auto:1/1-4   0    # invalid
+cpu-map auto:1/1     0-3  # invalid</pre>
+<h3 class="keyword" id="crt-base">crt-base &lt;dir&gt;</h3>
+<p>Assigns a default directory to fetch SSL certificates from when a relative
+path is used with "crtfile" or "crt" directives. Absolute locations specified
+prevail and ignore "<a class="xr" href="#crt-base">crt-base</a>".</p>
+<h3 class="keyword" id="daemon">daemon</h3>
+<p>Makes the process fork into background. This is the recommended mode of
+operation. It is equivalent to the command line "-D" argument. It can be
+disabled by the command line "-db" argument. This option is ignored in
+systemd mode.</p>
+<h3 class="keyword" id="default-path">default-path { current | config | parent | origin &lt;path&gt; }</h3>
+<p>By default HAProxy loads all files designated by a relative path from the
+location the process is started in. In some circumstances it might be
+desirable to force all relative paths to start from a different location
+just as if the process was started from such locations. This is what this
+directive is made for. Technically it will perform a temporary chdir() to
+the designated location while processing each configuration file, and will
+return to the original directory after processing each file. It takes an
+argument indicating the policy to use when loading files whose path does
+not start with a slash ('/'):</p>
+<div class="manual-item">
+<p>- "current" indicates that all relative files are to be loaded from the
+directory the process is started in ; this is the default.</p>
+</div>
+<div class="manual-item">
+<p>- "config" indicates that all relative files should be loaded from the
+directory containing the configuration file. More specifically, if the
+configuration file contains a slash ('/'), the longest part up to the
+last slash is used as the directory to change to, otherwise the current
+directory is used. This mode is convenient to bundle maps, errorfiles,
+certificates and Lua scripts together as relocatable packages. When
+multiple configuration files are loaded, the directory is updated for
+each of them.</p>
+</div>
+<div class="manual-item">
+<p>- "parent" indicates that all relative files should be loaded from the
+parent of the directory containing the configuration file. More
+specifically, if the configuration file contains a slash ('/'), ".."
+is appended to the longest part up to the last slash is used as the
+directory to change to, otherwise the directory is "..". This mode is
+convenient to bundle maps, errorfiles,  certificates and Lua scripts
+together as relocatable packages, but where each part is located in a
+different subdirectory (e.g. "config/", "certs/", "maps/", ...).</p>
+</div>
+<div class="manual-item">
+<p>- "origin" indicates that all relative files should be loaded from the
+designated (mandatory) path. This may be used to ease management of
+different HAProxy instances running in parallel on a system, where each
+instance uses a different prefix but where the rest of the sections are
+made easily relocatable.</p>
+</div>
+<p>Each "<a class="xr" href="#default-path">default-path</a>" directive instantly replaces any previous one and will
+possibly result in switching to a different directory. While this should
+always result in the desired behavior, it is really not a good practice to
+use multiple default-path directives, and if used, the policy ought to remain
+consistent across all configuration files.</p>
+<p>Warning: some configuration elements such as maps or certificates are
+uniquely identified by their configured path. By using a relocatable layout,
+it becomes possible for several of them to end up with the same unique name,
+making it difficult to update them at run time, especially when multiple
+configuration files are loaded from different directories. It is essential to
+observe a strict collision-free file naming scheme before adopting relative
+paths. A robust approach could consist in prefixing all files names with
+their respective site name, or in doing so at the directory level.</p>
+<h3 class="keyword" id="description">description &lt;text&gt;</h3>
+<p>Add a text that describes the instance.</p>
+<p>Please note that it is required to escape certain characters (# for example)
+and this text is inserted into a html page so you should avoid using
+"&lt;" and "&gt;" characters.</p>
+<h3 class="keyword" id="deviceatlas-json-file">deviceatlas-json-file &lt;path&gt;</h3>
+<p>Sets the path of the DeviceAtlas JSON data file to be loaded by the API.
+The path must be a valid JSON data file and accessible by HAProxy process.</p>
+<h3 class="keyword" id="deviceatlas-log-level">deviceatlas-log-level &lt;value&gt;</h3>
+<p>Sets the level of information returned by the API. This directive is
+optional and set to 0 by default if not set.</p>
+<h3 class="keyword" id="deviceatlas-properties-cookie">deviceatlas-properties-cookie &lt;name&gt;</h3>
+<p>Sets the client cookie's name used for the detection if the DeviceAtlas
+Client-side component was used during the request. This directive is optional
+and set to DAPROPS by default if not set.</p>
+<h3 class="keyword" id="deviceatlas-separator">deviceatlas-separator &lt;char&gt;</h3>
+<p>Sets the character separator for the API properties results. This directive
+is optional and set to | by default if not set.</p>
+<h3 class="keyword" id="expose-experimental-directives">expose-experimental-directives</h3>
+<p>This statement must appear before using directives tagged as experimental or
+the config file will be rejected.</p>
+<h3 class="keyword" id="external-check">external-check</h3>
+<p>Allows the use of an external agent to perform health checks. This is
+disabled by default as a security precaution, and even when enabled, checks
+may still fail unless "<a class="xr" href="#insecure-fork-wanted">insecure-fork-wanted</a>" is enabled as well. If the
+program launched makes use of a setuid executable (it should really not),
+you may also need to set "<a class="xr" href="#insecure-setuid-wanted">insecure-setuid-wanted</a>" in the global section.
+See "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-external-check">option external-check</a>", and "<a class="xr" href="#insecure-fork-wanted">insecure-fork-wanted</a>", and
+"<a class="xr" href="#insecure-setuid-wanted">insecure-setuid-wanted</a>".</p>
+<h3 class="keyword" id="fd-hard-limit">fd-hard-limit &lt;number&gt;</h3>
+<p>Sets an upper bound to the maximum number of file descriptors that the
+process will use, regardless of system limits. While "<a class="xr" href="#ulimit-n">ulimit-n</a>" and "maxconn"
+may be used to enforce a value, when they are not set, the process will be
+limited to the hard limit of the RLIMIT_NOFILE setting as reported by
+"ulimit -n -H". But some modern operating systems are now allowing extremely
+large values here (in the order of 1 billion), which will consume way too
+much RAM for regular usage. The fd-hard-limit setting is provided to enforce
+a possibly lower bound to this limit. This means that it will always respect
+the system-imposed limits when they are below &lt;number&gt; but the specified
+value will be used if system-imposed limits are higher. In the example below,
+no other setting is specified and the maxconn value will automatically adapt
+to the lower of "<a class="xr" href="#fd-hard-limit">fd-hard-limit</a>" and the system-imposed limit:</p>
+<pre>global
+    # use as many FDs as possible but no more than 50000
+    fd-hard-limit 50000</pre>
+<p>See also: ulimit-n, maxconn</p>
+<h3 class="keyword" id="gid">gid &lt;number&gt;</h3>
+<p>Changes the process's group ID to &lt;number&gt;. It is recommended that the group
+ID is dedicated to HAProxy or to a small set of similar daemons. HAProxy must
+be started with a user belonging to this group, or with superuser privileges.
+Note that if HAProxy is started from a user having supplementary groups, it
+will only be able to drop these groups if started with superuser privileges.
+See also "<a class="xr" href="#group">group</a>" and "<a class="xr" href="#uid">uid</a>".</p>
+<h3 class="keyword" id="grace">grace &lt;time&gt;</h3>
+<p>Defines a delay between SIGUSR1 and real soft-stop.</p>
+<p>Arguments :</p>
+<dl>
+<dt id="grace-time"><code>&lt;time&gt;</code></dt>
+<dd>
+<p>is an extra delay (by default in milliseconds) after receipt of the
+SIGUSR1 signal that will be waited for before proceeding with the
+soft-stop operation.</p>
+</dd>
+</dl>
+<p>This is used for compatibility with legacy environments where the haproxy
+process needs to be stopped but some external components need to detect the
+status before listeners are unbound. The principle is that the internal
+"<a class="xr" href="haproxy-7.3.2.html#stopping">stopping</a>" variable (which is reported by the "<a class="xr" href="haproxy-7.3.2.html#stopping">stopping</a>" sample fetch
+function) will be turned to true, but listeners will continue to accept
+connections undisturbed, until the delay expires, after what the regular
+soft-stop will proceed. This must not be used with processes that are
+reloaded, or this will prevent the old process from unbinding, and may
+prevent the new one from starting, or simply cause trouble.</p>
+<p>Example:</p>
+<pre>global
+  grace 10s
+
+# Returns 200 OK until stopping is set via SIGUSR1
+frontend ext-check
+  bind :9999
+  monitor-uri /ext-check
+  monitor fail if { stopping }</pre>
+<p>Please note that a more flexible and durable approach would instead consist
+for an orchestration system in setting a global variable from the CLI, use
+that variable to respond to external checks, then after a delay send the
+SIGUSR1 signal.</p>
+<p>Example:</p>
+<pre># Returns 200 OK until proc.stopping is set to non-zero. May be done
+# from HTTP using set-var(proc.stopping) or from the CLI using:
+# &gt; set var proc.stopping int(1)
+frontend ext-check
+  bind :9999
+  monitor-uri /ext-check
+  monitor fail if { var(proc.stopping) -m int gt 0 }</pre>
+<p>See also: hard-stop-after, monitor</p>
+<h3 class="keyword" id="group">group &lt;group name&gt;</h3>
+<p>Similar to "<a class="xr" href="#gid">gid</a>" but uses the GID of group name &lt;group name&gt; from /etc/group.
+See also "<a class="xr" href="#gid">gid</a>" and "<a class="xr" href="#user">user</a>".</p>
+<h3 class="keyword" id="h1-accept-payload-with-any-method">h1-accept-payload-with-any-method</h3>
+<p>Does not reject HTTP/1.0 GET/HEAD/DELETE requests with a payload.</p>
+<p>While It is explicitly allowed in HTTP/1.1, HTTP/1.0 is not clear on this
+point and some old servers don't expect any payload and never look for body
+length (via Content-Length or Transfer-Encoding headers). It means that some
+intermediaries may properly handle the payload for HTTP/1.0 GET/HEAD/DELETE
+requests, while some others may totally ignore it. That may lead to security
+issues because a request smuggling attack is possible. Thus, by default,
+HAProxy rejects HTTP/1.0 GET/HEAD/DELETE requests with a payload.</p>
+<p>However, it may be an issue with some old clients. In this case, this global
+option may be set.</p>
+<h3 class="keyword" id="h1-case-adjust">h1-case-adjust &lt;from&gt; &lt;to&gt;</h3>
+<p>Defines the case adjustment to apply, when enabled, to the header name
+&lt;from&gt;, to change it to &lt;to&gt; before sending it to HTTP/1 clients or
+servers. &lt;from&gt; must be in lower case, and &lt;from&gt; and &lt;to&gt; must not differ
+except for their case. It may be repeated if several header names need to be
+adjusted. Duplicate entries are not allowed. If a lot of header names have to
+be adjusted, it might be more convenient to use "<a class="xr" href="#h1-case-adjust-file">h1-case-adjust-file</a>".
+Please note that no transformation will be applied unless "option
+h1-case-adjust-bogus-client" or "<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-server">option h1-case-adjust-bogus-server</a>" is
+specified in a proxy.</p>
+<p>There is no standard case for header names because, as stated in RFC7230,
+they are case-insensitive. So applications must handle them in a case-
+insensitive manner. But some bogus applications violate the standards and
+erroneously rely on the cases most commonly used by browsers. This problem
+becomes critical with HTTP/2 because all header names must be exchanged in
+lower case, and HAProxy follows the same convention. All header names are
+sent in lower case to clients and servers, regardless of the HTTP version.</p>
+<p>Applications which fail to properly process requests or responses may require
+to temporarily use such workarounds to adjust header names sent to them for
+the time it takes the application to be fixed. Please note that an
+application which requires such workarounds might be vulnerable to content
+smuggling attacks and must absolutely be fixed.</p>
+<p>Example:</p>
+<pre>global
+  h1-case-adjust content-length Content-Length</pre>
+<p>See "<a class="xr" href="#h1-case-adjust-file">h1-case-adjust-file</a>", "<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-client">option h1-case-adjust-bogus-client</a>" and
+"<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-server">option h1-case-adjust-bogus-server</a>".</p>
+<h3 class="keyword" id="h1-case-adjust-file">h1-case-adjust-file &lt;hdrs-file&gt;</h3>
+<p>Defines a file containing a list of key/value pairs used to adjust the case
+of some header names before sending them to HTTP/1 clients or servers. The
+file &lt;hdrs-file&gt; must contain 2 header names per line. The first one must be
+in lower case and both must not differ except for their case. Lines which
+start with '#' are ignored, just like empty lines. Leading and trailing tabs
+and spaces are stripped. Duplicate entries are not allowed. Please note that
+no transformation will be applied unless "<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-client">option h1-case-adjust-bogus-client</a>"
+or "<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-server">option h1-case-adjust-bogus-server</a>" is specified in a proxy.</p>
+<p>If this directive is repeated, only the last one will be processed.  It is an
+alternative to the directive "<a class="xr" href="#h1-case-adjust">h1-case-adjust</a>" if a lot of header names need
+to be adjusted. Please read the risks associated with using this.</p>
+<p>See "<a class="xr" href="#h1-case-adjust">h1-case-adjust</a>", "<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-client">option h1-case-adjust-bogus-client</a>" and
+"<a class="xr" href="haproxy-4.2-option.html#option-h1-case-adjust-bogus-server">option h1-case-adjust-bogus-server</a>".</p>
+<h3 class="keyword" id="h2-workaround-bogus-websocket-clients">h2-workaround-bogus-websocket-clients</h3>
+<p>This disables the announcement of the support for h2 websockets to clients.
+This can be use to overcome clients which have issues when implementing the
+relatively fresh RFC8441, such as Firefox 88. To allow clients to
+automatically downgrade to http/1.1 for the websocket tunnel, specify h2
+support on the bind line using "alpn" without an explicit "proto" keyword. If
+this statement was previously activated, this can be disabled by prefixing
+the keyword with "no'.</p>
+<h3 class="keyword" id="hard-stop-after">hard-stop-after &lt;time&gt;</h3>
+<p>Defines the maximum time allowed to perform a clean soft-stop.</p>
+<p>Arguments :</p>
+<dl>
+<dt id="hard-stop-after-time"><code>&lt;time&gt;</code></dt>
+<dd>
+<p>is the maximum time (by default in milliseconds) for which the
+instance will remain alive when a soft-stop is received via the
+SIGUSR1 signal.</p>
+</dd>
+</dl>
+<p>This may be used to ensure that the instance will quit even if connections
+remain opened during a soft-stop (for example with long timeouts for a proxy
+in tcp mode). It applies both in TCP and HTTP mode.</p>
+<p>Example:</p>
+<pre>global
+  hard-stop-after 30s</pre>
+<p>See also: grace</p>
+<h3 class="keyword" id="httpclient.resolvers.id">httpclient.resolvers.id &lt;resolvers id&gt;</h3>
+<p>This option defines the resolvers section with which the httpclient will try
+to resolve.</p>
+<p>Default option is the "default" resolvers ID. By default, if this option is
+not used, it will simply disable the resolving if the section is not found.</p>
+<p>However, when this option is explicitly enabled it will trigger a
+configuration error if it fails to load.</p>
+<h3 class="keyword" id="httpclient.resolvers.prefer">httpclient.resolvers.prefer &lt;ipv4|ipv6&gt;</h3>
+<p>This option allows to chose which family of IP you want when resolving,
+which is convenient when IPv6 is not available on your network. Default
+option is "<a class="xr" href="haproxy-7.3.2.html#ipv6">ipv6</a>".</p>
+<h3 class="keyword" id="httpclient.ssl.ca-file">httpclient.ssl.ca-file &lt;cafile&gt;</h3>
+<p>This option defines the ca-file which should be used to verify the server
+certificate. It takes the same parameters as the "ca-file" option on the
+server line.</p>
+<p>By default and when this option is not used, the value is
+"@system-ca" which tries to load the CA of the system. If it fails the SSL
+will be disabled for the httpclient.</p>
+<p>However, when this option is explicitly enabled it will trigger a
+configuration error if it fails.</p>
+<h3 class="keyword" id="httpclient.ssl.verify">httpclient.ssl.verify [none|required]</h3>
+<p>Works the same way as the verify option on server lines. If specified to 'none',
+servers certificates are not verified. Default option is "required".</p>
+<p>By default and when this option is not used, the value is
+"required". If it fails the SSL will be disabled for the httpclient.</p>
+<p>However, when this option is explicitly enabled it will trigger a
+configuration error if it fails.</p>
+<h3 class="keyword" id="insecure-fork-wanted">insecure-fork-wanted</h3>
+<p>By default HAProxy tries hard to prevent any thread and process creation
+after it starts. Doing so is particularly important when using Lua files of
+uncertain origin, and when experimenting with development versions which may
+still contain bugs whose exploitability is uncertain. And generally speaking
+it's good hygiene to make sure that no unexpected background activity can be
+triggered by traffic. But this prevents external checks from working, and may
+break some very specific Lua scripts which actively rely on the ability to
+fork. This option is there to disable this protection. Note that it is a bad
+idea to disable it, as a vulnerability in a library or within HAProxy itself
+will be easier to exploit once disabled. In addition, forking from Lua or
+anywhere else is not reliable as the forked process may randomly embed a lock
+set by another thread and never manage to finish an operation. As such it is
+highly recommended that this option is never used and that any workload
+requiring such a fork be reconsidered and moved to a safer solution (such as
+agents instead of external checks). This option supports the "no" prefix to
+disable it.</p>
+<h3 class="keyword" id="insecure-setuid-wanted">insecure-setuid-wanted</h3>
+<p>HAProxy doesn't need to call executables at run time (except when using
+external checks which are strongly recommended against), and is even expected
+to isolate itself into an empty chroot. As such, there basically is no valid
+reason to allow a setuid executable to be called without the user being fully
+aware of the risks. In a situation where HAProxy would need to call external
+checks and/or disable chroot, exploiting a vulnerability in a library or in
+HAProxy itself could lead to the execution of an external program. On Linux
+it is possible to lock the process so that any setuid bit present on such an
+executable is ignored. This significantly reduces the risk of privilege
+escalation in such a situation. This is what HAProxy does by default. In case
+this causes a problem to an external check (for example one which would need
+the "ping" command), then it is possible to disable this protection by
+explicitly adding this directive in the global section. If enabled, it is
+possible to turn it back off by prefixing it with the "no" keyword.</p>
+<h3 class="keyword" id="issuers-chain-path">issuers-chain-path &lt;dir&gt;</h3>
+<p>Assigns a directory to load certificate chain for issuer completion. All
+files must be in PEM format. For certificates loaded with "crt" or "<a class="xr" href="haproxy-5.1.html#crt-list">crt-list</a>",
+if certificate chain is not included in PEM (also commonly known as
+intermediate certificate), HAProxy will complete chain if the issuer of the
+certificate corresponds to the first certificate of the chain loaded with
+"<a class="xr" href="#issuers-chain-path">issuers-chain-path</a>".
+A "crt" file with PrivateKey+Certificate+IntermediateCA2+IntermediateCA1
+could be replaced with PrivateKey+Certificate. HAProxy will complete the
+chain if a file with IntermediateCA2+IntermediateCA1 is present in
+"<a class="xr" href="#issuers-chain-path">issuers-chain-path</a>" directory. All other certificates with the same issuer
+will share the chain in memory.</p>
+<h3 class="keyword" id="localpeer">localpeer &lt;name&gt;</h3>
+<p>Sets the local instance's peer name. It will be ignored if the "-L"
+command line argument is specified or if used after "<a class="xr" href="haproxy-3.3.html#peers">peers</a>" section
+definitions. In such cases, a warning message will be emitted during
+the configuration parsing.</p>
+<p>This option will also set the HAPROXY_LOCALPEER environment variable.
+See also "-L" in the management guide and "<a class="xr" href="haproxy-3.3.html#peers">peers</a>" section below.</p>
+<h3 class="keyword" id="log">log &lt;address&gt; [len &lt;length&gt;] [format &lt;format&gt;] [sample &lt;ranges&gt;:&lt;sample_size&gt;]
+<br>&lt;facility&gt; [max level [min level]]</h3>
+<p>Adds a global syslog server. Several global servers can be defined. They
+will receive logs for starts and exits, as well as all logs from proxies
+configured with "log global".</p>
+<p>&lt;address&gt; can be one of:</p>
+<div class="manual-item">
+<p>- An IPv4 address optionally followed by a colon and a UDP port. If
+no port is specified, 514 is used by default (the standard syslog
+port).</p>
+</div>
+<div class="manual-item">
+<p>- An IPv6 address followed by a colon and optionally a UDP port. If
+no port is specified, 514 is used by default (the standard syslog
+port).</p>
+</div>
+<div class="manual-item">
+<p>- A filesystem path to a datagram UNIX domain socket, keeping in mind
+considerations for chroot (be sure the path is accessible inside
+the chroot) and uid/gid (be sure the path is appropriately
+writable).</p>
+</div>
+<div class="manual-item">
+<p>- A file descriptor number in the form "fd@&lt;number&gt;", which may point
+to a pipe, terminal, or socket. In this case unbuffered logs are used
+and one writev() call per log is performed. This is a bit expensive
+but acceptable for most workloads. Messages sent this way will not be
+truncated but may be dropped, in which case the DroppedLogs counter
+will be incremented. The writev() call is atomic even on pipes for
+messages up to PIPE_BUF size, which POSIX recommends to be at least
+512 and which is 4096 bytes on most modern operating systems. Any
+larger message may be interleaved with messages from other processes.
+Exceptionally for debugging purposes the file descriptor may also be
+directed to a file, but doing so will significantly slow HAProxy down
+as non-blocking calls will be ignored. Also there will be no way to
+purge nor rotate this file without restarting the process. Note that
+the configured syslog format is preserved, so the output is suitable
+for use with a TCP syslog server. See also the "short" and "raw"
+format below.</p>
+</div>
+<div class="manual-item">
+<p>- "stdout" / "stderr", which are respectively aliases for "fd@1" and
+"fd@2", see above.</p>
+</div>
+<div class="manual-item">
+<p>- A ring buffer in the form "ring@&lt;name&gt;", which will correspond to an
+in-memory ring buffer accessible over the CLI using the "show events"
+command, which will also list existing rings and their sizes. Such
+buffers are lost on reload or restart but when used as a complement
+this can help troubleshooting by having the logs instantly available.</p>
+</div>
+<p>You may want to reference some environment variables in the address
+parameter, see section <a class="xr" href="haproxy-2.html#2.3">2.3</a> about environment variables.</p>
+<dl>
+<dt id="length"><code>&lt;length&gt;</code></dt>
+<dd>
+<p>is an optional maximum line length. Log lines larger than this value
+will be truncated before being sent. The reason is that syslog
+servers act differently on log line length. All servers support the
+default value of 1024, but some servers simply drop larger lines
+while others do log them. If a server supports long lines, it may
+make sense to set this value here in order to avoid truncating long
+lines. Similarly, if a server drops long lines, it is preferable to
+truncate them before sending them. Accepted values are 80 to 65535
+inclusive. The default value of 1024 is generally fine for all
+standard usages. Some specific cases of long captures or
+JSON-formatted logs may require larger values. You may also need to
+increase "<a class="xr" href="haproxy-3.2.html#tune.http.logurilen">tune.http.logurilen</a>" if your request URIs are truncated.</p>
+</dd>
+</dl>
+<dl>
+<dt id="format"><code>&lt;format&gt;</code></dt>
+<dd>
+<p>is the log format used when generating syslog messages. It may be
+one of the following :</p>
+</dd>
+</dl>
+<dl>
+<dt id="local"><code>local</code></dt>
+<dd>
+<p>Analog to rfc3164 syslog message format except that hostname
+field is stripped. This is the default.
+Note: option "<a class="xr" href="#log-send-hostname">log-send-hostname</a>" switches the default to
+rfc3164.</p>
+</dd>
+</dl>
+<dl>
+<dt id="rfc3164"><code>rfc3164</code></dt>
+<dd>
+<p>The RFC3164 syslog message format.
+(https://tools.ietf.org/html/rfc3164)</p>
+</dd>
+</dl>
+<dl>
+<dt id="rfc5424"><code>rfc5424</code></dt>
+<dd>
+<p>The RFC5424 syslog message format.
+(https://tools.ietf.org/html/rfc5424)</p>
+</dd>
+</dl>
+<dl>
+<dt id="priority"><code>priority</code></dt>
+<dd>
+<p>A message containing only a level plus syslog facility between
+angle brackets such as '&lt;63&gt;', followed by the text. The PID,
+date, time, process name and system name are omitted. This is
+designed to be used with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="short"><code>short</code></dt>
+<dd>
+<p>A message containing only a level between angle brackets such as
+'&lt;3&gt;', followed by the text. The PID, date, time, process name
+and system name are omitted. This is designed to be used with a
+local log server. This format is compatible with what the systemd
+logger consumes.</p>
+</dd>
+</dl>
+<pre>timed     A message containing only a level between angle brackets such as
+         '&lt;3&gt;', followed by ISO date and by the text. The PID, process
+          name and system name are omitted. This is designed to be
+          used with a local log server.</pre>
+<dl>
+<dt id="iso"><code>iso</code></dt>
+<dd>
+<p>A message containing only the ISO date, followed by the text.
+The PID, process name and system name are omitted. This is
+designed to be used with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="raw"><code>raw</code></dt>
+<dd>
+<p>A message containing only the text. The level, PID, date, time,
+process name and system name are omitted. This is designed to be
+used in containers or during development, where the severity only
+depends on the file descriptor used (stdout/stderr).</p>
+</dd>
+</dl>
+<dl>
+<dt id="ranges"><code>&lt;ranges&gt;</code></dt>
+<dd>
+<p>A list of comma-separated ranges to identify the logs to sample.
+This is used to balance the load of the logs to send to the log
+server. The limits of the ranges cannot be null. They are numbered
+from 1. The size or period (in number of logs) of the sample must be
+set with &lt;sample_size&gt; parameter.</p>
+</dd>
+</dl>
+<pre>&lt;sample_size&gt;
+           The size of the sample in number of logs to consider when balancing
+           their logging loads. It is used to balance the load of the logs to
+           send to the syslog server. This size must be greater or equal to the
+           maximum of the high limits of the ranges.
+           (see also &lt;ranges&gt; parameter).</pre>
+<p>&lt;facility&gt; must be one of the 24 standard syslog facilities :</p>
+<pre>kern   user   mail   daemon auth   syslog lpr    news
+uucp   cron   auth2  ftp    ntp    audit  alert  cron2
+local0 local1 local2 local3 local4 local5 local6 local7</pre>
+<p>Note that the facility is ignored for the "short" and "raw"
+formats, but still required as a positional field. It is
+recommended to use "<a class="xr" href="#daemon">daemon</a>" in this case to make it clear that
+it's only supposed to be used locally.</p>
+<p>An optional level can be specified to filter outgoing messages. By default,
+all messages are sent. If a maximum level is specified, only messages with a
+severity at least as important as this level will be sent. An optional minimum
+level can be specified. If it is set, logs emitted with a more severe level
+than this one will be capped to this level. This is used to avoid sending
+"emerg" messages on all terminals on some default syslog configurations.
+Eight levels are known :</p>
+<pre>emerg  alert  crit   err    warning notice info  debug</pre>
+<h3 class="keyword" id="log-send-hostname">log-send-hostname [&lt;string&gt;]</h3>
+<p>Sets the hostname field in the syslog header. If optional "string" parameter
+is set the header is set to the string contents, otherwise uses the hostname
+of the system. Generally used if one is not relaying logs through an
+intermediate syslog server or for simply customizing the hostname printed in
+the logs.</p>
+<h3 class="keyword" id="log-tag">log-tag &lt;string&gt;</h3>
+<p>Sets the tag field in the syslog header to this string. It defaults to the
+program name as launched from the command line, which usually is "haproxy".
+Sometimes it can be useful to differentiate between multiple processes
+running on the same host. See also the per-proxy "<a class="xr" href="#log-tag">log-tag</a>" directive.</p>
+<h3 class="keyword" id="lua-load">lua-load &lt;file&gt;</h3>
+<p>This global directive loads and executes a Lua file in the shared context
+that is visible to all threads. Any variable set in such a context is visible
+from any thread. This is the easiest and recommended way to load Lua programs
+but it will not scale well if a lot of Lua calls are performed, as only one
+thread may be running on the global state at a time. A program loaded this
+way will always see 0 in the "core.thread" variable. This directive can be
+used multiple times.</p>
+<h3 class="keyword" id="lua-load-per-thread">lua-load-per-thread &lt;file&gt;</h3>
+<p>This global directive loads and executes a Lua file into each started thread.
+Any global variable has a thread-local visibility so that each thread could
+see a different value. As such it is strongly recommended not to use global
+variables in programs loaded this way. An independent copy is loaded and
+initialized for each thread, everything is done sequentially and in the
+thread's numeric order from 1 to nbthread. If some operations need to be
+performed only once, the program should check the "core.thread" variable to
+figure what thread is being initialized. Programs loaded this way will run
+concurrently on all threads and will be highly scalable. This is the
+recommended way to load simple functions that register sample-fetches,
+converters, actions or services once it is certain the program doesn't depend
+on global variables. For the sake of simplicity, the directive is available
+even if only one thread is used and even if threads are disabled (in which
+case it will be equivalent to lua-load). This directive can be used multiple
+times.</p>
+<h3 class="keyword" id="lua-prepend-path">lua-prepend-path &lt;string&gt; [&lt;type&gt;]</h3>
+<pre>Prepends the given string followed by a semicolon to Lua's package.&lt;type&gt;
+variable.
+&lt;type&gt; must either be "path" or "cpath". If &lt;type&gt; is not given it defaults
+to "path".</pre>
+<p>Lua's paths are semicolon delimited lists of patterns that specify how the
+`require` function attempts to find the source file of a library. Question
+marks (?) within a pattern will be replaced by module name. The path is
+evaluated left to right. This implies that paths that are prepended later
+will be checked earlier.</p>
+<p>As an example by specifying the following path:</p>
+<pre>lua-prepend-path /usr/share/haproxy-lua/?/init.lua
+lua-prepend-path /usr/share/haproxy-lua/?.lua</pre>
+<p>When `require "example"` is being called Lua will first attempt to load the
+/usr/share/haproxy-lua/example.lua script, if that does not exist the
+/usr/share/haproxy-lua/example/init.lua will be attempted and the default
+paths if that does not exist either.</p>
+<p>See https://www.lua.org/pil/8.1.html for the details within the Lua
+documentation.</p>
+<h3 class="keyword" id="master-worker">master-worker [no-exit-on-failure]</h3>
+<p>Master-worker mode. It is equivalent to the command line "-W" argument.
+This mode will launch a "master" which will monitor the "workers". Using
+this mode, you can reload HAProxy directly by sending a SIGUSR2 signal to
+the master. The master-worker mode is compatible either with the foreground
+or daemon mode.</p>
+<p>By default, if a worker exits with a bad return code, in the case of a
+segfault for example, all workers will be killed, and the master will leave.
+It is convenient to combine this behavior with Restart=on-failure in a
+systemd unit file in order to relaunch the whole process. If you don't want
+this behavior, you must use the keyword "no-exit-on-failure".</p>
+<p>See also "-W" in the management guide.</p>
+<h3 class="keyword" id="mworker-max-reloads">mworker-max-reloads &lt;number&gt;</h3>
+<p>In master-worker mode, this option limits the number of time a worker can
+survive to a reload. If the worker did not leave after a reload, once its
+number of reloads is greater than this number, the worker will receive a
+SIGTERM. This option helps to keep under control the number of workers.
+See also "show proc" in the Management Guide.</p>
+<h3 class="keyword" id="nbthread">nbthread &lt;number&gt;</h3>
+<p>This setting is only available when support for threads was built in. It
+makes HAProxy run on &lt;number&gt; threads. "<a class="xr" href="#nbthread">nbthread</a>" also works when HAProxy is
+started in foreground. On some platforms supporting CPU affinity, the default
+"<a class="xr" href="#nbthread">nbthread</a>" value is automatically set to the number of CPUs the process is
+bound to upon startup. This means that the thread count can easily be
+adjusted from the calling process using commands like "taskset" or "cpuset".
+Otherwise, this value defaults to 1. The default value is reported in the
+output of "haproxy -vv".</p>
+<h3 class="keyword" id="numa-cpu-mapping">numa-cpu-mapping</h3>
+<p>If running on a NUMA-aware platform, HAProxy inspects on startup the CPU
+topology of the machine. If a multi-socket machine is detected, the affinity
+is automatically calculated to run on the CPUs of a single node. This is done
+in order to not suffer from the performance penalties caused by the
+inter-socket bus latency. However, if the applied binding is non optimal on a
+particular architecture, it can be disabled with the statement 'no
+numa-cpu-mapping'. This automatic binding is also not applied if a nbthread
+statement is present in the configuration, or the affinity of the process is
+already specified, for example via the 'cpu-map' directive or the taskset
+utility.</p>
+<h3 class="keyword" id="pidfile">pidfile &lt;pidfile&gt;</h3>
+<p>Writes PIDs of all daemons into file &lt;pidfile&gt; when daemon mode or writes PID
+of master process into file &lt;pidfile&gt; when master-worker mode. This option is
+equivalent to the "-p" command line argument. The file must be accessible to
+the user starting the process. See also "<a class="xr" href="#daemon">daemon</a>" and "<a class="xr" href="#master-worker">master-worker</a>".</p>
+<h3 class="keyword" id="pp2-never-send-local">pp2-never-send-local</h3>
+<p>A bug in the PROXY protocol v2 implementation was present in HAProxy up to
+version 2.1, causing it to emit a PROXY command instead of a LOCAL command
+for health checks. This is particularly minor but confuses some servers'
+logs. Sadly, the bug was discovered very late and revealed that some servers
+which possibly only tested their PROXY protocol implementation against
+HAProxy fail to properly handle the LOCAL command, and permanently remain in
+the "down" state when HAProxy checks them. When this happens, it is possible
+to enable this global option to revert to the older (bogus) behavior for the
+time it takes to contact the affected components' vendors and get them fixed.
+This option is disabled by default and acts on all servers having the
+"<a class="xr" href="haproxy-5.2.html#send-proxy-v2">send-proxy-v2</a>" statement.</p>
+<h3 class="keyword" id="presetenv">presetenv &lt;name&gt; &lt;value&gt;</h3>
+<p>Sets environment variable &lt;name&gt; to value &lt;value&gt;. If the variable exists, it
+is NOT overwritten. The changes immediately take effect so that the next line
+in the configuration file sees the new value. See also "<a class="xr" href="#setenv">setenv</a>", "<a class="xr" href="#resetenv">resetenv</a>",
+and "<a class="xr" href="#unsetenv">unsetenv</a>".</p>
+<h3 class="keyword" id="resetenv">resetenv [&lt;name&gt; ...]</h3>
+<p>Removes all environment variables except the ones specified in argument. It
+allows to use a clean controlled environment before setting new values with
+setenv or unsetenv. Please note that some internal functions may make use of
+some environment variables, such as time manipulation functions, but also
+OpenSSL or even external checks. This must be used with extreme care and only
+after complete validation. The changes immediately take effect so that the
+next line in the configuration file sees the new environment. See also
+"<a class="xr" href="#setenv">setenv</a>", "<a class="xr" href="#presetenv">presetenv</a>", and "<a class="xr" href="#unsetenv">unsetenv</a>".</p>
+<h3 class="keyword" id="stats-bind-process">stats bind-process [ all | odd | even | &lt;process_num&gt;[-[process_num&gt;]] ] ...</h3>
+<p>Deprecated. Before threads were supported, this was used to force some stats
+instances on certain processes only. The default and only accepted value is
+"1" (along with "all" and "<a class="xr" href="haproxy-7.3.1.html#odd">odd</a>" which alias it). Do not use this setting.</p>
+<h3 class="keyword" id="server-state-base">server-state-base &lt;directory&gt;</h3>
+<p>Specifies the directory prefix to be prepended in front of all servers state
+file names which do not start with a '/'. See also "<a class="xr" href="#server-state-file">server-state-file</a>",
+"<a class="xr" href="haproxy-4.2-http-response.html#load-server-state-from-file">load-server-state-from-file</a>" and "<a class="xr" href="haproxy-4.2-server.html#server-state-file-name">server-state-file-name</a>".</p>
+<h3 class="keyword" id="server-state-file">server-state-file &lt;file&gt;</h3>
+<p>Specifies the path to the file containing state of servers. If the path starts
+with a slash ('/'), it is considered absolute, otherwise it is considered
+relative to the directory specified using "<a class="xr" href="#server-state-base">server-state-base</a>" (if set) or to
+the current directory. Before reloading HAProxy, it is possible to save the
+servers' current state using the stats command "show servers state". The
+output of this command must be written in the file pointed by &lt;file&gt;. When
+starting up, before handling traffic, HAProxy will read, load and apply state
+for each server found in the file and available in its current running
+configuration. See also "<a class="xr" href="#server-state-base">server-state-base</a>" and "show servers state",
+"<a class="xr" href="haproxy-4.2-http-response.html#load-server-state-from-file">load-server-state-from-file</a>" and "<a class="xr" href="haproxy-4.2-server.html#server-state-file-name">server-state-file-name</a>"</p>
+<h3 class="keyword" id="set-dumpable">set-dumpable</h3>
+<p>This option is better left disabled by default and enabled only upon a
+developer's request. If it has been enabled, it may still be forcibly
+disabled by prefixing it with the "no" keyword. It has no impact on
+performance nor stability but will try hard to re-enable core dumps that were
+possibly disabled by file size limitations (ulimit -f), core size limitations
+(ulimit -c), or "dumpability" of a process after changing its UID/GID (such
+as /proc/sys/fs/suid_dumpable on Linux). Core dumps might still be limited by
+the current directory's permissions (check what directory the file is started
+from), the chroot directory's permission (it may be needed to temporarily
+disable the chroot directive or to move it to a dedicated writable location),
+or any other system-specific constraint. For example, some Linux flavours are
+notorious for replacing the default core file with a path to an executable
+not even installed on the system (check /proc/sys/kernel/core_pattern). Often,
+simply writing "core", "core.%p" or "/var/log/core/core.%p" addresses the
+issue. When trying to enable this option waiting for a rare issue to
+re-appear, it's often a good idea to first try to obtain such a dump by
+issuing, for example, "kill -11" to the "haproxy" process and verify that it
+leaves a core where expected when dying.</p>
+<h3 class="keyword" id="set-var">set-var &lt;var-name&gt; &lt;expr&gt;</h3>
+<p>Sets the process-wide variable '&lt;var-name&gt;' to the result of the evaluation
+of the sample expression &lt;expr&gt;. The variable '&lt;var-name&gt;' may only be a
+process-wide variable (using the 'proc.' prefix). It works exactly like the
+'set-var' action in TCP or HTTP rules except that the expression is evaluated
+at configuration parsing time and that the variable is instantly set. The
+sample fetch functions and converters permitted in the expression are only
+those using internal data, typically 'int(value)' or 'str(value)'. It is
+possible to reference previously allocated variables as well. These variables
+will then be readable (and modifiable) from the regular rule sets.</p>
+<p>Example:</p>
+<pre>global
+    set-var proc.current_state str(primary)
+    set-var proc.prio int(100)
+    set-var proc.threshold int(200),sub(proc.prio)</pre>
+<h3 class="keyword" id="set-var-fmt">set-var-fmt &lt;var-name&gt; &lt;fmt&gt;</h3>
+<p>Sets the process-wide variable '&lt;var-name&gt;' to the string resulting from the
+evaluation of the log-format &lt;fmt&gt;. The variable '&lt;var-name&gt;' may only be a
+process-wide variable (using the 'proc.' prefix). It works exactly like the
+'set-var-fmt' action in TCP or HTTP rules except that the expression is
+evaluated at configuration parsing time and that the variable is instantly
+set. The sample fetch functions and converters permitted in the expression
+are only those using internal data, typically 'int(value)' or 'str(value)'.
+It is possible to reference previously allocated variables as well. These
+variables will then be readable (and modifiable) from the regular rule sets.
+Please see section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a> for details on the log-format syntax.</p>
+<p>Example:</p>
+<pre>global
+    set-var-fmt proc.current_state "primary"
+    set-var-fmt proc.bootid        "%pid|%t"</pre>
+<h3 class="keyword" id="setenv">setenv &lt;name&gt; &lt;value&gt;</h3>
+<p>Sets environment variable &lt;name&gt; to value &lt;value&gt;. If the variable exists, it
+is overwritten. The changes immediately take effect so that the next line in
+the configuration file sees the new value. See also "<a class="xr" href="#presetenv">presetenv</a>", "<a class="xr" href="#resetenv">resetenv</a>",
+and "<a class="xr" href="#unsetenv">unsetenv</a>".</p>
+<h3 class="keyword" id="ssl-default-bind-ciphers">ssl-default-bind-ciphers &lt;ciphers&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+the default string describing the list of cipher algorithms ("cipher suite")
+that are negotiated during the SSL/TLS handshake up to TLSv1.2 for all
+"bind" lines which do not explicitly define theirs. The format of the string
+is defined in "man 1 ciphers" from OpenSSL man pages. For background
+information and recommendations see e.g.
+(https://wiki.mozilla.org/Security/Server_Side_TLS) and
+(https://mozilla.github.io/server-side-tls/ssl-config-generator/). For TLSv1.3
+cipher configuration, please check the "<a class="xr" href="#ssl-default-bind-ciphersuites">ssl-default-bind-ciphersuites</a>" keyword.
+Please check the "bind" keyword for more information.</p>
+<h3 class="keyword" id="ssl-default-bind-ciphersuites">ssl-default-bind-ciphersuites &lt;ciphersuites&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in and
+OpenSSL 1.1.1 or later was used to build HAProxy. It sets the default string
+describing the list of cipher algorithms ("cipher suite") that are negotiated
+during the TLSv1.3 handshake for all "bind" lines which do not explicitly define
+theirs. The format of the string is defined in
+"man 1 ciphers" from OpenSSL man pages under the section "ciphersuites". For
+cipher configuration for TLSv1.2 and earlier, please check the
+"<a class="xr" href="#ssl-default-bind-ciphers">ssl-default-bind-ciphers</a>" keyword. Please check the "bind" keyword for more
+information.</p>
+<h3 class="keyword" id="ssl-default-bind-curves">ssl-default-bind-curves &lt;curves&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+the default string describing the list of elliptic curves algorithms ("curve
+suite") that are negotiated during the SSL/TLS handshake with ECDHE. The format
+of the string is a colon-delimited list of curve name.
+Please check the "bind" keyword for more information.</p>
+<h3 class="keyword" id="ssl-default-bind-options">ssl-default-bind-options [&lt;option&gt;]...</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+default ssl-options to force on all "bind" lines. Please check the "bind"
+keyword to see available options.</p>
+<p>Example:</p>
+<pre>global
+   ssl-default-bind-options ssl-min-ver TLSv1.0 no-tls-tickets</pre>
+<h3 class="keyword" id="ssl-default-server-ciphers">ssl-default-server-ciphers &lt;ciphers&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It
+sets the default string describing the list of cipher algorithms that are
+negotiated during the SSL/TLS handshake up to TLSv1.2 with the server,
+for all "server" lines which do not explicitly define theirs. The format of
+the string is defined in "man 1 ciphers" from OpenSSL man pages. For background
+information and recommendations see e.g.
+(https://wiki.mozilla.org/Security/Server_Side_TLS) and
+(https://mozilla.github.io/server-side-tls/ssl-config-generator/).
+For TLSv1.3 cipher configuration, please check the
+"<a class="xr" href="#ssl-default-server-ciphersuites">ssl-default-server-ciphersuites</a>" keyword. Please check the "server" keyword
+for more information.</p>
+<h3 class="keyword" id="ssl-default-server-ciphersuites">ssl-default-server-ciphersuites &lt;ciphersuites&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in and
+OpenSSL 1.1.1 or later was used to build HAProxy. It sets the default
+string describing the list of cipher algorithms that are negotiated during
+the TLSv1.3 handshake with the server, for all "server" lines which do not
+explicitly define theirs. The format of the string is defined in
+"man 1 ciphers" from OpenSSL man pages under the section "ciphersuites". For
+cipher configuration for TLSv1.2 and earlier, please check the
+"<a class="xr" href="#ssl-default-server-ciphers">ssl-default-server-ciphers</a>" keyword. Please check the "server" keyword for
+more information.</p>
+<h3 class="keyword" id="ssl-default-server-options">ssl-default-server-options [&lt;option&gt;]...</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+default ssl-options to force on all "server" lines. Please check the "server"
+keyword to see available options.</p>
+<h3 class="keyword" id="ssl-dh-param-file">ssl-dh-param-file &lt;file&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in. It sets
+the default DH parameters that are used during the SSL/TLS handshake when
+ephemeral Diffie-Hellman (DHE) key exchange is used, for all "bind" lines
+which do not explicitly define theirs. It will be overridden by custom DH
+parameters found in a bind certificate file if any. If custom DH parameters
+are not specified either by using ssl-dh-param-file or by setting them
+directly in the certificate file, DHE ciphers will not be used, unless
+tune.ssl.default-dh-param is set. In this latter case, pre-defined DH
+parameters of the specified size will be used. Custom parameters are known to
+be more secure and therefore their use is recommended.
+Custom DH parameters may be generated by using the OpenSSL command
+"openssl dhparam &lt;size&gt;", where size should be at least 2048, as 1024-bit DH
+parameters should not be considered secure anymore.</p>
+<h3 class="keyword" id="ssl-propquery">ssl-propquery &lt;query&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in and when
+OpenSSL's version is at least 3.0. It allows to define a default property
+string used when fetching algorithms in providers. It behave the same way as
+the openssl propquery option and it follows the same syntax (described in
+https://www.openssl.org/docs/man3.0/man7/property.html). For instance, if you
+have two providers loaded, the foo one and the default one, the propquery
+"?provider=foo" allows to pick the algorithm implementations provided by the
+foo provider by default, and to fallback on the default provider's one if it
+was not found.</p>
+<h3 class="keyword" id="ssl-provider">ssl-provider &lt;name&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in and when
+OpenSSL's version is at least 3.0. It allows to load a provider during init.
+If loading is successful, any capabilities provided by the loaded provider
+might be used by HAProxy. Multiple 'ssl-provider' options can be specified in
+a configuration file. The providers will be loaded in their order of
+appearance.</p>
+<p>Please note that loading a provider explicitly prevents OpenSSL from loading
+the 'default' provider automatically. OpenSSL also allows to define the
+providers that should be loaded directly in its configuration file
+(openssl.cnf for instance) so it is not necessary to use this 'ssl-provider'
+option to load providers. The "show ssl providers" CLI command can be used to
+show all the providers that were successfully loaded.</p>
+<p>The default search path of OpenSSL provider can be found in the output of the
+"openssl version -a" command. If the provider is in another directory, you
+can set the OPENSSL_MODULES environment variable, which takes the directory
+where your provider can be found.</p>
+<pre>See also "ssl-propquery" and "ssl-provider-path".</pre>
+<h3 class="keyword" id="ssl-provider-path">ssl-provider-path &lt;path&gt;</h3>
+<p>This setting is only available when support for OpenSSL was built in and when
+OpenSSL's version is at least 3.0. It allows to specify the search path that
+is to be used by OpenSSL for looking for providers. It behaves the same way
+as the OPENSSL_MODULES environment variable. It will be used for any
+following 'ssl-provider' option or until a new 'ssl-provider-path' is
+defined.
+See also "<a class="xr" href="#ssl-provider">ssl-provider</a>".</p>
+<h3 class="keyword" id="ssl-load-extra-del-ext">ssl-load-extra-del-ext</h3>
+<p>This setting allows to configure the way HAProxy does the lookup for the
+extra SSL files. By default HAProxy adds a new extension to the filename.
+(ex: with "foobar.crt" load "foobar.crt.key"). With this option enabled,
+HAProxy removes the extension before adding the new one (ex: with
+"foobar.crt" load "foobar.key").</p>
+<pre>Your crt file must have a ".crt" extension for this option to work.</pre>
+<p>This option is not compatible with bundle extensions (.ecdsa, .rsa. .dsa)
+and won't try to remove them.</p>
+<pre>This option is disabled by default. See also "ssl-load-extra-files".</pre>
+<h3 class="keyword" id="ssl-load-extra-files">ssl-load-extra-files &lt;none|all|bundle|sctl|ocsp|issuer|key&gt;*</h3>
+<p>This setting alters the way HAProxy will look for unspecified files during
+the loading of the SSL certificates. This option applies to certificates
+associated to "bind" lines as well as "server" lines but some of the extra
+files will not have any functional impact for "server" line certificates.</p>
+<p>By default, HAProxy discovers automatically a lot of files not specified in
+the configuration, and you may want to disable this behavior if you want to
+optimize the startup time.</p>
+<p>"none": Only load the files specified in the configuration. Don't try to load
+a certificate bundle if the file does not exist. In the case of a directory,
+it won't try to bundle the certificates if they have the same basename.</p>
+<p>"all": This is the default behavior, it will try to load everything,
+bundles, sctl, ocsp, issuer, key.</p>
+<p>"bundle": When a file specified in the configuration does not exist, HAProxy
+will try to load a "cert bundle". Certificate bundles are only managed on the
+frontend side and will not work for backend certificates.</p>
+<p>Starting from HAProxy 2.3, the bundles are not loaded in the same OpenSSL
+certificate store, instead it will loads each certificate in a separate
+store which is equivalent to declaring multiple "crt". OpenSSL 1.1.1 is
+required to achieve this. Which means that bundles are now used only for
+backward compatibility and are not mandatory anymore to do an hybrid RSA/ECC
+bind configuration.</p>
+<p>To associate these PEM files into a "cert bundle" that is recognized by
+HAProxy, they must be named in the following way: All PEM files that are to
+be bundled must have the same base name, with a suffix indicating the key
+type. Currently, three suffixes are supported: rsa, dsa and ecdsa. For
+example, if www.example.com has two PEM files, an RSA file and an ECDSA
+file, they must be named: "example.pem.rsa" and "example.pem.ecdsa". The
+first part of the filename is arbitrary; only the suffix matters. To load
+this bundle into HAProxy, specify the base name only:</p>
+<pre>Example :  bind :8443 ssl crt example.pem</pre>
+<p>Note that the suffix is not given to HAProxy; this tells HAProxy to look for
+a cert bundle.</p>
+<p>HAProxy will load all PEM files in the bundle as if they were configured
+separately in several "crt".</p>
+<p>The bundle loading does not have an impact anymore on the directory loading
+since files are loading separately.</p>
+<p>On the CLI, bundles are seen as separate files, and the bundle extension is
+required to commit them.</p>
+<p>OCSP files (.ocsp), issuer files (.issuer), Certificate Transparency (.sctl)
+as well as private keys (.key) are supported with multi-cert bundling.</p>
+<p>"sctl": Try to load "&lt;basename&gt;.sctl" for each crt keyword. If provided for
+a backend certificate, it will be loaded but will not have any functional
+impact.</p>
+<p>"ocsp": Try to load "&lt;basename&gt;.ocsp" for each crt keyword. If provided for
+a backend certificate, it will be loaded but will not have any functional
+impact.</p>
+<p>"issuer": Try to load "&lt;basename&gt;.issuer" if the issuer of the OCSP file is
+not provided in the PEM file. If provided for a backend certificate, it will
+be loaded but will not have any functional impact.</p>
+<p>"key": If the private key was not provided by the PEM file, try to load a
+file "&lt;basename&gt;.key" containing a private key.</p>
+<pre>The default behavior is "all".</pre>
+<p>Example:</p>
+<pre>ssl-load-extra-files bundle sctl
+ssl-load-extra-files sctl ocsp issuer
+ssl-load-extra-files none</pre>
+<p>See also: "crt", section <a class="xr" href="haproxy-5.1.html#5.1">5.1</a> about bind options and section <a class="xr" href="haproxy-5.2.html#5.2">5.2</a> about server
+options.</p>
+<h3 class="keyword" id="ssl-server-verify">ssl-server-verify [none|required]</h3>
+<p>The default behavior for SSL verify on servers side. If specified to 'none',
+servers certificates are not verified. The default is 'required' except if
+forced using cmdline option '-dV'.</p>
+<h3 class="keyword" id="ssl-skip-self-issued-ca">ssl-skip-self-issued-ca</h3>
+<p>Self issued CA, aka x509 root CA, is the anchor for chain validation: as a
+server is useless to send it, client must have it. Standard configuration
+need to not include such CA in PEM file. This option allows you to keep such
+CA in PEM file without sending it to the client. Use case is to provide
+issuer for ocsp without the need for '.issuer' file and be able to share it
+with 'issuers-chain-path'. This concerns all certificates without intermediate
+certificates. It's useless for BoringSSL, .issuer is ignored because ocsp
+bits does not need it. Requires at least OpenSSL 1.0.2.</p>
+<h3 class="keyword" id="stats-maxconn">stats maxconn &lt;connections&gt;</h3>
+<p>By default, the stats socket is limited to 10 concurrent connections. It is
+possible to change this value with "<a class="xr" href="#stats-maxconn">stats maxconn</a>".</p>
+<h3 class="keyword" id="stats-socket">stats socket [&lt;address:port&gt;|&lt;path&gt;] [param*]</h3>
+<p>Binds a UNIX socket to &lt;path&gt; or a TCPv4/v6 address to &lt;address:port&gt;.
+Connections to this socket will return various statistics outputs and even
+allow some commands to be issued to change some runtime settings. Please
+consult section <a class="xr" href="haproxy-9.html#9.3">9.3</a> "Unix Socket commands" of Management Guide for more
+details.</p>
+<p>All parameters supported by "bind" lines are supported, for instance to
+restrict access to some users or their access rights. Please consult
+section <a class="xr" href="haproxy-5.1.html#5.1">5.1</a> for more information.</p>
+<h3 class="keyword" id="stats-timeout">stats timeout &lt;timeout, in milliseconds&gt;</h3>
+<p>The default timeout on the stats socket is set to 10 seconds. It is possible
+to change this value with "<a class="xr" href="#stats-timeout">stats timeout</a>". The value must be passed in
+milliseconds, or be suffixed by a time unit among { us, ms, s, m, h, d }.</p>
+<h3 class="keyword" id="strict-limits">strict-limits</h3>
+<p>Makes process fail at startup when a setrlimit fails. HAProxy tries to set the
+best setrlimit according to what has been calculated. If it fails, it will
+emit a warning. This option is here to guarantee an explicit failure of
+HAProxy when those limits fail. It is enabled by default. It may still be
+forcibly disabled by prefixing it with the "no" keyword.</p>
+<h3 class="keyword" id="thread-group">thread-group &lt;group&gt; [&lt;thread-range&gt;...]</h3>
+<p>This setting is only available when support for threads was built in. It
+enumerates the list of threads that will compose thread group &lt;group&gt;.
+Thread numbers and group numbers start at 1. Thread ranges are defined either
+using a single thread number at once, or by specifying the lower and upper
+bounds delimited by a dash '-' (e.g. "1-16"). Unassigned threads will be
+automatically assigned to unassigned thread groups, and thread groups
+defined with this directive will never receive more threads than those
+defined. Defining the same group multiple times overrides previous
+definitions with the new one. See also "<a class="xr" href="#nbthread">nbthread</a>" and "<a class="xr" href="#thread-groups">thread-groups</a>".</p>
+<h3 class="keyword" id="thread-groups">thread-groups &lt;number&gt;</h3>
+<p>This setting is only available when support for threads was built in. It
+makes HAProxy split its threads into &lt;number&gt; independent groups. At the
+moment, the limit is 1 and is also the default value. See also "<a class="xr" href="#nbthread">nbthread</a>".</p>
+<h3 class="keyword" id="uid">uid &lt;number&gt;</h3>
+<p>Changes the process's user ID to &lt;number&gt;. It is recommended that the user ID
+is dedicated to HAProxy or to a small set of similar daemons. HAProxy must
+be started with superuser privileges in order to be able to switch to another
+one. See also "<a class="xr" href="#gid">gid</a>" and "<a class="xr" href="#user">user</a>".</p>
+<h3 class="keyword" id="ulimit-n">ulimit-n &lt;number&gt;</h3>
+<p>Sets the maximum number of per-process file-descriptors to &lt;number&gt;. By
+default, it is automatically computed, so it is recommended not to use this
+option. If the intent is only to limit the number of file descriptors, better
+use "<a class="xr" href="#fd-hard-limit">fd-hard-limit</a>" instead.</p>
+<p>Note that the dynamic servers are not taken into account in this automatic
+resource calculation. If using a large number of them, it may be needed to
+manually specify this value.</p>
+<p>See also: fd-hard-limit, maxconn</p>
+<h3 class="keyword" id="unix-bind">unix-bind [ prefix &lt;prefix&gt; ] [ mode &lt;mode&gt; ] [ user &lt;user&gt; ] [ uid &lt;uid&gt; ]
+<br>[ group &lt;group&gt; ] [ gid &lt;gid&gt; ]</h3>
+<p>Fixes common settings to UNIX listening sockets declared in "bind" statements.
+This is mainly used to simplify declaration of those UNIX sockets and reduce
+the risk of errors, since those settings are most commonly required but are
+also process-specific. The &lt;prefix&gt; setting can be used to force all socket
+path to be relative to that directory. This might be needed to access another
+component's chroot. Note that those paths are resolved before HAProxy chroots
+itself, so they are absolute. The &lt;mode&gt;, &lt;user&gt;, &lt;uid&gt;, &lt;group&gt; and &lt;gid&gt;
+all have the same meaning as their homonyms used by the "bind" statement. If
+both are specified, the "bind" statement has priority, meaning that the
+"<a class="xr" href="#unix-bind">unix-bind</a>" settings may be seen as process-wide default settings.</p>
+<h3 class="keyword" id="unsetenv">unsetenv [&lt;name&gt; ...]</h3>
+<p>Removes environment variables specified in arguments. This can be useful to
+hide some sensitive information that are occasionally inherited from the
+user's environment during some operations. Variables which did not exist are
+silently ignored so that after the operation, it is certain that none of
+these variables remain. The changes immediately take effect so that the next
+line in the configuration file will not see these variables. See also
+"<a class="xr" href="#setenv">setenv</a>", "<a class="xr" href="#presetenv">presetenv</a>", and "<a class="xr" href="#resetenv">resetenv</a>".</p>
+<h3 class="keyword" id="user">user &lt;user name&gt;</h3>
+<p>Similar to "<a class="xr" href="#uid">uid</a>" but uses the UID of user name &lt;user name&gt; from /etc/passwd.
+See also "<a class="xr" href="#uid">uid</a>" and "<a class="xr" href="#group">group</a>".</p>
+<h3 class="keyword" id="node">node &lt;name&gt;</h3>
+<p>Only letters, digits, hyphen and underscore are allowed, like in DNS names.</p>
+<p>This statement is useful in HA configurations where two or more processes or
+servers share the same IP address. By setting a different node-name on all
+nodes, it becomes easy to immediately spot what server is handling the
+traffic.</p>
+<h3 class="keyword" id="wurfl-cache-size">wurfl-cache-size &lt;size&gt;</h3>
+<p>Sets the WURFL Useragent cache size. For faster lookups, already processed user
+agents are kept in a LRU cache :</p>
+<pre>- "0"     : no cache is used.
+- &lt;size&gt;  : size of lru cache in elements.</pre>
+<p>Please note that this option is only available when HAProxy has been compiled
+with USE_WURFL=1.</p>
+<h3 class="keyword" id="wurfl-data-file">wurfl-data-file &lt;file path&gt;</h3>
+<p>The path of the WURFL data file to provide device detection services. The
+file should be accessible by HAProxy with relevant permissions.</p>
+<p>Please note that this option is only available when HAProxy has been compiled
+with USE_WURFL=1.</p>
+<h3 class="keyword" id="wurfl-information-list">wurfl-information-list [&lt;capability&gt;]*</h3>
+<p>A space-delimited list of WURFL capabilities, virtual capabilities, property
+names we plan to use in injected headers. A full list of capability and
+virtual capability names is available on the Scientiamobile website :</p>
+<pre>https://www.scientiamobile.com/wurflCapability</pre>
+<p>Valid WURFL properties are:</p>
+<pre>- wurfl_id                    Contains the device ID of the matched device.
+
+- wurfl_root_id               Contains the device root ID of the matched
+                              device.
+
+- wurfl_isdevroot             Tells if the matched device is a root device.
+                              Possible values are "TRUE" or "FALSE".
+
+- wurfl_useragent             The original useragent coming with this
+                              particular web request.
+
+- wurfl_api_version           Contains a string representing the currently
+                              used Libwurfl API version.
+
+- wurfl_info                  A string containing information on the parsed
+                              wurfl.xml and its full path.
+
+- wurfl_last_load_time        Contains the UNIX timestamp of the last time
+                              WURFL has been loaded successfully.</pre>
+<div class="manual-item">
+<p>- wurfl_normalized_useragent  The normalized useragent.</p>
+</div>
+<p>Please note that this option is only available when HAProxy has been compiled
+with USE_WURFL=1.</p>
+<h3 class="keyword" id="wurfl-information-list-separator">wurfl-information-list-separator &lt;char&gt;</h3>
+<p>A char that will be used to separate values in a response header containing
+WURFL results. If not set that a comma (',') will be used by default.</p>
+<p>Please note that this option is only available when HAProxy has been compiled
+with USE_WURFL=1.</p>
+<h3 class="keyword" id="wurfl-patch-file">wurfl-patch-file [&lt;file path&gt;]</h3>
+<p>A list of WURFL patch file paths. Note that patches are loaded during startup
+thus before the chroot.</p>
+<p>Please note that this option is only available when HAProxy has been compiled
+with USE_WURFL=1.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 3 and 3.1 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

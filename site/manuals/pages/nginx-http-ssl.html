@@ -1,0 +1,799 @@
+<article class="man-page doc-page" data-page="nginx-http-ssl" lang="en">
+<h1 id="top"><span class="added">Module ngx_http_ssl_module</span></h1>
+<div id="summary">
+<p>The <code>ngx_http_ssl_module</code> module provides the
+necessary support for HTTPS.</p>
+<p>This module is not built by default, it should be enabled with the
+<code>--with-http_ssl_module</code>
+configuration parameter.</p>
+<div class="note">
+<p>This module requires the
+<a href="http://www.openssl.org">OpenSSL</a> library.</p>
+</div>
+</div>
+<h2 id="example"><span class="added">Example Configuration</span></h2>
+<p>To reduce the processor load it is recommended to</p>
+<ul>
+<li>
+<p>set the number of
+<a class="xr" href="nginx-core.html#worker_processes">worker processes</a>
+equal to the number of processors,</p>
+</li>
+<li>
+<p>enable
+<a class="xr" href="nginx-http-core.html#keepalive_timeout">keep-alive</a>
+connections,</p>
+</li>
+<li>
+<p>enable the <a class="xr" href="#ssl_session_cache_shared">shared</a> session cache,</p>
+</li>
+<li>
+<p>disable the <a class="xr" href="#ssl_session_cache_builtin">built-in</a> session cache,</p>
+</li>
+<li>
+<p>and possibly increase the session <a class="xr" href="#ssl_session_timeout">lifetime</a>
+(by default, 5 minutes):</p>
+</li>
+</ul>
+<pre><strong>worker_processes auto;</strong>
+
+http {
+
+    ...
+
+    server {
+        listen              443 ssl;
+        <strong>keepalive_timeout   70;</strong>
+
+        ssl_protocols       TLSv1 TLSv1.1 TLSv1.2;
+        ssl_ciphers         AES128-SHA:AES256-SHA:RC4-SHA:DES-CBC3-SHA:RC4-MD5;
+        ssl_certificate     /usr/local/nginx/conf/cert.pem;
+        ssl_certificate_key /usr/local/nginx/conf/cert.key;
+        <strong>ssl_session_cache   shared:SSL:10m;</strong>
+        <strong>ssl_session_timeout 10m;</strong>
+
+        ...
+    }</pre>
+<h2 id="directives"><span class="added">Directives</span></h2>
+<h3 class="keyword" id="ssl"><span class="added">ssl</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>This directive was made obsolete in version 1.15.0.
+The <code>ssl</code> parameter
+of the <a class="xr" href="nginx-http-core.html#listen"><span class="added">listen</span></a> directive
+should be used instead.</p>
+<h3 class="keyword" id="ssl_buffer_size"><span class="added">ssl_buffer_size</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_buffer_size</span></strong> <code><i>size</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_buffer_size</span> 16k<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.5.9<span class="added">.</span></p>
+<p>Sets the size of the buffer used for sending data.</p>
+<p>By default, the buffer size is 16k, which corresponds to minimal
+overhead when sending big responses.
+To minimize Time To First Byte it may be beneficial to use smaller values,
+for example:</p>
+<pre>ssl_buffer_size 4k;</pre>
+<h3 class="keyword" id="ssl_certificate"><span class="added">ssl_certificate</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_certificate</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Specifies a <code><i>file</i></code> with the certificate in the PEM format
+for the given virtual server.
+If intermediate certificates should be specified in addition to a primary
+certificate, they should be specified in the same file in the following
+order: the primary certificate comes first, then the intermediate certificates.
+A secret key in the PEM format may be placed in the same file.</p>
+<p>Since version 1.11.0,
+this directive can be specified multiple times
+to load certificates of different types, for example, RSA and ECDSA:</p>
+<pre>server {
+    listen              443 ssl;
+    server_name         example.com;
+
+    ssl_certificate     example.com.rsa.crt;
+    ssl_certificate_key example.com.rsa.key;
+
+    ssl_certificate     example.com.ecdsa.crt;
+    ssl_certificate_key example.com.ecdsa.key;
+
+    ...
+}</pre>
+<div class="note">
+<p>Only OpenSSL 1.0.2 or higher supports separate
+<a href="https://nginx.org/en/docs/http/configuring_https_servers.html#chains">certificate chains</a>
+for different certificates.
+With older versions, only one certificate chain can be used.</p>
+</div>
+<p>Since version 1.15.9, variables can be used in the <code><i>file</i></code> name
+when using OpenSSL 1.0.2 or higher:</p>
+<pre>ssl_certificate     $ssl_server_name.crt;
+ssl_certificate_key $ssl_server_name.key;</pre>
+<p>Note that using variables implies that
+a certificate will be loaded for each SSL handshake,
+and this may have a negative impact on performance.</p>
+<div id="ssl_certificate_data">
+<p>The value
+<code>data</code>:<code><i>$variable</i></code>
+can be specified instead of the <code><i>file</i></code> (1.15.10),
+which loads a certificate from a variable
+without using intermediate files.
+Note that inappropriate use of this syntax may have its security implications,
+such as writing secret key data to
+<a class="xr" href="nginx-core.html#error_log">error log</a>.</p>
+</div>
+<p>It should be kept in mind that due to the HTTPS protocol limitations
+for maximum interoperability virtual servers should listen on
+<a href="https://nginx.org/en/docs/http/configuring_https_servers.html#name_based_https_servers">different
+IP addresses</a>.</p>
+<h3 class="keyword" id="ssl_certificate_key"><span class="added">ssl_certificate_key</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_certificate_key</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Specifies a <code><i>file</i></code> with the secret key in the PEM format
+for the given virtual server.</p>
+<p>The value
+<code>engine</code>:<code><i>name</i></code>:<code><i>id</i></code>
+can be specified instead of the <code><i>file</i></code> (1.7.9),
+which loads a secret key with a specified <code><i>id</i></code>
+from the OpenSSL engine <code><i>name</i></code>.</p>
+<div id="ssl_certificate_key_data">
+<p>The value
+<code>data</code>:<code><i>$variable</i></code>
+can be specified instead of the <code><i>file</i></code> (1.15.10),
+which loads a secret key from a variable without using intermediate files.
+Note that inappropriate use of this syntax may have its security implications,
+such as writing secret key data to
+<a class="xr" href="nginx-core.html#error_log">error log</a>.</p>
+</div>
+<p>Since version 1.15.9, variables can be used in the <code><i>file</i></code> name
+when using OpenSSL 1.0.2 or higher.</p>
+<h3 class="keyword" id="ssl_ciphers"><span class="added">ssl_ciphers</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_ciphers</span></strong> <code><i>ciphers</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_ciphers</span> HIGH:!aNULL:!MD5<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Specifies the enabled ciphers.
+The ciphers are specified in the format understood by the
+OpenSSL library, for example:</p>
+<pre>ssl_ciphers ALL:!aNULL:!EXPORT56:RC4+RSA:+HIGH:+MEDIUM:+LOW:+SSLv2:+EXP;</pre>
+<p>The full list can be viewed using the
+“<code>openssl ciphers</code>” command.</p>
+<div class="note">
+<p>The previous versions of nginx used
+<a href="https://nginx.org/en/docs/http/configuring_https_servers.html#compatibility">different</a>
+ciphers by default.</p>
+</div>
+<h3 class="keyword" id="ssl_client_certificate"><span class="added">ssl_client_certificate</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_client_certificate</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Specifies a <code><i>file</i></code> with trusted CA certificates in the PEM format
+used to <a class="xr" href="#ssl_verify_client">verify</a> client certificates and
+OCSP responses if <a class="xr" href="#ssl_stapling"><span class="added">ssl_stapling</span></a> is enabled.</p>
+<p>The list of certificates will be sent to clients.
+If this is not desired, the <a class="xr" href="#ssl_trusted_certificate"><span class="added">ssl_trusted_certificate</span></a>
+directive can be used.</p>
+<h3 class="keyword" id="ssl_conf_command"><span class="added">ssl_conf_command</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_conf_command</span></strong> <code><i>name</i></code> <code><i>value</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.19.4<span class="added">.</span></p>
+<p>Sets arbitrary OpenSSL configuration
+<a href="https://www.openssl.org/docs/man1.1.1/man3/SSL_CONF_cmd.html">commands</a>.</p>
+<div class="note">
+<p>The directive is supported when using OpenSSL 1.0.2 or higher.</p>
+</div>
+<p>Several <code>ssl_conf_command</code> directives
+can be specified on the same level:</p>
+<pre>ssl_conf_command Options PrioritizeChaCha;
+ssl_conf_command Ciphersuites TLS_CHACHA20_POLY1305_SHA256;</pre>
+<p>These directives are inherited from the previous configuration level
+if and only if there are no <code>ssl_conf_command</code> directives
+defined on the current level.</p>
+<div class="note">
+<p>Note that configuring OpenSSL directly
+might result in unexpected behavior.</p>
+</div>
+<h3 class="keyword" id="ssl_crl"><span class="added">ssl_crl</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_crl</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 0.8.7<span class="added">.</span></p>
+<p>Specifies a <code><i>file</i></code> with revoked certificates (CRL)
+in the PEM format used to <a class="xr" href="#ssl_verify_client">verify</a>
+client certificates.</p>
+<h3 class="keyword" id="ssl_dhparam"><span class="added">ssl_dhparam</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_dhparam</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 0.7.2<span class="added">.</span></p>
+<p>Specifies a <code><i>file</i></code> with DH parameters for DHE ciphers.</p>
+<p>By default no parameters are set,
+and therefore DHE ciphers will not be used.</p>
+<div class="note">
+<p>Prior to version 1.11.0, builtin parameters were used by default.</p>
+</div>
+<h3 class="keyword" id="ssl_early_data"><span class="added">ssl_early_data</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_early_data</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_early_data</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.15.3<span class="added">.</span></p>
+<p>Enables or disables TLS 1.3
+<a href="https://datatracker.ietf.org/doc/html/rfc8446#section-2.3">early data</a>.</p>
+<div class="note">
+<p>Requests sent within early data are subject to
+<a href="https://datatracker.ietf.org/doc/html/rfc8470">replay attacks</a>.
+To protect against such attacks at the application layer,
+the <a class="xr" href="#var_ssl_early_data">$ssl_early_data</a> variable
+should be used.</p>
+</div>
+<pre>proxy_set_header Early-Data $ssl_early_data;</pre>
+<div class="note">
+<p>The directive is supported when using OpenSSL 1.1.1 or higher (1.15.4) and
+<a href="https://boringssl.googlesource.com/boringssl/">BoringSSL</a>.</p>
+</div>
+<h3 class="keyword" id="ssl_ecdh_curve"><span class="added">ssl_ecdh_curve</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_ecdh_curve</span></strong> <code><i>curve</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_ecdh_curve</span> auto<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in versions</span> 1.1.0<span class="added">,</span> 1.0.6<span class="added">.</span></p>
+<p>Specifies a <code><i>curve</i></code> for ECDHE ciphers.</p>
+<p>When using OpenSSL 1.0.2 or higher,
+it is possible to specify multiple curves (1.11.0), for example:</p>
+<pre>ssl_ecdh_curve prime256v1:secp384r1;</pre>
+<p>The special value <code>auto</code> (1.11.0) instructs nginx to use
+a list built into the OpenSSL library when using OpenSSL 1.0.2 or higher,
+or <code>prime256v1</code> with older versions.</p>
+<div class="note">
+<p>Prior to version 1.11.0,
+the <code>prime256v1</code> curve was used by default.</p>
+</div>
+<div class="note">
+<p>When using OpenSSL 1.0.2 or higher,
+this directive sets the list of curves supported by the server.
+Thus, in order for ECDSA certificates to work,
+it is important to include the curves used in the certificates.</p>
+</div>
+<h3 class="keyword" id="ssl_ocsp"><span class="added">ssl_ocsp</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_ocsp</span></strong> <code>on</code> | <code>off</code> | <code>leaf</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_ocsp</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.19.0<span class="added">.</span></p>
+<p>Enables OCSP validation of the client certificate chain.
+The <code>leaf</code> parameter
+enables validation of the client certificate only.</p>
+<p>For the OCSP validation to work,
+the <a class="xr" href="#ssl_verify_client"><span class="added">ssl_verify_client</span></a> directive should be set to
+<code>on</code> or <code>optional</code>.</p>
+<p>To resolve the OCSP responder hostname,
+the <a class="xr" href="nginx-http-core.html#resolver"><span class="added">resolver</span></a> directive
+should also be specified.</p>
+<p>Example:</p>
+<pre>ssl_verify_client on;
+ssl_ocsp          on;
+resolver          192.0.2.1;</pre>
+<h3 class="keyword" id="ssl_ocsp_cache"><span class="added">ssl_ocsp_cache</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_ocsp_cache</span></strong> <code>off</code> | [<code>shared</code>:<code><i>name</i></code>:<code><i>size</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_ocsp_cache</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.19.0<span class="added">.</span></p>
+<p>Sets <code>name</code> and <code>size</code> of the cache
+that stores client certificates status for OCSP validation.
+The cache is shared between all worker processes.
+A cache with the same name can be used in several virtual servers.</p>
+<p>The <code>off</code> parameter prohibits the use of the cache.</p>
+<h3 class="keyword" id="ssl_ocsp_responder"><span class="added">ssl_ocsp_responder</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_ocsp_responder</span></strong> <code><i>url</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.19.0<span class="added">.</span></p>
+<p>Overrides the URL of the OCSP responder specified in the
+“<a href="https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.2.1">Authority
+Information Access</a>” certificate extension
+for <a class="xr" href="#ssl_ocsp">validation</a> of client certificates.</p>
+<p>Only “<code>http://</code>” OCSP responders are supported:</p>
+<pre>ssl_ocsp_responder http://ocsp.example.com/;</pre>
+<h3 class="keyword" id="ssl_password_file"><span class="added">ssl_password_file</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_password_file</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.7.3<span class="added">.</span></p>
+<p>Specifies a <code><i>file</i></code> with passphrases for
+<a class="xr" href="#ssl_certificate_key">secret keys</a>
+where each passphrase is specified on a separate line.
+Passphrases are tried in turn when loading the key.</p>
+<p>Example:</p>
+<pre>http {
+    ssl_password_file /etc/keys/global.pass;
+    ...
+
+    server {
+        server_name www1.example.com;
+        ssl_certificate_key /etc/keys/first.key;
+    }
+
+    server {
+        server_name www2.example.com;
+
+        # named pipe can also be used instead of a file
+        ssl_password_file /etc/keys/fifo;
+        ssl_certificate_key /etc/keys/second.key;
+    }
+}</pre>
+<h3 class="keyword" id="ssl_prefer_server_ciphers"><span class="added">ssl_prefer_server_ciphers</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_prefer_server_ciphers</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_prefer_server_ciphers</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Specifies that server ciphers should be preferred over client
+ciphers when using the SSLv3 and TLS protocols.</p>
+<h3 class="keyword" id="ssl_protocols"><span class="added">ssl_protocols</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_protocols</span></strong> [<code>SSLv2</code>] [<code>SSLv3</code>] [<code>TLSv1</code>] [<code>TLSv1.1</code>] [<code>TLSv1.2</code>] [<code>TLSv1.3</code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_protocols</span> TLSv1 TLSv1.1 TLSv1.2<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Enables the specified protocols.</p>
+<div class="note">
+<p>The <code>TLSv1.1</code> and <code>TLSv1.2</code> parameters
+(1.1.13, 1.0.12) work only when OpenSSL 1.0.1 or higher is used.</p>
+</div>
+<div class="note">
+<p>The <code>TLSv1.3</code> parameter (1.13.0) works only when
+OpenSSL 1.1.1 or higher is used.</p>
+</div>
+<h3 class="keyword" id="ssl_reject_handshake"><span class="added">ssl_reject_handshake</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_reject_handshake</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_reject_handshake</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.19.4<span class="added">.</span></p>
+<p>If enabled, SSL handshakes in
+the <a class="xr" href="nginx-http-core.html#server"><span class="added">server</span></a> block will be rejected.</p>
+<p>For example, in the following configuration, SSL handshakes with
+server names other than <code>example.com</code> are rejected:</p>
+<pre>server {
+    listen               443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen              443 ssl;
+    server_name         example.com;
+    ssl_certificate     example.com.crt;
+    ssl_certificate_key example.com.key;
+}</pre>
+<h3 class="keyword" id="ssl_session_cache"><span class="added">ssl_session_cache</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_session_cache</span></strong> <code>off</code> | <code>none</code> | [<code>builtin</code>[:<code><i>size</i></code>]] [<code>shared</code>:<code><i>name</i></code>:<code><i>size</i></code>]<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_session_cache</span> none<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Sets the types and sizes of caches that store session parameters.
+A cache can be of any of the following types:</p>
+<dl>
+<dt><code>off</code></dt>
+<dd>
+<p>the use of a session cache is strictly prohibited:
+nginx explicitly tells a client that sessions may not be reused.</p>
+</dd>
+<dt><code>none</code></dt>
+<dd>
+<p>the use of a session cache is gently disallowed:
+nginx tells a client that sessions may be reused, but does not
+actually store session parameters in the cache.</p>
+</dd>
+<dt id="ssl_session_cache_builtin"><code>builtin</code></dt>
+<dd>
+<p>a cache built in OpenSSL; used by one worker process only.
+The cache size is specified in sessions.
+If size is not given, it is equal to 20480 sessions.
+Use of the built-in cache can cause memory fragmentation.</p>
+</dd>
+<dt id="ssl_session_cache_shared"><code>shared</code></dt>
+<dd>
+<p>a cache shared between all worker processes.
+The cache size is specified in bytes; one megabyte can store
+about 4000 sessions.
+Each shared cache should have an arbitrary name.
+A cache with the same name can be used in several virtual servers.
+It is also used to automatically generate, store, and
+periodically rotate TLS session ticket keys (1.23.2)
+unless configured explicitly
+using the <a class="xr" href="#ssl_session_ticket_key"><span class="added">ssl_session_ticket_key</span></a> directive.</p>
+</dd>
+</dl>
+<p>Both cache types can be used simultaneously, for example:</p>
+<pre>ssl_session_cache builtin:1000 shared:SSL:10m;</pre>
+<p>but using only shared cache without the built-in cache should
+be more efficient.</p>
+<h3 class="keyword" id="ssl_session_ticket_key"><span class="added">ssl_session_ticket_key</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_session_ticket_key</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.5.7<span class="added">.</span></p>
+<p>Sets a <code><i>file</i></code> with the secret key used to encrypt
+and decrypt TLS session tickets.
+The directive is necessary if the same key has to be shared between
+multiple servers.
+By default, a randomly generated key is used.</p>
+<p>If several keys are specified, only the first key is
+used to encrypt TLS session tickets.
+This allows configuring key rotation, for example:</p>
+<pre>ssl_session_ticket_key current.key;
+ssl_session_ticket_key previous.key;</pre>
+<p>The <code><i>file</i></code> must contain 80 or 48 bytes
+of random data and can be created using the following command:</p>
+<pre>openssl rand 80 &gt; ticket.key</pre>
+<p>Depending on the file size either AES256 (for 80-byte keys, 1.11.8)
+or AES128 (for 48-byte keys) is used for encryption.</p>
+<h3 class="keyword" id="ssl_session_tickets"><span class="added">ssl_session_tickets</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_session_tickets</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_session_tickets</span> on<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.5.9<span class="added">.</span></p>
+<p>Enables or disables session resumption through
+<a href="https://datatracker.ietf.org/doc/html/rfc5077">TLS session tickets</a>.</p>
+<h3 class="keyword" id="ssl_session_timeout"><span class="added">ssl_session_timeout</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_session_timeout</span></strong> <code><i>time</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_session_timeout</span> 5m<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Specifies a time during which a client may reuse the
+session parameters.</p>
+<h3 class="keyword" id="ssl_stapling"><span class="added">ssl_stapling</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_stapling</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_stapling</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.3.7<span class="added">.</span></p>
+<p>Enables or disables
+<a href="https://datatracker.ietf.org/doc/html/rfc6066#section-8">stapling
+of OCSP responses</a> by the server.
+Example:</p>
+<pre>ssl_stapling on;
+resolver 192.0.2.1;</pre>
+<p>For the OCSP stapling to work, the certificate of the server certificate
+issuer should be known.
+If the <a class="xr" href="#ssl_certificate"><span class="added">ssl_certificate</span></a> file does
+not contain intermediate certificates,
+the certificate of the server certificate issuer should be
+present in the
+<a class="xr" href="#ssl_trusted_certificate"><span class="added">ssl_trusted_certificate</span></a> file.</p>
+<p>For a resolution of the OCSP responder hostname,
+the <a class="xr" href="nginx-http-core.html#resolver"><span class="added">resolver</span></a> directive
+should also be specified.</p>
+<h3 class="keyword" id="ssl_stapling_file"><span class="added">ssl_stapling_file</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_stapling_file</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.3.7<span class="added">.</span></p>
+<p>When set, the stapled OCSP response will be taken from the
+specified <code><i>file</i></code> instead of querying
+the OCSP responder specified in the server certificate.</p>
+<p>The file should be in the DER format as produced by the
+“<code>openssl ocsp</code>” command.</p>
+<h3 class="keyword" id="ssl_stapling_responder"><span class="added">ssl_stapling_responder</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_stapling_responder</span></strong> <code><i>url</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.3.7<span class="added">.</span></p>
+<p>Overrides the URL of the OCSP responder specified in the
+“<a href="https://datatracker.ietf.org/doc/html/rfc5280#section-4.2.2.1">Authority
+Information Access</a>” certificate extension.</p>
+<p>Only “<code>http://</code>” OCSP responders are supported:</p>
+<pre>ssl_stapling_responder http://ocsp.example.com/;</pre>
+<h3 class="keyword" id="ssl_stapling_verify"><span class="added">ssl_stapling_verify</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_stapling_verify</span></strong> <code>on</code> | <code>off</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_stapling_verify</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.3.7<span class="added">.</span></p>
+<p>Enables or disables verification of OCSP responses by the server.</p>
+<p>For verification to work, the certificate of the server certificate
+issuer, the root certificate, and all intermediate certificates
+should be configured as trusted using the
+<a class="xr" href="#ssl_trusted_certificate"><span class="added">ssl_trusted_certificate</span></a> directive.</p>
+<h3 class="keyword" id="ssl_trusted_certificate"><span class="added">ssl_trusted_certificate</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_trusted_certificate</span></strong> <code><i>file</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><span class="added">—</span></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p><span class="added">This directive appeared in version</span> 1.3.7<span class="added">.</span></p>
+<p>Specifies a <code><i>file</i></code> with trusted CA certificates in the PEM format
+used to <a class="xr" href="#ssl_verify_client">verify</a> client certificates and
+OCSP responses if <a class="xr" href="#ssl_stapling"><span class="added">ssl_stapling</span></a> is enabled.</p>
+<p>In contrast to the certificate set by <a class="xr" href="#ssl_client_certificate"><span class="added">ssl_client_certificate</span></a>,
+the list of these certificates will not be sent to clients.</p>
+<h3 class="keyword" id="ssl_verify_client"><span class="added">ssl_verify_client</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_verify_client</span></strong> <code>on</code> | <code>off</code> | <code>optional</code> | <code>optional_no_ca</code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_verify_client</span> off<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Enables verification of client certificates.
+The verification result is stored in the
+<a class="xr" href="#var_ssl_client_verify">$ssl_client_verify</a> variable.</p>
+<p>The <code>optional</code> parameter (0.8.7+) requests the client
+certificate and verifies it if the certificate is present.</p>
+<p>The <code>optional_no_ca</code> parameter (1.3.8, 1.2.5)
+requests the client
+certificate but does not require it to be signed by a trusted CA certificate.
+This is intended for the use in cases when a service that is external to nginx
+performs the actual certificate verification.
+The contents of the certificate is accessible through the
+<a class="xr" href="#var_ssl_client_cert">$ssl_client_cert</a> variable.</p>
+<h3 class="keyword" id="ssl_verify_depth"><span class="added">ssl_verify_depth</span></h3>
+<div class="table-wrap"><table class="directive">
+<tr><td><span class="added">Syntax:</span></td><td><code><strong><span class="added">ssl_verify_depth</span></strong> <code><i>number</i></code><span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Default:</span></td><td><code><span class="added">ssl_verify_depth</span> 1<span class="added">;</span></code></td></tr>
+<tr><td><span class="added">Context:</span></td><td><code>http</code><span class="added">,</span> <code>server</code></td></tr>
+</table></div>
+<p>Sets the verification depth in the client certificates chain.</p>
+<h2 id="errors"><span class="added">Error Processing</span></h2>
+<p>The <code>ngx_http_ssl_module</code> module supports several
+non-standard error codes that can be used for redirects using the
+<a class="xr" href="nginx-http-core.html#error_page"><span class="added">error_page</span></a> directive:</p>
+<dl>
+<dt>495</dt>
+<dd>
+<p>an error has occurred during the client certificate verification;</p>
+</dd>
+<dt>496</dt>
+<dd>
+<p>a client has not presented the required certificate;</p>
+</dd>
+<dt>497</dt>
+<dd>
+<p>a regular request has been sent to the HTTPS port.</p>
+</dd>
+</dl>
+<p>The redirection happens after the request is fully parsed and
+the variables, such as <code>$request_uri</code>,
+<code>$uri</code>, <code>$args</code> and others, are available.</p>
+<h2 id="variables"><span class="added">Embedded Variables</span></h2>
+<p>The <code>ngx_http_ssl_module</code> module supports
+embedded variables:</p>
+<dl>
+<dt id="var_ssl_alpn_protocol"><code>$ssl_alpn_protocol</code></dt>
+<dd>
+<p>returns the protocol selected by ALPN during the SSL handshake,
+or an empty string otherwise (1.21.4);</p>
+</dd>
+<dt id="var_ssl_cipher"><code>$ssl_cipher</code></dt>
+<dd>
+<p>returns the name of the cipher used
+for an established SSL connection;</p>
+</dd>
+<dt id="var_ssl_ciphers"><code>$ssl_ciphers</code></dt>
+<dd>
+<p>returns the list of ciphers supported by the client (1.11.7).
+Known ciphers are listed by names, unknown are shown in hexadecimal,
+for example:</p>
+<pre>AES128-SHA:AES256-SHA:0x00ff</pre>
+<div class="note">
+<p>The variable is fully supported only when using OpenSSL version 1.0.2 or higher.
+With older versions, the variable is available
+only for new sessions and lists only known ciphers.</p>
+</div>
+</dd>
+<dt id="var_ssl_client_escaped_cert"><code>$ssl_client_escaped_cert</code></dt>
+<dd>
+<p>returns the client certificate in the PEM format (urlencoded)
+for an established SSL connection (1.13.5);</p>
+</dd>
+<dt id="var_ssl_client_cert"><code>$ssl_client_cert</code></dt>
+<dd>
+<p>returns the client certificate in the PEM format
+for an established SSL connection, with each line except the first
+prepended with the tab character;
+this is intended for the use in the
+<a class="xr" href="nginx-http-proxy.html#proxy_set_header"><span class="added">proxy_set_header</span></a> directive;</p>
+<div class="note">
+<p>The variable is deprecated,
+the <code>$ssl_client_escaped_cert</code> variable should be used instead.</p>
+</div>
+</dd>
+<dt id="var_ssl_client_fingerprint"><code>$ssl_client_fingerprint</code></dt>
+<dd>
+<p>returns the SHA1 fingerprint of the client certificate
+for an established SSL connection (1.7.1);</p>
+</dd>
+<dt id="var_ssl_client_i_dn"><code>$ssl_client_i_dn</code></dt>
+<dd>
+<p>returns the “issuer DN” string of the client certificate
+for an established SSL connection according to
+<a href="https://datatracker.ietf.org/doc/html/rfc2253">RFC 2253</a> (1.11.6);</p>
+</dd>
+<dt id="var_ssl_client_i_dn_legacy"><code>$ssl_client_i_dn_legacy</code></dt>
+<dd>
+<p>returns the “issuer DN” string of the client certificate
+for an established SSL connection;</p>
+<div class="note">
+<p>Prior to version 1.11.6, the variable name was <code>$ssl_client_i_dn</code>.</p>
+</div>
+</dd>
+<dt id="var_ssl_client_raw_cert"><code>$ssl_client_raw_cert</code>
+</dt>
+<dd>
+<p>returns the client certificate in the PEM format
+for an established SSL connection;</p>
+</dd>
+<dt id="var_ssl_client_s_dn"><code>$ssl_client_s_dn</code></dt>
+<dd>
+<p>returns the “subject DN” string of the client certificate
+for an established SSL connection according to
+<a href="https://datatracker.ietf.org/doc/html/rfc2253">RFC 2253</a> (1.11.6);</p>
+</dd>
+<dt id="var_ssl_client_s_dn_legacy"><code>$ssl_client_s_dn_legacy</code></dt>
+<dd>
+<p>returns the “subject DN” string of the client certificate
+for an established SSL connection;</p>
+<div class="note">
+<p>Prior to version 1.11.6, the variable name was <code>$ssl_client_s_dn</code>.</p>
+</div>
+</dd>
+<dt id="var_ssl_client_serial"><code>$ssl_client_serial</code></dt>
+<dd>
+<p>returns the serial number of the client certificate
+for an established SSL connection;</p>
+</dd>
+<dt id="var_ssl_client_v_end"><code>$ssl_client_v_end</code></dt>
+<dd>
+<p>returns the end date of the client certificate (1.11.7);</p>
+</dd>
+<dt id="var_ssl_client_v_remain"><code>$ssl_client_v_remain</code></dt>
+<dd>
+<p>returns the number of days
+until the client certificate expires (1.11.7);</p>
+</dd>
+<dt id="var_ssl_client_v_start"><code>$ssl_client_v_start</code></dt>
+<dd>
+<p>returns the start date of the client certificate (1.11.7);</p>
+</dd>
+<dt id="var_ssl_client_verify"><code>$ssl_client_verify</code></dt>
+<dd>
+<p>returns the result of client certificate verification:
+“<code>SUCCESS</code>”, “<code>FAILED:</code><code><i>reason</i></code>”,
+and “<code>NONE</code>” if a certificate was not present;</p>
+<div class="note">
+<p>Prior to version 1.11.7, the “<code>FAILED</code>” result
+did not contain the <code><i>reason</i></code> string.</p>
+</div>
+</dd>
+<dt id="var_ssl_curve"><code>$ssl_curve</code></dt>
+<dd>
+<p>returns the negotiated curve used for
+SSL handshake key exchange process (1.21.5).
+Known curves are listed by names, unknown are shown in hexadecimal,
+for example:</p>
+<pre>prime256v1</pre>
+<div class="note">
+<p>The variable is supported only when using OpenSSL version 3.0 or higher.
+With older versions, the variable value will be an empty string.</p>
+</div>
+</dd>
+<dt id="var_ssl_curves"><code>$ssl_curves</code></dt>
+<dd>
+<p>returns the list of curves supported by the client (1.11.7).
+Known curves are listed by names, unknown are shown in hexadecimal,
+for example:</p>
+<pre>0x001d:prime256v1:secp521r1:secp384r1</pre>
+<div class="note">
+<p>The variable is supported only when using OpenSSL version 1.0.2 or higher.
+With older versions, the variable value will be an empty string.</p>
+</div>
+<div class="note">
+<p>The variable is available only for new sessions.</p>
+</div>
+</dd>
+<dt id="var_ssl_early_data"><code>$ssl_early_data</code></dt>
+<dd>
+<p>returns “<code>1</code>” if
+TLS 1.3 <a class="xr" href="#ssl_early_data">early data</a> is used
+and the handshake is not complete, otherwise “” (1.15.3).</p>
+</dd>
+<dt id="var_ssl_protocol"><code>$ssl_protocol</code></dt>
+<dd>
+<p>returns the protocol of an established SSL connection;</p>
+</dd>
+<dt id="var_ssl_server_name"><code>$ssl_server_name</code></dt>
+<dd>
+<p>returns the server name requested through
+<a href="http://en.wikipedia.org/wiki/Server_Name_Indication">SNI</a>
+(1.7.0);</p>
+</dd>
+<dt id="var_ssl_session_id"><code>$ssl_session_id</code></dt>
+<dd>
+<p>returns the session identifier of an established SSL connection;</p>
+</dd>
+<dt id="var_ssl_session_reused"><code>$ssl_session_reused</code></dt>
+<dd>
+<p>returns “<code>r</code>” if an SSL session was reused,
+or “<code>.</code>” otherwise (1.5.11).</p>
+</dd>
+</dl>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From <cite>nginx documentation</cite>, by the nginx project. Repository: nginx.org, version 2022-10-19, the day of nginx 1.22.1 (commit <code>91bcd9a1e34e1741f261687dd66cca73c4badce3</code>).</p>
+<p>Copyright: (C) Igor Sysoev; (C) Nginx, Inc.</p>
+<p>Licence: <a class="licence" href="../licences/nginx.org-LICENSE.txt">BSD 2-Clause License</a> (SPDX: <code>BSD-2-Clause</code>), as stated in text/LICENSE of the repository.</p>
+<p>The licence, reproduced verbatim:</p>
+<pre class="notice-licence">/* 
+ * Copyright (C) 2002-2021 Igor Sysoev
+ * Copyright (C) 2011-2022 Nginx, Inc.
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS&#x27;&#x27; AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+ * OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ * HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+ * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+ * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+ * SUCH DAMAGE.
+ */</pre>
+<p>The file's original header, reproduced verbatim:</p>
+<pre class="notice-header">  Copyright (C) Igor Sysoev
+  Copyright (C) Nginx, Inc.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/nginx.org-91bcd9a1e34e/xml/en/docs/http/ngx_http_ssl_module.xml">xml/en/docs/http/ngx_http_ssl_module.xml</a> (from https://github.com/nginx/nginx.org at commit <code>91bcd9a1e34e1741f261687dd66cca73c4badce3</code>). Online: <a href="https://github.com/nginx/nginx.org/blob/91bcd9a1e34e1741f261687dd66cca73c4badce3/xml/en/docs/http/ngx_http_ssl_module.xml">github.com/nginx/nginx.org/blob/91bcd9a1e34e/xml/en/docs/http/ngx_http_ssl_module.xml</a>.</p>
+<p class="notice-modified">Converted from the original XML document to HTML on 2026-12-28: anchors, links, and the headings and labels of the project&#x27;s own stylesheet added; text unchanged. Taken: the document &quot;Module ngx_http_ssl_module&quot;, whole. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>as on nginx.org, the page shows words that its stylesheets add to the document: the names of the document, its sections and its directives, the labels &quot;Syntax&quot;, &quot;Default&quot;, &quot;Context&quot; and &quot;This directive appeared in version&quot;, the signs around them, and quotation marks around header fields</li><li>a link to a document that is not in this set leads to nginx.org</li></ul>
+</footer>
+</article>

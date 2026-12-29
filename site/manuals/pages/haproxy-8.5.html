@@ -1,0 +1,1059 @@
+<article class="man-page doc-page" data-page="haproxy-8.5" lang="en">
+<h3 id="8.3">8.3. Advanced logging options</h3>
+<p>Some advanced logging options are often looked for but are not easy to find out
+just by looking at the various options. Here is an entry point for the few
+options which can enable better logging. Please refer to the keywords reference
+for more information about their usage.</p>
+<h3 id="8.3.1">8.3.1. Disabling logging of external tests</h3>
+<p>It is quite common to have some monitoring tools perform health checks on
+HAProxy. Sometimes it will be a layer 3 load-balancer such as LVS or any
+commercial load-balancer, and sometimes it will simply be a more complete
+monitoring system such as Nagios. When the tests are very frequent, users often
+ask how to disable logging for those checks. There are three possibilities :</p>
+<div class="manual-item">
+<p>- if connections come from everywhere and are just TCP probes, it is often
+desired to simply disable logging of connections without data exchange, by
+setting "<a class="xr" href="haproxy-4.2-option.html#option-dontlognull">option dontlognull</a>" in the frontend. It also disables logging of
+port scans, which may or may not be desired.</p>
+</div>
+<div class="manual-item">
+<p>- it is possible to use the "http-request set-log-level silent" action using
+a variety of conditions (source networks, paths, user-agents, etc).</p>
+</div>
+<div class="manual-item">
+<p>- if the tests are performed on a known URI, use "<a class="xr" href="haproxy-4.2-http-response.html#monitor-uri">monitor-uri</a>" to declare
+this URI as dedicated to monitoring. Any host sending this request will
+only get the result of a health-check, and the request will not be logged.</p>
+</div>
+<h3 id="8.3.2">8.3.2. Logging before waiting for the session to terminate</h3>
+<p>The problem with logging at end of connection is that you have no clue about
+what is happening during very long sessions, such as remote terminal sessions
+or large file downloads. This problem can be worked around by specifying
+"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" in the frontend. HAProxy will then log as soon as possible,
+just before data transfer begins. This means that in case of TCP, it will still
+log the connection status to the server, and in case of HTTP, it will log just
+after processing the server headers. In this case, the number of bytes reported
+is the number of header bytes sent to the client. In order to avoid confusion
+with normal logs, the total time field and the number of bytes are prefixed
+with a '+' sign which means that real numbers are certainly larger.</p>
+<h3 id="8.3.3">8.3.3. Raising log level upon errors</h3>
+<p>Sometimes it is more convenient to separate normal traffic from errors logs,
+for instance in order to ease error monitoring from log files. When the option
+"log-separate-errors" is used, connections which experience errors, timeouts,
+retries, redispatches or HTTP status codes 5xx will see their syslog level
+raised from "info" to "err". This will help a syslog daemon store the log in
+a separate file. It is very important to keep the errors in the normal traffic
+file too, so that log ordering is not altered. You should also be careful if
+you already have configured your syslog daemon to store all logs higher than
+"notice" in an "admin" file, because the "err" level is higher than "notice".</p>
+<h3 id="8.3.4">8.3.4. Disabling logging of successful connections</h3>
+<p>Although this may sound strange at first, some large sites have to deal with
+multiple thousands of logs per second and are experiencing difficulties keeping
+them intact for a long time or detecting errors within them. If the option
+"dontlog-normal" is set on the frontend, all normal connections will not be
+logged. In this regard, a normal connection is defined as one without any
+error, timeout, retry nor redispatch. In HTTP, the status code is checked too,
+and a response with a status 5xx is not considered normal and will be logged
+too. Of course, doing is is really discouraged as it will remove most of the
+useful information from the logs. Do this only if you have no other
+alternative.</p>
+<h3 id="8.4">8.4. Timing events</h3>
+<p>Timers provide a great help in troubleshooting network problems. All values are
+reported in milliseconds (ms). These timers should be used in conjunction with
+the session termination flags. In TCP mode with "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcplog">option tcplog</a>" set on the
+frontend, 3 control points are reported under the form "Tw/Tc/Tt", and in HTTP
+mode, 5 control points are reported under the form "TR/Tw/Tc/Tr/Ta". In
+addition, three other measures are provided, "Th", "Ti", and "Tq".</p>
+<p>Timings events in HTTP mode:</p>
+<pre>              first request               2nd request
+   |&lt;--------------------------------&gt;|&lt;-------------- ...
+   t         tr                       t    tr ...
+---|----|----|----|----|----|----|----|----|--
+   : Th   Ti   TR   Tw   Tc   Tr   Td : Ti   ...
+   :&lt;---- Tq ----&gt;:                   :
+   :&lt;-------------- Tt --------------&gt;:
+   :&lt;--        -----Tu---------------&gt;:
+             :&lt;--------- Ta ---------&gt;:</pre>
+<p>Timings events in TCP mode:</p>
+<pre>        TCP session
+   |&lt;-----------------&gt;|
+   t                   t
+---|----|----|----|----|---
+   | Th   Tw   Tc   Td |
+   |&lt;------ Tt -------&gt;|</pre>
+<div class="manual-item">
+<p>- Th: total time to accept tcp connection and execute handshakes for low level
+protocols. Currently, these protocols are proxy-protocol and SSL. This may
+only happen once during the whole connection's lifetime. A large time here
+may indicate that the client only pre-established the connection without
+speaking, that it is experiencing network issues preventing it from
+completing a handshake in a reasonable time (e.g. MTU issues), or that an
+SSL handshake was very expensive to compute. Please note that this time is
+reported only before the first request, so it is safe to average it over
+all request to calculate the amortized value. The second and subsequent
+request will always report zero here.</p>
+</div>
+<div class="manual-item">
+<p>- Ti: is the idle time before the HTTP request (HTTP mode only). This timer
+counts between the end of the handshakes and the first byte of the HTTP
+request. When dealing with a second request in keep-alive mode, it starts
+to count after the end of the transmission the previous response. When a
+multiplexed protocol such as HTTP/2 is used, it starts to count immediately
+after the previous request. Some browsers pre-establish connections to a
+server in order to reduce the latency of a future request, and keep them
+pending until they need it. This delay will be reported as the idle time. A
+value of -1 indicates that nothing was received on the connection.</p>
+</div>
+<div class="manual-item">
+<p>- TR: total time to get the client request (HTTP mode only). It's the time
+elapsed between the first bytes received and the moment the proxy received
+the empty line marking the end of the HTTP headers. The value "-1"
+indicates that the end of headers has never been seen. This happens when
+the client closes prematurely or times out. This time is usually very short
+since most requests fit in a single packet. A large time may indicate a
+request typed by hand during a test.</p>
+</div>
+<div class="manual-item">
+<p>- Tq: total time to get the client request from the accept date or since the
+emission of the last byte of the previous response (HTTP mode only). It's
+exactly equal to Th + Ti + TR unless any of them is -1, in which case it
+returns -1 as well. This timer used to be very useful before the arrival of
+HTTP keep-alive and browsers' pre-connect feature. It's recommended to drop
+it in favor of TR nowadays, as the idle time adds a lot of noise to the
+reports.</p>
+</div>
+<div class="manual-item">
+<p>- Tw: total time spent in the queues waiting for a connection slot. It
+accounts for backend queue as well as the server queues, and depends on the
+queue size, and the time needed for the server to complete previous
+requests. The value "-1" means that the request was killed before reaching
+the queue, which is generally what happens with invalid or denied requests.</p>
+</div>
+<div class="manual-item">
+<p>- Tc: total time to establish the TCP connection to the server. It's the time
+elapsed between the moment the proxy sent the connection request, and the
+moment it was acknowledged by the server, or between the TCP SYN packet and
+the matching SYN/ACK packet in return. The value "-1" means that the
+connection never established.</p>
+</div>
+<div class="manual-item">
+<p>- Tr: server response time (HTTP mode only). It's the time elapsed between
+the moment the TCP connection was established to the server and the moment
+the server sent its complete response headers. It purely shows its request
+processing time, without the network overhead due to the data transmission.
+It is worth noting that when the client has data to send to the server, for
+instance during a POST request, the time already runs, and this can distort
+apparent response time. For this reason, it's generally wise not to trust
+too much this field for POST requests initiated from clients behind an
+untrusted network. A value of "-1" here means that the last the response
+header (empty line) was never seen, most likely because the server timeout
+stroke before the server managed to process the request.</p>
+</div>
+<div class="manual-item">
+<p>- Ta: total active time for the HTTP request, between the moment the proxy
+received the first byte of the request header and the emission of the last
+byte of the response body. The exception is when the "logasap" option is
+specified. In this case, it only equals (TR+Tw+Tc+Tr), and is prefixed with
+a '+' sign. From this field, we can deduce "Td", the data transmission time,
+by subtracting other timers when valid :</p>
+<pre>Td = Ta - (TR + Tw + Tc + Tr)</pre>
+<p>Timers with "-1" values have to be excluded from this equation. Note that
+"Ta" can never be negative.</p>
+</div>
+<div class="manual-item">
+<p>- Tt: total session duration time, between the moment the proxy accepted it
+and the moment both ends were closed. The exception is when the "logasap"
+option is specified. In this case, it only equals (Th+Ti+TR+Tw+Tc+Tr), and
+is prefixed with a '+' sign. From this field, we can deduce "Td", the data
+transmission time, by subtracting other timers when valid :</p>
+<pre>Td = Tt - (Th + Ti + TR + Tw + Tc + Tr)</pre>
+<p>Timers with "-1" values have to be excluded from this equation. In TCP
+mode, "Ti", "Tq" and "Tr" have to be excluded too. Note that "Tt" can never
+be negative and that for HTTP, Tt is simply equal to (Th+Ti+Ta).</p>
+</div>
+<div class="manual-item">
+<p>- Tu: total estimated time as seen from client, between the moment the proxy
+accepted it and the moment both ends were closed, without idle time.
+This is useful to roughly measure end-to-end time as a user would see it,
+without idle time pollution from keep-alive time between requests. This
+timer in only an estimation of time seen by user as it assumes network
+latency is the same in both directions. The exception is when the "logasap"
+option is specified. In this case, it only equals (Th+TR+Tw+Tc+Tr), and is
+prefixed with a '+' sign.</p>
+</div>
+<p>These timers provide precious indications on trouble causes. Since the TCP
+protocol defines retransmit delays of 3, 6, 12... seconds, we know for sure
+that timers close to multiples of 3s are nearly always related to lost packets
+due to network problems (wires, negotiation, congestion). Moreover, if "Ta" or
+"Tt" is close to a timeout value specified in the configuration, it often means
+that a session has been aborted on timeout.</p>
+<p>Most common cases :</p>
+<div class="manual-item">
+<p>- If "Th" or "Ti" are close to 3000, a packet has probably been lost between
+the client and the proxy. This is very rare on local networks but might
+happen when clients are on far remote networks and send large requests. It
+may happen that values larger than usual appear here without any network
+cause. Sometimes, during an attack or just after a resource starvation has
+ended, HAProxy may accept thousands of connections in a few milliseconds.
+The time spent accepting these connections will inevitably slightly delay
+processing of other connections, and it can happen that request times in the
+order of a few tens of milliseconds are measured after a few thousands of
+new connections have been accepted at once. Using one of the keep-alive
+modes may display larger idle times since "Ti" measures the time spent
+waiting for additional requests.</p>
+</div>
+<div class="manual-item">
+<p>- If "Tc" is close to 3000, a packet has probably been lost between the
+server and the proxy during the server connection phase. This value should
+always be very low, such as 1 ms on local networks and less than a few tens
+of ms on remote networks.</p>
+</div>
+<div class="manual-item">
+<p>- If "Tr" is nearly always lower than 3000 except some rare values which seem
+to be the average majored by 3000, there are probably some packets lost
+between the proxy and the server.</p>
+</div>
+<div class="manual-item">
+<p>- If "Ta" is large even for small byte counts, it generally is because
+neither the client nor the server decides to close the connection while
+HAProxy is running in tunnel mode and both have agreed on a keep-alive
+connection mode. In order to solve this issue, it will be needed to specify
+one of the HTTP options to manipulate keep-alive or close options on either
+the frontend or the backend. Having the smallest possible 'Ta' or 'Tt' is
+important when connection regulation is used with the "maxconn" option on
+the servers, since no new connection will be sent to the server until
+another one is released.</p>
+</div>
+<p>Other noticeable HTTP log cases ('xx' means any value to be ignored) :</p>
+<dl>
+<dt id="TR-Tw-Tc-Tr-+Ta"><code>TR/Tw/Tc/Tr/+Ta</code></dt>
+<dd>
+<p>The "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" is present on the frontend and the log
+was emitted before the data phase. All the timers are valid
+except "Ta" which is shorter than reality.</p>
+</dd>
+</dl>
+<dl>
+<dt id="1-xx-xx-xx-Ta"><code>-1/xx/xx/xx/Ta</code></dt>
+<dd>
+<p>The client was not able to send a complete request in time
+or it aborted too early. Check the session termination flags
+then "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-request">timeout http-request</a>" and "timeout client" settings.</p>
+</dd>
+</dl>
+<dl>
+<dt id="TR--1-xx-xx-Ta"><code>TR/-1/xx/xx/Ta</code></dt>
+<dd>
+<p>It was not possible to process the request, maybe because
+servers were out of order, because the request was invalid
+or forbidden by ACL rules. Check the session termination
+flags.</p>
+</dd>
+</dl>
+<dl>
+<dt id="TR-Tw--1-xx-Ta"><code>TR/Tw/-1/xx/Ta</code></dt>
+<dd>
+<p>The connection could not establish on the server. Either it
+actively refused it or it timed out after Ta-(TR+Tw) ms.
+Check the session termination flags, then check the
+"timeout connect" setting. Note that the tarpit action might
+return similar-looking patterns, with "Tw" equal to the time
+the client connection was maintained open.</p>
+</dd>
+</dl>
+<dl>
+<dt id="TR-Tw-Tc--1-Ta"><code>TR/Tw/Tc/-1/Ta</code></dt>
+<dd>
+<p>The server has accepted the connection but did not return
+a complete response in time, or it closed its connection
+unexpectedly after Ta-(TR+Tw+Tc) ms. Check the session
+termination flags, then check the "timeout server" setting.</p>
+</dd>
+</dl>
+<h3 id="8.5">8.5. Session state at disconnection</h3>
+<p>TCP and HTTP logs provide a session termination indicator in the
+"termination_state" field, just before the number of active connections. It is
+2-characters long in TCP mode, and is extended to 4 characters in HTTP mode,
+each of which has a special meaning :</p>
+<div class="manual-item">
+<p>- On the first character, a code reporting the first event which caused the
+session to terminate :</p>
+<pre>C : the TCP session was unexpectedly aborted by the client.</pre>
+<dl>
+<dt id="S"><code>S :</code></dt>
+<dd>
+<p>the TCP session was unexpectedly aborted by the server, or the
+server explicitly refused it.</p>
+</dd>
+</dl>
+<dl>
+<dt id="P"><code>P :</code></dt>
+<dd>
+<p>the session was prematurely aborted by the proxy, because of a
+connection limit enforcement, because a DENY filter was matched,
+because of a security check which detected and blocked a dangerous
+error in server response which might have caused information leak
+(e.g. cacheable cookie).</p>
+</dd>
+</dl>
+<dl>
+<dt id="L"><code>L :</code></dt>
+<dd>
+<p>the session was locally processed by HAProxy and was not passed to
+a server. This is what happens for stats and redirects.</p>
+</dd>
+</dl>
+<dl>
+<dt id="R"><code>R :</code></dt>
+<dd>
+<p>a resource on the proxy has been exhausted (memory, sockets, source
+ports, ...). Usually, this appears during the connection phase, and
+system logs should contain a copy of the precise error. If this
+happens, it must be considered as a very serious anomaly which
+should be fixed as soon as possible by any means.</p>
+</dd>
+</dl>
+<dl>
+<dt id="I"><code>I :</code></dt>
+<dd>
+<p>an internal error was identified by the proxy during a self-check.
+This should NEVER happen, and you are encouraged to report any log
+containing this, because this would almost certainly be a bug. It
+would be wise to preventively restart the process after such an
+event too, in case it would be caused by memory corruption.</p>
+</dd>
+</dl>
+<dl>
+<dt id="D"><code>D :</code></dt>
+<dd>
+<p>the session was killed by HAProxy because the server was detected
+as down and was configured to kill all connections when going down.</p>
+</dd>
+</dl>
+<dl>
+<dt id="U"><code>U :</code></dt>
+<dd>
+<p>the session was killed by HAProxy on this backup server because an
+active server was detected as up and was configured to kill all
+backup connections when going up.</p>
+</dd>
+</dl>
+<pre>K : the session was actively killed by an admin operating on HAProxy.</pre>
+<dl>
+<dt id="c"><code>c :</code></dt>
+<dd>
+<p>the client-side timeout expired while waiting for the client to
+send or receive data.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s"><code>s :</code></dt>
+<dd>
+<p>the server-side timeout expired while waiting for the server to
+send or receive data.</p>
+</dd>
+</dl>
+<div class="manual-item">
+<p>- : normal session completion, both the client and the server closed
+with nothing left in the buffers.</p>
+</div>
+</div>
+<div class="manual-item">
+<p>- on the second character, the TCP or HTTP session state when it was closed :</p>
+<dl>
+<dt id="s8.5-R"><code>R :</code></dt>
+<dd>
+<p>the proxy was waiting for a complete, valid REQUEST from the client
+(HTTP mode only). Nothing was sent to any server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="Q"><code>Q :</code></dt>
+<dd>
+<p>the proxy was waiting in the QUEUE for a connection slot. This can
+only happen when servers have a 'maxconn' parameter set. It can
+also happen in the global queue after a redispatch consecutive to
+a failed attempt to connect to a dying server. If no redispatch is
+reported, then no connection attempt was made to any server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="C"><code>C :</code></dt>
+<dd>
+<p>the proxy was waiting for the CONNECTION to establish on the
+server. The server might at most have noticed a connection attempt.</p>
+</dd>
+</dl>
+<dl>
+<dt id="H"><code>H :</code></dt>
+<dd>
+<p>the proxy was waiting for complete, valid response HEADERS from the
+server (HTTP only).</p>
+</dd>
+</dl>
+<pre>D : the session was in the DATA phase.</pre>
+<dl>
+<dt id="s8.5-L"><code>L :</code></dt>
+<dd>
+<p>the proxy was still transmitting LAST data to the client while the
+server had already finished. This one is very rare as it can only
+happen when the client dies while receiving the last packets.</p>
+</dd>
+</dl>
+<dl>
+<dt id="T"><code>T :</code></dt>
+<dd>
+<p>the request was tarpitted. It has been held open with the client
+during the whole "<a class="xr" href="haproxy-4.2-timeout.html#timeout-tarpit">timeout tarpit</a>" duration or until the client
+closed, both of which will be reported in the "Tw" timer.</p>
+</dd>
+</dl>
+<div class="manual-item">
+<p>- : normal session completion after end of data transfer.</p>
+</div>
+</div>
+<div class="manual-item">
+<p>- the third character tells whether the persistence cookie was provided by
+the client (only in HTTP mode) :</p>
+<dl>
+<dt id="N"><code>N :</code></dt>
+<dd>
+<p>the client provided NO cookie. This is usually the case for new
+visitors, so counting the number of occurrences of this flag in the
+logs generally indicate a valid trend for the site frequentation.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s8.5-I"><code>I :</code></dt>
+<dd>
+<p>the client provided an INVALID cookie matching no known server.
+This might be caused by a recent configuration change, mixed
+cookies between HTTP/HTTPS sites, persistence conditionally
+ignored, or an attack.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s8.5-D"><code>D :</code></dt>
+<dd>
+<p>the client provided a cookie designating a server which was DOWN,
+so either "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-persist">option persist</a>" was used and the client was sent to
+this server, or it was not set and the client was redispatched to
+another server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="V"><code>V :</code></dt>
+<dd>
+<p>the client provided a VALID cookie, and was sent to the associated
+server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="E"><code>E :</code></dt>
+<dd>
+<p>the client provided a valid cookie, but with a last date which was
+older than what is allowed by the "maxidle" cookie parameter, so
+the cookie is consider EXPIRED and is ignored. The request will be
+redispatched just as if there was no cookie.</p>
+</dd>
+</dl>
+<dl>
+<dt id="O"><code>O :</code></dt>
+<dd>
+<p>the client provided a valid cookie, but with a first date which was
+older than what is allowed by the "maxlife" cookie parameter, so
+the cookie is consider too OLD and is ignored. The request will be
+redispatched just as if there was no cookie.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s8.5-U"><code>U :</code></dt>
+<dd>
+<p>a cookie was present but was not used to select the server because
+some other server selection mechanism was used instead (typically a
+"<a class="xr" href="haproxy-4.2-timeout.html#use-server">use-server</a>" rule).</p>
+</dd>
+</dl>
+<div class="manual-item">
+<p>- : does not apply (no cookie set in configuration).</p>
+</div>
+</div>
+<div class="manual-item">
+<p>- the last character reports what operations were performed on the persistence
+cookie returned by the server (only in HTTP mode) :</p>
+<pre>N : NO cookie was provided by the server, and none was inserted either.</pre>
+<dl>
+<dt id="s8.5-I-2"><code>I :</code></dt>
+<dd>
+<p>no cookie was provided by the server, and the proxy INSERTED one.
+Note that in "cookie insert" mode, if the server provides a cookie,
+it will still be overwritten and reported as "I" here.</p>
+</dd>
+</dl>
+<dl>
+<dt id="s8.5-U-2"><code>U :</code></dt>
+<dd>
+<p>the proxy UPDATED the last date in the cookie that was presented by
+the client. This can only happen in insert mode with "maxidle". It
+happens every time there is activity at a different date than the
+date indicated in the cookie. If any other change happens, such as
+a redispatch, then the cookie will be marked as inserted instead.</p>
+</dd>
+</dl>
+<pre>P : a cookie was PROVIDED by the server and transmitted as-is.</pre>
+<dl>
+<dt id="s8.5-R-2"><code>R :</code></dt>
+<dd>
+<p>the cookie provided by the server was REWRITTEN by the proxy, which
+happens in "cookie rewrite" or "cookie prefix" modes.</p>
+</dd>
+</dl>
+<pre>D : the cookie provided by the server was DELETED by the proxy.</pre>
+<div class="manual-item">
+<p>- : does not apply (no cookie set in configuration).</p>
+</div>
+</div>
+<p>The combination of the two first flags gives a lot of information about what
+was happening when the session terminated, and why it did terminate. It can be
+helpful to detect server saturation, network troubles, local system resource
+starvation, attacks, etc...</p>
+<p>The most common termination flags combinations are indicated below. They are
+alphabetically sorted, with the lowercase set just after the upper case for
+easier finding and understanding.</p>
+<pre>Flags   Reason</pre>
+<pre>--   Normal termination.</pre>
+<dl>
+<dt id="CC"><code>CC</code></dt>
+<dd>
+<p>The client aborted before the connection could be established to the
+server. This can happen when HAProxy tries to connect to a recently
+dead (or unchecked) server, and the client aborts while HAProxy is
+waiting for the server to respond or for "timeout connect" to expire.</p>
+</dd>
+</dl>
+<dl>
+<dt id="CD"><code>CD</code></dt>
+<dd>
+<p>The client unexpectedly aborted during data transfer. This can be
+caused by a browser crash, by an intermediate equipment between the
+client and HAProxy which decided to actively break the connection,
+by network routing issues between the client and HAProxy, or by a
+keep-alive session between the server and the client terminated first
+by the client.</p>
+</dd>
+</dl>
+<dl>
+<dt id="cD"><code>cD</code></dt>
+<dd>
+<p>The client did not send nor acknowledge any data for as long as the
+"timeout client" delay. This is often caused by network failures on
+the client side, or the client simply leaving the net uncleanly.</p>
+</dd>
+</dl>
+<dl>
+<dt id="CH"><code>CH</code></dt>
+<dd>
+<p>The client aborted while waiting for the server to start responding.
+It might be the server taking too long to respond or the client
+clicking the 'Stop' button too fast.</p>
+</dd>
+</dl>
+<dl>
+<dt id="cH"><code>cH</code></dt>
+<dd>
+<p>The "timeout client" stroke while waiting for client data during a
+POST request. This is sometimes caused by too large TCP MSS values
+for PPPoE networks which cannot transport full-sized packets. It can
+also happen when client timeout is smaller than server timeout and
+the server takes too long to respond.</p>
+</dd>
+</dl>
+<dl>
+<dt id="CQ"><code>CQ</code></dt>
+<dd>
+<p>The client aborted while its session was queued, waiting for a server
+with enough empty slots to accept it. It might be that either all the
+servers were saturated or that the assigned server was taking too
+long a time to respond.</p>
+</dd>
+</dl>
+<dl>
+<dt id="CR"><code>CR</code></dt>
+<dd>
+<p>The client aborted before sending a full HTTP request. Most likely
+the request was typed by hand using a telnet client, and aborted
+too early. The HTTP status code is likely a 400 here. Sometimes this
+might also be caused by an IDS killing the connection between HAProxy
+and the client. "<a class="xr" href="haproxy-4.2-option.html#option-http-ignore-probes">option http-ignore-probes</a>" can be used to ignore
+connections without any data transfer.</p>
+</dd>
+</dl>
+<dl>
+<dt id="cR"><code>cR</code></dt>
+<dd>
+<p>The "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-request">timeout http-request</a>" stroke before the client sent a full HTTP
+request. This is sometimes caused by too large TCP MSS values on the
+client side for PPPoE networks which cannot transport full-sized
+packets, or by clients sending requests by hand and not typing fast
+enough, or forgetting to enter the empty line at the end of the
+request. The HTTP status code is likely a 408 here. Note: recently,
+some browsers started to implement a "pre-connect" feature consisting
+in speculatively connecting to some recently visited web sites just
+in case the user would like to visit them. This results in many
+connections being established to web sites, which end up in 408
+Request Timeout if the timeout strikes first, or 400 Bad Request when
+the browser decides to close them first. These ones pollute the log
+and feed the error counters. Some versions of some browsers have even
+been reported to display the error code. It is possible to work
+around the undesirable effects of this behavior by adding "option
+http-ignore-probes" in the frontend, resulting in connections with
+zero data transfer to be totally ignored. This will definitely hide
+the errors of people experiencing connectivity issues though.</p>
+</dd>
+</dl>
+<dl>
+<dt id="CT"><code>CT</code></dt>
+<dd>
+<p>The client aborted while its session was tarpitted. It is important to
+check if this happens on valid requests, in order to be sure that no
+wrong tarpit rules have been written. If a lot of them happen, it
+might make sense to lower the "<a class="xr" href="haproxy-4.2-timeout.html#timeout-tarpit">timeout tarpit</a>" value to something
+closer to the average reported "Tw" timer, in order not to consume
+resources for just a few attackers.</p>
+</dd>
+</dl>
+<dl>
+<dt id="LR"><code>LR</code></dt>
+<dd>
+<p>The request was intercepted and locally handled by HAProxy. Generally
+it means that this was a redirect or a stats request.</p>
+</dd>
+</dl>
+<dl>
+<dt id="SC"><code>SC</code></dt>
+<dd>
+<p>The server or an equipment between it and HAProxy explicitly refused
+the TCP connection (the proxy received a TCP RST or an ICMP message
+in return). Under some circumstances, it can also be the network
+stack telling the proxy that the server is unreachable (e.g. no route,
+or no ARP response on local network). When this happens in HTTP mode,
+the status code is likely a 502 or 503 here.</p>
+</dd>
+</dl>
+<dl>
+<dt id="sC"><code>sC</code></dt>
+<dd>
+<p>The "timeout connect" stroke before a connection to the server could
+complete. When this happens in HTTP mode, the status code is likely a
+503 or 504 here.</p>
+</dd>
+</dl>
+<dl>
+<dt id="SD"><code>SD</code></dt>
+<dd>
+<p>The connection to the server died with an error during the data
+transfer. This usually means that HAProxy has received an RST from
+the server or an ICMP message from an intermediate equipment while
+exchanging data with the server. This can be caused by a server crash
+or by a network issue on an intermediate equipment.</p>
+</dd>
+</dl>
+<dl>
+<dt id="sD"><code>sD</code></dt>
+<dd>
+<p>The server did not send nor acknowledge any data for as long as the
+"timeout server" setting during the data phase. This is often caused
+by too short timeouts on L4 equipment before the server (firewalls,
+load-balancers, ...), as well as keep-alive sessions maintained
+between the client and the server expiring first on HAProxy.</p>
+</dd>
+</dl>
+<dl>
+<dt id="SH"><code>SH</code></dt>
+<dd>
+<p>The server aborted before sending its full HTTP response headers, or
+it crashed while processing the request. Since a server aborting at
+this moment is very rare, it would be wise to inspect its logs to
+control whether it crashed and why. The logged request may indicate a
+small set of faulty requests, demonstrating bugs in the application.
+Sometimes this might also be caused by an IDS killing the connection
+between HAProxy and the server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="sH"><code>sH</code></dt>
+<dd>
+<p>The "timeout server" stroke before the server could return its
+response headers. This is the most common anomaly, indicating too
+long transactions, probably caused by server or database saturation.
+The immediate workaround consists in increasing the "timeout server"
+setting, but it is important to keep in mind that the user experience
+will suffer from these long response times. The only long term
+solution is to fix the application.</p>
+</dd>
+</dl>
+<dl>
+<dt id="sQ"><code>sQ</code></dt>
+<dd>
+<p>The session spent too much time in queue and has been expired. See
+the "<a class="xr" href="haproxy-4.2-timeout.html#timeout-queue">timeout queue</a>" and "timeout connect" settings to find out how to
+fix this if it happens too often. If it often happens massively in
+short periods, it may indicate general problems on the affected
+servers due to I/O or database congestion, or saturation caused by
+external attacks.</p>
+</dd>
+</dl>
+<dl>
+<dt id="PC"><code>PC</code></dt>
+<dd>
+<p>The proxy refused to establish a connection to the server because the
+process's socket limit has been reached while attempting to connect.
+The global "maxconn" parameter may be increased in the configuration
+so that it does not happen anymore. This status is very rare and
+might happen when the global "<a class="xr" href="haproxy-3.1.html#ulimit-n">ulimit-n</a>" parameter is forced by hand.</p>
+</dd>
+</dl>
+<dl>
+<dt id="PD"><code>PD</code></dt>
+<dd>
+<p>The proxy blocked an incorrectly formatted chunked encoded message in
+a request or a response, after the server has emitted its headers. In
+most cases, this will indicate an invalid message from the server to
+the client. HAProxy supports chunk sizes of up to 2GB - 1 (2147483647
+bytes). Any larger size will be considered as an error.</p>
+</dd>
+</dl>
+<dl>
+<dt id="PH"><code>PH</code></dt>
+<dd>
+<p>The proxy blocked the server's response, because it was invalid,
+incomplete, dangerous (cache control), or matched a security filter.
+In any case, an HTTP 502 error is sent to the client. One possible
+cause for this error is an invalid syntax in an HTTP header name
+containing unauthorized characters. It is also possible but quite
+rare, that the proxy blocked a chunked-encoding request from the
+client due to an invalid syntax, before the server responded. In this
+case, an HTTP 400 error is sent to the client and reported in the
+logs. Finally, it may be due to an HTTP header rewrite failure on the
+response. In this case, an HTTP 500 error is sent (see
+"<a class="xr" href="haproxy-3.2.html#tune.maxrewrite">tune.maxrewrite</a>" and "<a class="xr" href="haproxy-4.2-http-response.html#http-response-strict-mode">http-response strict-mode</a>" for more
+inforomation).</p>
+</dd>
+</dl>
+<dl>
+<dt id="PR"><code>PR</code></dt>
+<dd>
+<p>The proxy blocked the client's HTTP request, either because of an
+invalid HTTP syntax, in which case it returned an HTTP 400 error to
+the client, or because a deny filter matched, in which case it
+returned an HTTP 403 error.  It may also be due to an HTTP header
+rewrite failure on the request. In this case, an HTTP 500 error is
+sent (see "<a class="xr" href="haproxy-3.2.html#tune.maxrewrite">tune.maxrewrite</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-strict-mode">http-request strict-mode</a>" for more
+inforomation).</p>
+</dd>
+</dl>
+<dl>
+<dt id="PT"><code>PT</code></dt>
+<dd>
+<p>The proxy blocked the client's request and has tarpitted its
+connection before returning it a 500 server error. Nothing was sent
+to the server. The connection was maintained open for as long as
+reported by the "Tw" timer field.</p>
+</dd>
+</dl>
+<dl>
+<dt id="RC"><code>RC</code></dt>
+<dd>
+<p>A local resource has been exhausted (memory, sockets, source ports)
+preventing the connection to the server from establishing. The error
+logs will tell precisely what was missing. This is very rare and can
+only be solved by proper system tuning.</p>
+</dd>
+</dl>
+<p>The combination of the two last flags gives a lot of information about how
+persistence was handled by the client, the server and by HAProxy. This is very
+important to troubleshoot disconnections, when users complain they have to
+re-authenticate. The commonly encountered flags are :</p>
+<pre>--   Persistence cookie is not enabled.</pre>
+<dl>
+<dt id="NN"><code>NN</code></dt>
+<dd>
+<p>No cookie was provided by the client, none was inserted in the
+response. For instance, this can be in insert mode with "postonly"
+set on a GET request.</p>
+</dd>
+</dl>
+<dl>
+<dt id="II"><code>II</code></dt>
+<dd>
+<p>A cookie designating an invalid server was provided by the client,
+a valid one was inserted in the response. This typically happens when
+a "server" entry is removed from the configuration, since its cookie
+value can be presented by a client when no other server knows it.</p>
+</dd>
+</dl>
+<dl>
+<dt id="NI"><code>NI</code></dt>
+<dd>
+<p>No cookie was provided by the client, one was inserted in the
+response. This typically happens for first requests from every user
+in "insert" mode, which makes it an easy way to count real users.</p>
+</dd>
+</dl>
+<dl>
+<dt id="VN"><code>VN</code></dt>
+<dd>
+<p>A cookie was provided by the client, none was inserted in the
+response. This happens for most responses for which the client has
+already got a cookie.</p>
+</dd>
+</dl>
+<dl>
+<dt id="VU"><code>VU</code></dt>
+<dd>
+<p>A cookie was provided by the client, with a last visit date which is
+not completely up-to-date, so an updated cookie was provided in
+response. This can also happen if there was no date at all, or if
+there was a date but the "maxidle" parameter was not set, so that the
+cookie can be switched to unlimited time.</p>
+</dd>
+</dl>
+<dl>
+<dt id="EI"><code>EI</code></dt>
+<dd>
+<p>A cookie was provided by the client, with a last visit date which is
+too old for the "maxidle" parameter, so the cookie was ignored and a
+new cookie was inserted in the response.</p>
+</dd>
+</dl>
+<dl>
+<dt id="OI"><code>OI</code></dt>
+<dd>
+<p>A cookie was provided by the client, with a first visit date which is
+too old for the "maxlife" parameter, so the cookie was ignored and a
+new cookie was inserted in the response.</p>
+</dd>
+</dl>
+<dl>
+<dt id="DI"><code>DI</code></dt>
+<dd>
+<p>The server designated by the cookie was down, a new server was
+selected and a new cookie was emitted in the response.</p>
+</dd>
+</dl>
+<dl>
+<dt id="VI"><code>VI</code></dt>
+<dd>
+<p>The server designated by the cookie was not marked dead but could not
+be reached. A redispatch happened and selected another one, which was
+then advertised in the response.</p>
+</dd>
+</dl>
+<h3 id="8.6">8.6. Non-printable characters</h3>
+<p>In order not to cause trouble to log analysis tools or terminals during log
+consulting, non-printable characters are not sent as-is into log files, but are
+converted to the two-digits hexadecimal representation of their ASCII code,
+prefixed by the character '#'. The only characters that can be logged without
+being escaped are comprised between 32 and 126 (inclusive). Obviously, the
+escape character '#' itself is also encoded to avoid any ambiguity ("#23"). It
+is the same for the character '"' which becomes "#22", as well as '{', '|' and
+'}' when logging headers.</p>
+<p>Note that the space character (' ') is not encoded in headers, which can cause
+issues for tools relying on space count to locate fields. A typical header
+containing spaces is "User-Agent".</p>
+<p>Last, it has been observed that some syslog daemons such as syslog-ng escape
+the quote ('"') with a backslash ('\'). The reverse operation can safely be
+performed since no quote may appear anywhere else in the logs.</p>
+<h3 id="8.7">8.7. Capturing HTTP cookies</h3>
+<p>Cookie capture simplifies the tracking a complete user session. This can be
+achieved using the "<a class="xr" href="haproxy-4.2-acl.html#capture-cookie">capture cookie</a>" statement in the frontend. Please refer to
+section <a class="xr" href="haproxy-4.2-acl.html#4.2">4.2</a> for more details. Only one cookie can be captured, and the same
+cookie will simultaneously be checked in the request ("Cookie:" header) and in
+the response ("Set-Cookie:" header). The respective values will be reported in
+the HTTP logs at the "captured_request_cookie" and "captured_response_cookie"
+locations (see section <a class="xr" href="haproxy-8.2.html#8.2.3">8.2.3</a> about HTTP log format). When either cookie is
+not seen, a dash ('-') replaces the value. This way, it's easy to detect when a
+user switches to a new session for example, because the server will reassign it
+a new cookie. It is also possible to detect if a server unexpectedly sets a
+wrong cookie to a client, leading to session crossing.</p>
+<p>Examples :</p>
+<pre># capture the first cookie whose name starts with "ASPSESSION"
+capture cookie ASPSESSION len 32
+
+# capture the first cookie whose name is exactly "vgnvisitor"
+capture cookie vgnvisitor= len 32</pre>
+<h3 id="8.8">8.8. Capturing HTTP headers</h3>
+<p>Header captures are useful to track unique request identifiers set by an upper
+proxy, virtual host names, user-agents, POST content-length, referrers, etc. In
+the response, one can search for information about the response length, how the
+server asked the cache to behave, or an object location during a redirection.</p>
+<p>Header captures are performed using the "<a class="xr" href="haproxy-4.2-acl.html#capture-request-header">capture request header</a>" and "capture
+response header" statements in the frontend. Please consult their definition in
+section <a class="xr" href="haproxy-4.2-acl.html#4.2">4.2</a> for more details.</p>
+<p>It is possible to include both request headers and response headers at the same
+time. Non-existent headers are logged as empty strings, and if one header
+appears more than once, only its last occurrence will be logged. Request headers
+are grouped within braces '{' and '}' in the same order as they were declared,
+and delimited with a vertical bar '|' without any space. Response headers
+follow the same representation, but are displayed after a space following the
+request headers block. These blocks are displayed just before the HTTP request
+in the logs.</p>
+<p>As a special case, it is possible to specify an HTTP header capture in a TCP
+frontend. The purpose is to enable logging of headers which will be parsed in
+an HTTP backend if the request is then switched to this HTTP backend.</p>
+<p>Example :</p>
+<pre># This instance chains to the outgoing proxy
+listen proxy-out
+    mode http
+    option httplog
+    option logasap
+    log global
+    server cache1 192.168.1.1:3128</pre>
+<pre># log the name of the virtual server
+capture request  header Host len 20
+
+# log the amount of data uploaded during a POST
+capture request  header Content-Length len 10
+
+# log the beginning of the referrer
+capture request  header Referer len 20
+
+# server name (useful for outgoing proxies only)
+capture response header Server len 20
+
+# logging the content-length is useful with "option logasap"
+capture response header Content-Length len 10
+
+# log the expected cache behavior on the response
+capture response header Cache-Control len 8
+
+# the Via header will report the next proxy's name
+capture response header Via len 20
+
+# log the URL location during a redirection
+capture response header Location len 20</pre>
+<pre>&gt;&gt;&gt; Aug  9 20:26:09 localhost \
+      haproxy[2022]: 127.0.0.1:34014 [09/Aug/2004:20:26:09] proxy-out \
+      proxy-out/cache1 0/0/0/162/+162 200 +350 - - ---- 0/0/0/0/0 0/0 \
+      {fr.adserver.yahoo.co||http://fr.f416.mail.} {|864|private||} \
+      "GET http://fr.adserver.yahoo.com/"
+
+&gt;&gt;&gt; Aug  9 20:30:46 localhost \
+      haproxy[2022]: 127.0.0.1:34020 [09/Aug/2004:20:30:46] proxy-out \
+      proxy-out/cache1 0/0/0/182/+182 200 +279 - - ---- 0/0/0/0/0 0/0 \
+      {w.ods.org||} {Formilux/0.1.8|3495|||} \
+      "GET http://trafic.1wt.eu/ HTTP/1.1"
+
+&gt;&gt;&gt; Aug  9 20:30:46 localhost \
+      haproxy[2022]: 127.0.0.1:34028 [09/Aug/2004:20:30:46] proxy-out \
+      proxy-out/cache1 0/0/2/126/+128 301 +223 - - ---- 0/0/0/0/0 0/0 \
+      {www.sytadin.equipement.gouv.fr||http://trafic.1wt.eu/} \
+      {Apache|230|||http://www.sytadin.} \
+      "GET http://www.sytadin.equipement.gouv.fr/ HTTP/1.1"</pre>
+<h3 id="8.9">8.9. Examples of logs</h3>
+<p>These are real-world examples of logs accompanied with an explanation. Some of
+them have been made up by hand. The syslog part has been removed for better
+reading. Their sole purpose is to explain how to decipher them.</p>
+<pre>&gt;&gt;&gt; haproxy[674]: 127.0.0.1:33318 [15/Oct/2003:08:31:57.130] px-http \
+      px-http/srv1 6559/0/7/147/6723 200 243 - - ---- 5/3/3/1/0 0/0 \
+      "HEAD / HTTP/1.0"</pre>
+<dl>
+<dt id="part"><code>=&gt;</code></dt>
+<dd>
+<p>long request (6.5s) entered by hand through 'telnet'. The server replied
+in 147 ms, and the session ended normally ('----')</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[674]: 127.0.0.1:33319 [15/Oct/2003:08:31:57.149] px-http \
+      px-http/srv1 6559/1230/7/147/6870 200 243 - - ---- 324/239/239/99/0 \
+      0/9 "HEAD / HTTP/1.0"</pre>
+<dl>
+<dt id="s8.9-part"><code>=&gt;</code></dt>
+<dd>
+<p>Idem, but the request was queued in the global queue behind 9 other
+requests, and waited there for 1230 ms.</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[674]: 127.0.0.1:33320 [15/Oct/2003:08:32:17.654] px-http \
+      px-http/srv1 9/0/7/14/+30 200 +243 - - ---- 3/3/3/1/0 0/0 \
+      "GET /image.iso HTTP/1.0"</pre>
+<dl>
+<dt id="s8.9-part-2"><code>=&gt;</code></dt>
+<dd>
+<p>request for a long data transfer. The "logasap" option was specified, so
+the log was produced just before transferring data. The server replied in
+14 ms, 243 bytes of headers were sent to the client, and total time from
+accept to first data byte is 30 ms.</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[674]: 127.0.0.1:33320 [15/Oct/2003:08:32:17.925] px-http \
+      px-http/srv1 9/0/7/14/30 502 243 - - PH-- 3/2/2/0/0 0/0 \
+      "GET /cgi-bin/bug.cgi? HTTP/1.0"</pre>
+<dl>
+<dt id="s8.9-part-3"><code>=&gt;</code></dt>
+<dd>
+<p>the proxy blocked a server response either because of an "http-response
+deny" rule, or because the response was improperly formatted and not
+HTTP-compliant, or because it blocked sensitive information which risked
+being cached. In this case, the response is replaced with a "502 bad
+gateway". The flags ("PH--") tell us that it was HAProxy who decided to
+return the 502 and not the server.</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[18113]: 127.0.0.1:34548 [15/Oct/2003:15:18:55.798] px-http \
+      px-http/&lt;NOSRV&gt; -1/-1/-1/-1/8490 -1 0 - - CR-- 2/2/2/0/0 0/0 ""</pre>
+<dl>
+<dt id="s8.9-part-4"><code>=&gt;</code></dt>
+<dd>
+<p>the client never completed its request and aborted itself ("C---") after
+8.5s, while the proxy was waiting for the request headers ("-R--").
+Nothing was sent to any server.</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[18113]: 127.0.0.1:34549 [15/Oct/2003:15:19:06.103] px-http \
+     px-http/&lt;NOSRV&gt; -1/-1/-1/-1/50001 408 0 - - cR-- 2/2/2/0/0 0/0 ""</pre>
+<dl>
+<dt id="s8.9-part-5"><code>=&gt;</code></dt>
+<dd>
+<p>The client never completed its request, which was aborted by the
+time-out ("c---") after 50s, while the proxy was waiting for the request
+headers ("-R--"). Nothing was sent to any server, but the proxy could
+send a 408 return code to the client.</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[18989]: 127.0.0.1:34550 [15/Oct/2003:15:24:28.312] px-tcp \
+      px-tcp/srv1 0/0/5007 0 cD 0/0/0/0/0 0/0</pre>
+<dl>
+<dt id="s8.9-part-6"><code>=&gt;</code></dt>
+<dd>
+<p>This log was produced with "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcplog">option tcplog</a>". The client timed out after
+5 seconds ("c----").</p>
+</dd>
+</dl>
+<pre>&gt;&gt;&gt; haproxy[18989]: 10.0.0.1:34552 [15/Oct/2003:15:26:31.462] px-http \
+      px-http/srv1 3183/-1/-1/-1/11215 503 0 - - SC-- 205/202/202/115/3 \
+      0/0 "HEAD / HTTP/1.0"</pre>
+<dl>
+<dt id="s8.9-part-7"><code>=&gt;</code></dt>
+<dd>
+<p>The request took 3s to complete (probably a network problem), and the
+connection to the server failed ('SC--') after 4 attempts of 2 seconds
+(config says 'retries 3'), and no redispatch (otherwise we would have
+seen "/+3"). Status code 503 was returned to the client. There were 115
+connections on this server, 202 connections on this proxy, and 205 on
+the global process. It is possible that the server refused the
+connection because of too many already established.</p>
+</dd>
+</dl>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 8.3 to 8.9 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

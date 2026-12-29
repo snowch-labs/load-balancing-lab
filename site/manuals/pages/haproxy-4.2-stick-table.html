@@ -1,0 +1,1207 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-stick-table" lang="en">
+<h3 class="keyword" id="stick-match">stick match &lt;pattern&gt; [table &lt;table&gt;] [{if | unless} &lt;cond&gt;]</h3>
+<pre>Define a request pattern matching condition to stick a user to a server</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="pattern"><code>&lt;pattern&gt;</code></dt>
+<dd>
+<p>is a sample expression rule as described in section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a>. It
+describes what elements of the incoming request or connection
+will be analyzed in the hope to find a matching entry in a
+stickiness table. This rule is mandatory.</p>
+</dd>
+</dl>
+<dl>
+<dt id="table"><code>&lt;table&gt;</code></dt>
+<dd>
+<p>is an optional stickiness table name. If unspecified, the same
+backend's table is used. A stickiness table is declared using
+the "<a class="xr" href="#stick-table">stick-table</a>" statement.</p>
+</dd>
+</dl>
+<dl>
+<dt id="cond"><code>&lt;cond&gt;</code></dt>
+<dd>
+<p>is an optional matching condition. It makes it possible to match
+on a certain criterion only when other conditions are met (or
+not met). For instance, it could be used to match on a source IP
+address except when a request passes through a known proxy, in
+which case we'd match on a header containing that IP address.</p>
+</dd>
+</dl>
+<p>Some protocols or applications require complex stickiness rules and cannot
+always simply rely on cookies nor hashing. The "<a class="xr" href="#stick-match">stick match</a>" statement
+describes a rule to extract the stickiness criterion from an incoming request
+or connection. See section <a class="xr" href="haproxy-7.1.html#7">7</a> for a complete list of possible patterns and
+transformation rules.</p>
+<p>The table has to be declared using the "<a class="xr" href="#stick-table">stick-table</a>" statement. It must be of
+a type compatible with the pattern. By default it is the one which is present
+in the same backend. It is possible to share a table with other backends by
+referencing it using the "<a class="xr" href="haproxy-3.3.html#table">table</a>" keyword. If another table is referenced,
+the server's ID inside the backends are used. By default, all server IDs
+start at 1 in each backend, so the server ordering is enough. But in case of
+doubt, it is highly recommended to force server IDs using their "id" setting.</p>
+<p>It is possible to restrict the conditions where a "<a class="xr" href="#stick-match">stick match</a>" statement
+will apply, using "if" or "unless" followed by a condition. See section <a class="xr" href="haproxy-7.1.html#7">7</a> for
+ACL based conditions.</p>
+<p>There is no limit on the number of "<a class="xr" href="#stick-match">stick match</a>" statements. The first that
+applies and matches will cause the request to be directed to the same server
+as was used for the request which created the entry. That way, multiple
+matches can be used as fallbacks.</p>
+<p>The stick rules are checked after the persistence cookies, so they will not
+affect stickiness if a cookie has already been used to select a server. That
+way, it becomes very easy to insert cookies and match on IP addresses in
+order to maintain stickiness between HTTP and HTTPS.</p>
+<p>Example :</p>
+<pre># forward SMTP users to the same server they just used for POP in the
+# last 30 minutes
+backend pop
+    mode tcp
+    balance roundrobin
+    stick store-request src
+    stick-table type ip size 200k expire 30m
+    server s1 192.168.1.1:110
+    server s2 192.168.1.1:110
+
+backend smtp
+    mode tcp
+    balance roundrobin
+    stick match src table pop
+    server s1 192.168.1.1:25
+    server s2 192.168.1.1:25</pre>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#stick-table">stick-table</a>", "<a class="xr" href="#stick-on">stick on</a>", and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACLs and samples
+fetching.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="stick-on">stick on &lt;pattern&gt; [table &lt;table&gt;] [{if | unless} &lt;condition&gt;]</h3>
+<pre>Define a request pattern to associate a user to a server</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<dl>
+<dt id="Note"><code>Note :</code></dt>
+<dd>
+<p>This form is exactly equivalent to "<a class="xr" href="#stick-match">stick match</a>" followed by
+"<a class="xr" href="#stick-store-request">stick store-request</a>", all with the same arguments. Please refer
+to both keywords for details. It is only provided as a convenience
+for writing more maintainable configurations.</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre># The following form ...
+stick on src table pop if !localhost
+
+# ...is strictly equivalent to this one :
+stick match src table pop if !localhost
+stick store-request src table pop if !localhost
+
+# Use cookie persistence for HTTP, and stick on source address for HTTPS as
+# well as HTTP without cookie. Share the same table between both accesses.
+backend http
+    mode http
+    balance roundrobin
+    stick on src table https
+    cookie SRV insert indirect nocache
+    server s1 192.168.1.1:80 cookie s1
+    server s2 192.168.1.1:80 cookie s2
+
+backend https
+    mode tcp
+    balance roundrobin
+    stick-table type ip size 200k expire 30m
+    stick on src
+    server s1 192.168.1.1:443
+    server s2 192.168.1.1:443</pre>
+<pre>See also : "stick match", "stick store-request".</pre>
+<h3 class="keyword" id="stick-store-request">stick store-request &lt;pattern&gt; [table &lt;table&gt;] [{if | unless} &lt;condition&gt;]</h3>
+<pre>Define a request pattern used to create an entry in a stickiness table</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="stick-store-request-pattern"><code>&lt;pattern&gt;</code></dt>
+<dd>
+<p>is a sample expression rule as described in section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a>. It
+describes what elements of the incoming request or connection
+will be analyzed, extracted and stored in the table once a
+server is selected.</p>
+</dd>
+</dl>
+<dl>
+<dt id="stick-store-request-table"><code>&lt;table&gt;</code></dt>
+<dd>
+<p>is an optional stickiness table name. If unspecified, the same
+backend's table is used. A stickiness table is declared using
+the "<a class="xr" href="#stick-table">stick-table</a>" statement.</p>
+</dd>
+</dl>
+<dl>
+<dt id="stick-store-request-cond"><code>&lt;cond&gt;</code></dt>
+<dd>
+<p>is an optional storage condition. It makes it possible to store
+certain criteria only when some conditions are met (or not met).
+For instance, it could be used to store the source IP address
+except when the request passes through a known proxy, in which
+case we'd store a converted form of a header containing that IP
+address.</p>
+</dd>
+</dl>
+<p>Some protocols or applications require complex stickiness rules and cannot
+always simply rely on cookies nor hashing. The "<a class="xr" href="#stick-store-request">stick store-request</a>" statement
+describes a rule to decide what to extract from the request and when to do
+it, in order to store it into a stickiness table for further requests to
+match it using the "<a class="xr" href="#stick-match">stick match</a>" statement. Obviously the extracted part must
+make sense and have a chance to be matched in a further request. Storing a
+client's IP address for instance often makes sense. Storing an ID found in a
+URL parameter also makes sense. Storing a source port will almost never make
+any sense because it will be randomly matched. See section <a class="xr" href="haproxy-7.1.html#7">7</a> for a complete
+list of possible patterns and transformation rules.</p>
+<p>The table has to be declared using the "<a class="xr" href="#stick-table">stick-table</a>" statement. It must be of
+a type compatible with the pattern. By default it is the one which is present
+in the same backend. It is possible to share a table with other backends by
+referencing it using the "<a class="xr" href="haproxy-3.3.html#table">table</a>" keyword. If another table is referenced,
+the server's ID inside the backends are used. By default, all server IDs
+start at 1 in each backend, so the server ordering is enough. But in case of
+doubt, it is highly recommended to force server IDs using their "id" setting.</p>
+<p>It is possible to restrict the conditions where a "<a class="xr" href="#stick-store-request">stick store-request</a>"
+statement will apply, using "if" or "unless" followed by a condition. This
+condition will be evaluated while parsing the request, so any criteria can be
+used. See section <a class="xr" href="haproxy-7.1.html#7">7</a> for ACL based conditions.</p>
+<p>There is no limit on the number of "<a class="xr" href="#stick-store-request">stick store-request</a>" statements, but
+there is a limit of 8 simultaneous stores per request or response. This
+makes it possible to store up to 8 criteria, all extracted from either the
+request or the response, regardless of the number of rules. Only the 8 first
+ones which match will be kept. Using this, it is possible to feed multiple
+tables at once in the hope to increase the chance to recognize a user on
+another protocol or access method. Using multiple store-request rules with
+the same table is possible and may be used to find the best criterion to rely
+on, by arranging the rules by decreasing preference order. Only the first
+extracted criterion for a given table will be stored. All subsequent store-
+request rules referencing the same table will be skipped and their ACLs will
+not be evaluated.</p>
+<p>The "store-request" rules are evaluated once the server connection has been
+established, so that the table will contain the real server that processed
+the request.</p>
+<p>Example :</p>
+<pre># forward SMTP users to the same server they just used for POP in the
+# last 30 minutes
+backend pop
+    mode tcp
+    balance roundrobin
+    stick store-request src
+    stick-table type ip size 200k expire 30m
+    server s1 192.168.1.1:110
+    server s2 192.168.1.1:110
+
+backend smtp
+    mode tcp
+    balance roundrobin
+    stick match src table pop
+    server s1 192.168.1.1:25
+    server s2 192.168.1.1:25</pre>
+<pre>See also : "stick-table", "stick on", about ACLs and sample fetching.</pre>
+<h3 class="keyword" id="stick-table">stick-table type {ip | integer | string [len &lt;length&gt;] | binary [len &lt;length&gt;]}
+<br>size &lt;size&gt; [expire &lt;expire&gt;] [nopurge] [peers &lt;peersect&gt;] [srvkey &lt;srvkey&gt;]
+<br>[store &lt;data_type&gt;]*</h3>
+<pre>Configure the stickiness table for the current section</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="ip"><code>ip</code></dt>
+<dd>
+<p>a table declared with "type ip" will only store IPv4 addresses.
+This form is very compact (about 50 bytes per entry) and allows
+very fast entry lookup and stores with almost no overhead. This
+is mainly used to store client source IP addresses.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ipv6"><code>ipv6</code></dt>
+<dd>
+<p>a table declared with "type ipv6" will only store IPv6 addresses.
+This form is very compact (about 60 bytes per entry) and allows
+very fast entry lookup and stores with almost no overhead. This
+is mainly used to store client source IP addresses.</p>
+</dd>
+</dl>
+<dl>
+<dt id="integer"><code>integer</code></dt>
+<dd>
+<p>a table declared with "type integer" will store 32bit integers
+which can represent a client identifier found in a request for
+instance.</p>
+</dd>
+</dl>
+<dl>
+<dt id="string"><code>string</code></dt>
+<dd>
+<p>a table declared with "type string" will store substrings of up
+to &lt;len&gt; characters. If the string provided by the pattern
+extractor is larger than &lt;len&gt;, it will be truncated before
+being stored. During matching, at most &lt;len&gt; characters will be
+compared between the string in the table and the extracted
+pattern. When not specified, the string is automatically limited
+to 32 characters.</p>
+</dd>
+</dl>
+<dl>
+<dt id="binary"><code>binary</code></dt>
+<dd>
+<p>a table declared with "type binary" will store binary blocks
+of &lt;len&gt; bytes. If the block provided by the pattern
+extractor is larger than &lt;len&gt;, it will be truncated before
+being stored. If the block provided by the sample expression
+is shorter than &lt;len&gt;, it will be padded by 0. When not
+specified, the block is automatically limited to 32 bytes.</p>
+</dd>
+</dl>
+<dl>
+<dt id="length"><code>&lt;length&gt;</code></dt>
+<dd>
+<p>is the maximum number of characters that will be stored in a
+"string" type table (See type "string" above). Or the number
+of bytes of the block in "binary" type table. Be careful when
+changing this parameter as memory usage will proportionally
+increase.</p>
+</dd>
+</dl>
+<dl>
+<dt id="size"><code>&lt;size&gt;</code></dt>
+<dd>
+<p>is the maximum number of entries that can fit in the table. This
+value directly impacts memory usage. Count approximately
+50 bytes per entry, plus the size of a string if any. The size
+supports suffixes "k", "m", "g" for 2^10, 2^20 and 2^30 factors.</p>
+</dd>
+</dl>
+<dl>
+<dt id="part"><code>[nopurge]</code></dt>
+<dd>
+<p>indicates that we refuse to purge older entries when the table
+is full. When not specified and the table is full when HAProxy
+wants to store an entry in it, it will flush a few of the oldest
+entries in order to release some space for the new ones. This is
+most often the desired behavior. In some specific cases, it
+be desirable to refuse new entries instead of purging the older
+ones. That may be the case when the amount of data to store is
+far above the hardware limits and we prefer not to offer access
+to new clients than to reject the ones already connected. When
+using this parameter, be sure to properly set the "expire"
+parameter (see below).</p>
+</dd>
+</dl>
+<dl>
+<dt id="peersect"><code>&lt;peersect&gt;</code></dt>
+<dd>
+<p>is the name of the peers section to use for replication. Entries
+which associate keys to server IDs are kept synchronized with
+the remote peers declared in this section. All entries are also
+automatically learned from the local peer (old process) during a
+soft restart.</p>
+</dd>
+</dl>
+<dl>
+<dt id="expire"><code>&lt;expire&gt;</code></dt>
+<dd>
+<p>defines the maximum duration of an entry in the table since it
+was last created, refreshed using 'track-sc' or matched using
+'stick match' or 'stick on' rule. The expiration delay is
+defined using the standard time format, similarly as the various
+timeouts. The maximum duration is slightly above 24 days. See
+section <a class="xr" href="haproxy-2.html#2.5">2.5</a> for more information. If this delay is not specified,
+the session won't automatically expire, but older entries will
+be removed once full. Be sure not to use the "nopurge" parameter
+if not expiration delay is specified.
+Note: 'table_*' converters performs lookups but won't update touch
+expire since they don't require 'track-sc'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="srvkey"><code>&lt;srvkey&gt;</code></dt>
+<dd>
+<p>specifies how each server is identified for the purposes of the
+stick table. The valid values are "<a class="xr" href="haproxy-5.1.html#name">name</a>" and "<a class="xr" href="haproxy-5.2.html#addr">addr</a>". If "<a class="xr" href="haproxy-5.1.html#name">name</a>" is
+given, then &lt;name&gt; argument for the server (may be generated by
+a template). If "<a class="xr" href="haproxy-5.2.html#addr">addr</a>" is given, then the server is identified
+by its current network address, including the port. "<a class="xr" href="haproxy-5.2.html#addr">addr</a>" is
+especially useful if you are using service discovery to generate
+the addresses for servers with peered stick-tables and want
+to consistently use the same host across peers for a stickiness
+token.</p>
+</dd>
+</dl>
+<dl>
+<dt id="data_type"><code>&lt;data_type&gt;</code></dt>
+<dd>
+<p>is used to store additional information in the stick-table. This
+may be used by ACLs in order to control various criteria related
+to the activity of the client matching the stick-table. For each
+item specified here, the size of each entry will be inflated so
+that the additional data can fit. Several data types may be
+stored with an entry. Multiple data types may be specified after
+the "store" keyword, as a comma-separated list. Alternatively,
+it is possible to repeat the "store" keyword followed by one or
+several data types. Except for the "server_id" type which is
+automatically detected and enabled, all data types must be
+explicitly declared to be stored. If an ACL references a data
+type which is not stored, the ACL will simply not match. Some
+data types require an argument which must be passed just after
+the type between parenthesis. See below for the supported data
+types and their arguments.</p>
+</dd>
+</dl>
+<p>The data types that can be stored with an entry are the following :</p>
+<div class="manual-item">
+<p>- server_id : this is an integer which holds the numeric ID of the server a
+request was assigned to. It is used by the "<a class="xr" href="#stick-match">stick match</a>", "stick store",
+and "<a class="xr" href="#stick-on">stick on</a>" rules. It is automatically enabled when referenced.</p>
+</div>
+<div class="manual-item">
+<p>- gpc(&lt;nb&gt;) : General Purpose Counters Array of &lt;nb&gt; elements. This is an
+array of positive 32-bit integers which may be used to count anything.
+Most of the time they will be used as a incremental counters on some
+entries, for instance to note that a limit is reached and trigger some
+actions. This array is limited to a maximum of 100 elements:
+gpc0 to gpc99, to ensure that the build of a peer update
+message can fit into the buffer. Users should take in consideration
+that a large amount of counters will increase the data size and the
+traffic load using peers protocol since all data/counters are pushed
+each time any of them is updated.
+This data_type will exclude the usage of the legacy data_types 'gpc0'
+and 'gpc1' on the same table. Using the 'gpc' array data_type, all 'gpc0'
+and 'gpc1' related fetches and actions will apply to the two first
+elements of this array.</p>
+</div>
+<div class="manual-item">
+<p>- gpc_rate(&lt;nb&gt;,&lt;period&gt;) : Array of increment rates of General Purpose
+Counters over a period. Those elements are positive 32-bit integers which
+may be used for anything. Just like &lt;gpc&gt;, the count events, but instead
+of keeping a cumulative number, they maintain the rate at which the
+counter is incremented. Most of the time it will be used to measure the
+frequency of occurrence of certain events (e.g. requests to a specific
+URL). This array is limited to a maximum of 100 elements: gpt(100)
+allowing the storage of gpc0 to gpc99, to ensure that the build of a peer
+update message can fit into the buffer.
+The array cannot contain less than 1 element: use gpc(1) if you want to
+store only the counter gpc0.
+Users should take in consideration that a large amount of
+counters will increase the data size and the traffic load using peers
+protocol since all data/counters are pushed each time any of them is
+updated.
+This data_type will exclude the usage of the legacy data_types
+'gpc0_rate' and 'gpc1_rate' on the same table. Using the 'gpc_rate'
+array data_type, all 'gpc0' and 'gpc1' related fetches and actions
+will apply to the two first elements of this array.</p>
+</div>
+<div class="manual-item">
+<p>- gpc0 : first General Purpose Counter. It is a positive 32-bit integer
+integer which may be used for anything. Most of the time it will be used
+to put a special tag on some entries, for instance to note that a
+specific behavior was detected and must be known for future matches.</p>
+</div>
+<div class="manual-item">
+<p>- gpc0_rate(&lt;period&gt;) : increment rate of the first General Purpose Counter
+over a period. It is a positive 32-bit integer integer which may be used
+for anything. Just like &lt;gpc0&gt;, it counts events, but instead of keeping
+a cumulative number, it maintains the rate at which the counter is
+incremented. Most of the time it will be used to measure the frequency of
+occurrence of certain events (e.g. requests to a specific URL).</p>
+</div>
+<div class="manual-item">
+<p>- gpc1 : second General Purpose Counter. It is a positive 32-bit integer
+integer which may be used for anything. Most of the time it will be used
+to put a special tag on some entries, for instance to note that a
+specific behavior was detected and must be known for future matches.</p>
+</div>
+<div class="manual-item">
+<p>- gpc1_rate(&lt;period&gt;) : increment rate of the second General Purpose Counter
+over a period. It is a positive 32-bit integer integer which may be used
+for anything. Just like &lt;gpc1&gt;, it counts events, but instead of keeping
+a cumulative number, it maintains the rate at which the counter is
+incremented. Most of the time it will be used to measure the frequency of
+occurrence of certain events (e.g. requests to a specific URL).</p>
+</div>
+<div class="manual-item">
+<p>- gpt(&lt;nb&gt;) : General Purpose Tags Array of &lt;nb&gt; elements. This is an array
+of positive 32-bit integers which may be used for anything.
+Most of the time they will be used to put a special tags on some entries,
+for instance to note that a specific behavior was detected and must be
+known for future matches. This array is limited to a maximum of 100
+elements: gpt(100) allowing the storage of gpt0 to gpt99, to ensure that
+the build of a peer update message can fit into the buffer.
+The array cannot contain less than 1 element: use gpt(1) if you want to
+to store only the tag gpt0.
+Users should take in consideration that a large amount of counters will
+increase the data size and the traffic load using peers protocol since
+all data/counters are pushed each time any of them is updated.
+This data_type will exclude the usage of the legacy data_type 'gpt0'
+on the same table. Using the 'gpt' array data_type, all 'gpt0' related
+fetches and actions will apply to the first element of this array.</p>
+</div>
+<div class="manual-item">
+<p>- gpt0 : first General Purpose Tag. It is a positive 32-bit integer
+integer which may be used for anything. Most of the time it will be used
+to put a special tag on some entries, for instance to note that a
+specific behavior was detected and must be known for future matches</p>
+</div>
+<div class="manual-item">
+<p>- conn_cnt : Connection Count. It is a positive 32-bit integer which counts
+the absolute number of connections received from clients which matched
+this entry. It does not mean the connections were accepted, just that
+they were received.</p>
+</div>
+<div class="manual-item">
+<p>- conn_cur : Current Connections. It is a positive 32-bit integer which
+stores the concurrent connection counts for the entry. It is incremented
+once an incoming connection matches the entry, and decremented once the
+connection leaves. That way it is possible to know at any time the exact
+number of concurrent connections for an entry.</p>
+</div>
+<div class="manual-item">
+<p>- conn_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes an
+integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+incoming connection rate over that period, in connections per period. The
+result is an integer which can be matched using ACLs.</p>
+</div>
+<div class="manual-item">
+<p>- sess_cnt : Session Count. It is a positive 32-bit integer which counts
+the absolute number of sessions received from clients which matched this
+entry. A session is a connection that was accepted by the layer 4 rules.</p>
+</div>
+<div class="manual-item">
+<p>- sess_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes an
+integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+incoming session rate over that period, in sessions per period. The
+result is an integer which can be matched using ACLs.</p>
+</div>
+<div class="manual-item">
+<p>- http_req_cnt : HTTP request Count. It is a positive 32-bit integer which
+counts the absolute number of HTTP requests received from clients which
+matched this entry. It does not matter whether they are valid requests or
+not. Note that this is different from sessions when keep-alive is used on
+the client side.</p>
+</div>
+<div class="manual-item">
+<p>- http_req_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes an
+integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+HTTP request rate over that period, in requests per period. The result is
+an integer which can be matched using ACLs. It does not matter whether
+they are valid requests or not. Note that this is different from sessions
+when keep-alive is used on the client side.</p>
+</div>
+<div class="manual-item">
+<p>- http_err_cnt : HTTP Error Count. It is a positive 32-bit integer which
+counts the absolute number of HTTP requests errors induced by clients
+which matched this entry. Errors are counted on invalid and truncated
+requests, as well as on denied or tarpitted requests, and on failed
+authentications. If the server responds with 4xx, then the request is
+also counted as an error since it's an error triggered by the client
+(e.g. vulnerability scan).</p>
+</div>
+<div class="manual-item">
+<p>- http_err_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes an
+integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+HTTP request error rate over that period, in requests per period (see
+http_err_cnt above for what is accounted as an error). The result is an
+integer which can be matched using ACLs.</p>
+</div>
+<div class="manual-item">
+<p>- http_fail_cnt : HTTP Failure Count. It is a positive 32-bit integer which
+counts the absolute number of HTTP response failures induced by servers
+which matched this entry. Errors are counted on invalid and truncated
+responses, as well as any 5xx response other than 501 or 505. It aims at
+being used combined with path or URI to detect service failures.</p>
+</div>
+<div class="manual-item">
+<p>- http_fail_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes
+an integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+HTTP response failure rate over that period, in requests per period (see
+http_fail_cnt above for what is accounted as a failure). The result is an
+integer which can be matched using ACLs.</p>
+</div>
+<div class="manual-item">
+<p>- bytes_in_cnt : client to server byte count. It is a positive 64-bit
+integer which counts the cumulative number of bytes received from clients
+which matched this entry. Headers are included in the count. This may be
+used to limit abuse of upload features on photo or video servers.</p>
+</div>
+<div class="manual-item">
+<p>- bytes_in_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes an
+integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+incoming bytes rate over that period, in bytes per period. It may be used
+to detect users which upload too much and too fast. Warning: with large
+uploads, it is possible that the amount of uploaded data will be counted
+once upon termination, thus causing spikes in the average transfer speed
+instead of having a smooth one. This may partially be smoothed with
+"<a class="xr" href="haproxy-4.2-option.html#option-contstats">option contstats</a>" though this is not perfect yet. Use of byte_in_cnt is
+recommended for better fairness.</p>
+</div>
+<div class="manual-item">
+<p>- bytes_out_cnt : server to client byte count. It is a positive 64-bit
+integer which counts the cumulative number of bytes sent to clients which
+matched this entry. Headers are included in the count. This may be used
+to limit abuse of bots sucking the whole site.</p>
+</div>
+<div class="manual-item">
+<p>- bytes_out_rate(&lt;period&gt;) : frequency counter (takes 12 bytes). It takes
+an integer parameter &lt;period&gt; which indicates in milliseconds the length
+of the period over which the average is measured. It reports the average
+outgoing bytes rate over that period, in bytes per period. It may be used
+to detect users which download too much and too fast. Warning: with large
+transfers, it is possible that the amount of transferred data will be
+counted once upon termination, thus causing spikes in the average
+transfer speed instead of having a smooth one. This may partially be
+smoothed with "<a class="xr" href="haproxy-4.2-option.html#option-contstats">option contstats</a>" though this is not perfect yet. Use of
+byte_out_cnt is recommended for better fairness.</p>
+</div>
+<p>There is only one stick-table per proxy. At the moment of writing this doc,
+it does not seem useful to have multiple tables per proxy. If this happens
+to be required, simply create a dummy backend with a stick-table in it and
+reference it.</p>
+<p>It is important to understand that stickiness based on learning information
+has some limitations, including the fact that all learned associations are
+lost upon restart unless peers are properly configured to transfer such
+information upon restart (recommended). In general it can be good as a
+complement but not always as an exclusive stickiness.</p>
+<p>Last, memory requirements may be important when storing many data types.
+Indeed, storing all indicators above at once in each entry requires 116 bytes
+per entry, or 116 MB for a 1-million entries table. This is definitely not
+something that can be ignored.</p>
+<p>Example:</p>
+<pre># Keep track of counters of up to 1 million IP addresses over 5 minutes
+# and store a general purpose counter and the average connection rate
+# computed over a sliding window of 30 seconds.
+stick-table type ip size 1m expire 5m store gpc0,conn_rate(30s)</pre>
+<dl>
+<dt id="stick-table-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#stick-match">stick match</a>", "<a class="xr" href="#stick-on">stick on</a>", "<a class="xr" href="#stick-store-request">stick store-request</a>", section <a class="xr" href="haproxy-2.html#2.5">2.5</a>
+about time format and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACLs.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="stick-store-response">stick store-response &lt;pattern&gt; [table &lt;table&gt;] [{if | unless} &lt;condition&gt;]</h3>
+<pre>Define a response pattern used to create an entry in a stickiness table</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="stick-store-response-pattern"><code>&lt;pattern&gt;</code></dt>
+<dd>
+<p>is a sample expression rule as described in section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a>. It
+describes what elements of the response or connection will
+be analyzed, extracted and stored in the table once a
+server is selected.</p>
+</dd>
+</dl>
+<dl>
+<dt id="stick-store-response-table"><code>&lt;table&gt;</code></dt>
+<dd>
+<p>is an optional stickiness table name. If unspecified, the same
+backend's table is used. A stickiness table is declared using
+the "<a class="xr" href="#stick-table">stick-table</a>" statement.</p>
+</dd>
+</dl>
+<dl>
+<dt id="stick-store-response-cond"><code>&lt;cond&gt;</code></dt>
+<dd>
+<p>is an optional storage condition. It makes it possible to store
+certain criteria only when some conditions are met (or not met).
+For instance, it could be used to store the SSL session ID only
+when the response is a SSL server hello.</p>
+</dd>
+</dl>
+<p>Some protocols or applications require complex stickiness rules and cannot
+always simply rely on cookies nor hashing. The "<a class="xr" href="#stick-store-response">stick store-response</a>"
+statement  describes a rule to decide what to extract from the response and
+when to do it, in order to store it into a stickiness table for further
+requests to match it using the "<a class="xr" href="#stick-match">stick match</a>" statement. Obviously the
+extracted part must make sense and have a chance to be matched in a further
+request. Storing an ID found in a header of a response makes sense.
+See section <a class="xr" href="haproxy-7.1.html#7">7</a> for a complete list of possible patterns and transformation
+rules.</p>
+<p>The table has to be declared using the "<a class="xr" href="#stick-table">stick-table</a>" statement. It must be of
+a type compatible with the pattern. By default it is the one which is present
+in the same backend. It is possible to share a table with other backends by
+referencing it using the "<a class="xr" href="haproxy-3.3.html#table">table</a>" keyword. If another table is referenced,
+the server's ID inside the backends are used. By default, all server IDs
+start at 1 in each backend, so the server ordering is enough. But in case of
+doubt, it is highly recommended to force server IDs using their "id" setting.</p>
+<p>It is possible to restrict the conditions where a "<a class="xr" href="#stick-store-response">stick store-response</a>"
+statement will apply, using "if" or "unless" followed by a condition. This
+condition will be evaluated while parsing the response, so any criteria can
+be used. See section <a class="xr" href="haproxy-7.1.html#7">7</a> for ACL based conditions.</p>
+<p>There is no limit on the number of "<a class="xr" href="#stick-store-response">stick store-response</a>" statements, but
+there is a limit of 8 simultaneous stores per request or response. This
+makes it possible to store up to 8 criteria, all extracted from either the
+request or the response, regardless of the number of rules. Only the 8 first
+ones which match will be kept. Using this, it is possible to feed multiple
+tables at once in the hope to increase the chance to recognize a user on
+another protocol or access method. Using multiple store-response rules with
+the same table is possible and may be used to find the best criterion to rely
+on, by arranging the rules by decreasing preference order. Only the first
+extracted criterion for a given table will be stored. All subsequent store-
+response rules referencing the same table will be skipped and their ACLs will
+not be evaluated. However, even if a store-request rule references a table, a
+store-response rule may also use the same table. This means that each table
+may learn exactly one element from the request and one element from the
+response at once.</p>
+<pre>The table will contain the real server that processed the request.</pre>
+<p>Example :</p>
+<pre># Learn SSL session ID from both request and response and create affinity.
+backend https
+    mode tcp
+    balance roundrobin
+    # maximum SSL session ID length is 32 bytes.
+    stick-table type binary len 32 size 30k expire 30m</pre>
+<pre>acl clienthello req.ssl_hello_type 1
+acl serverhello rep.ssl_hello_type 2
+
+# use tcp content accepts to detects ssl client and server hello.
+tcp-request inspect-delay 5s
+tcp-request content accept if clienthello
+
+# no timeout on response inspect delay by default.
+tcp-response content accept if serverhello
+
+# SSL session ID (SSLID) may be present on a client or server hello.
+# Its length is coded on 1 byte at offset 43 and its value starts
+# at offset 44.
+
+# Match and learn on request if client hello.
+stick on req.payload_lv(43,1) if clienthello
+
+# Learn on response if server hello.
+stick store-response resp.payload_lv(43,1) if serverhello
+
+server s1 192.168.1.1:443
+server s2 192.168.1.1:443</pre>
+<dl>
+<dt id="stick-store-response-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#stick-table">stick-table</a>", "<a class="xr" href="#stick-on">stick on</a>", and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACLs and pattern
+extraction.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-check-comment">tcp-check comment &lt;string&gt;</h3>
+<p>Defines a comment for the following the tcp-check rule, reported in logs if
+it fails.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp-check-comment-string"><code>&lt;string&gt;</code></dt>
+<dd>
+<p>is the comment message to add in logs if the following tcp-check
+rule fails.</p>
+</dd>
+</dl>
+<p>It only works for connect, send and expect rules. It is useful to make
+user-friendly error reporting.</p>
+<dl>
+<dt id="tcp-check-comment-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcp-check">option tcp-check</a>", "<a class="xr" href="#tcp-check-connect">tcp-check connect</a>", "<a class="xr" href="#tcp-check-send">tcp-check send</a>" and
+"<a class="xr" href="#tcp-check-expect">tcp-check expect</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-check-connect">tcp-check connect [default] [port &lt;expr&gt;] [addr &lt;ip&gt;] [send-proxy] [via-socks4]
+<br>[ssl] [sni &lt;sni&gt;] [alpn &lt;alpn&gt;] [linger]
+<br>[proto &lt;name&gt;] [comment &lt;msg&gt;]</h3>
+<p>Opens a new connection</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>comment &lt;msg&gt;  defines a message to report if the rule evaluation fails.</pre>
+<dl>
+<dt id="default"><code>default</code></dt>
+<dd>
+<p>Use default options of the server line to do the health
+checks. The server options are used only if not redefined.</p>
+</dd>
+</dl>
+<dl>
+<dt id="port"><code>port &lt;expr&gt;</code></dt>
+<dd>
+<p>if not set, check port or server port is used.
+It tells HAProxy where to open the connection to.
+&lt;port&gt; must be a valid TCP port source integer, from 1 to
+65535 or an sample-fetch expression.</p>
+</dd>
+</dl>
+<pre>addr &lt;ip&gt;    defines the IP address to do the health check.
+
+send-proxy   send a PROXY protocol string
+
+via-socks4   enables outgoing health checks using upstream socks4 proxy.
+
+ssl          opens a ciphered connection
+
+sni &lt;sni&gt;    specifies the SNI to use to do health checks over SSL.</pre>
+<dl>
+<dt id="alpn"><code>alpn &lt;alpn&gt;</code></dt>
+<dd>
+<p>defines which protocols to advertise with ALPN. The protocol
+list consists in a comma-delimited list of protocol names,
+for instance: "http/1.1,http/1.0" (without quotes).
+If it is not set, the server ALPN is used.</p>
+</dd>
+</dl>
+<dl>
+<dt id="proto"><code>proto &lt;name&gt;</code></dt>
+<dd>
+<p>forces the multiplexer's protocol to use for this connection.
+It must be a TCP mux protocol and it must be usable on the
+backend side. The list of available protocols is reported in
+haproxy -vv.</p>
+</dd>
+</dl>
+<pre>linger       cleanly close the connection instead of using a single RST.</pre>
+<p>When an application lies on more than a single TCP port or when HAProxy
+load-balance many services in a single backend, it makes sense to probe all
+the services individually before considering a server as operational.</p>
+<p>When there are no TCP port configured on the server line neither server port
+directive, then the 'tcp-check connect port &lt;port&gt;' must be the first step
+of the sequence.</p>
+<p>In a tcp-check ruleset a 'connect' is required, it is also mandatory to start
+the ruleset with a 'connect' rule. Purpose is to ensure admin know what they
+do.</p>
+<p>When a connect must start the ruleset, if may still be preceded by set-var,
+unset-var or comment rules.</p>
+<p>Examples :</p>
+<pre># check HTTP and HTTPs services on a server.
+# first open port 80 thanks to server line port directive, then
+# tcp-check opens port 443, ciphered and run a request on it:
+option tcp-check
+tcp-check connect
+tcp-check send GET\ /\ HTTP/1.0\r\n
+tcp-check send Host:\ haproxy.1wt.eu\r\n
+tcp-check send \r\n
+tcp-check expect rstring (2..|3..)
+tcp-check connect port 443 ssl
+tcp-check send GET\ /\ HTTP/1.0\r\n
+tcp-check send Host:\ haproxy.1wt.eu\r\n
+tcp-check send \r\n
+tcp-check expect rstring (2..|3..)
+server www 10.0.0.1 check port 80
+
+# check both POP and IMAP from a single server:
+option tcp-check
+tcp-check connect port 110 linger
+tcp-check expect string +OK\ POP3\ ready
+tcp-check connect port 143
+tcp-check expect string *\ OK\ IMAP4\ ready
+server mail 10.0.0.1 check</pre>
+<p>See also : "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcp-check">option tcp-check</a>", "<a class="xr" href="#tcp-check-send">tcp-check send</a>", "<a class="xr" href="#tcp-check-expect">tcp-check expect</a>"</p>
+<h3 class="keyword" id="tcp-check-expect">tcp-check expect [min-recv &lt;int&gt;] [comment &lt;msg&gt;]
+<br>[ok-status &lt;st&gt;] [error-status &lt;st&gt;] [tout-status &lt;st&gt;]
+<br>[on-success &lt;fmt&gt;] [on-error &lt;fmt&gt;] [status-code &lt;expr&gt;]
+<br>[!] &lt;match&gt; &lt;pattern&gt;</h3>
+<p>Specify data to be collected and analyzed during a generic health check</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>comment &lt;msg&gt;  defines a message to report if the rule evaluation fails.</pre>
+<dl>
+<dt id="min-recv"><code>min-recv</code></dt>
+<dd>
+<p>is optional and can define the minimum amount of data required to
+evaluate the current expect rule. If the number of received bytes
+is under this limit, the check will wait for more data. This
+option can be used to resolve some ambiguous matching rules or to
+avoid executing costly regex matches on content known to be still
+incomplete. If an exact string (string or binary) is used, the
+minimum between the string length and this parameter is used.
+This parameter is ignored if it is set to -1. If the expect rule
+does not match, the check will wait for more data. If set to 0,
+the evaluation result is always conclusive.</p>
+</dd>
+</dl>
+<dl>
+<dt id="match"><code>&lt;match&gt;</code></dt>
+<dd>
+<p>is a keyword indicating how to look for a specific pattern in the
+response. The keyword may be one of "string", "rstring", "binary" or
+"rbinary".
+The keyword may be preceded by an exclamation mark ("!") to negate
+the match. Spaces are allowed between the exclamation mark and the
+keyword. See below for more details on the supported keywords.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ok-status"><code>ok-status &lt;st&gt;</code></dt>
+<dd>
+<p>is optional and can be used to set the check status if
+the expect rule is successfully evaluated and if it is
+the last rule in the tcp-check ruleset. "L7OK", "L7OKC",
+"L6OK" and "L4OK" are supported :</p>
+<div class="manual-item">
+<p>- L7OK  : check passed on layer 7</p>
+</div>
+<div class="manual-item">
+<p>- L7OKC : check conditionally passed on layer 7, set
+server to NOLB state.</p>
+</div>
+<div class="manual-item">
+<p>- L6OK  : check passed on layer 6</p>
+</div>
+<div class="manual-item">
+<p>- L4OK  : check passed on layer 4</p>
+</div>
+<pre>By default "L7OK" is used.</pre>
+</dd>
+</dl>
+<dl>
+<dt id="error-status"><code>error-status &lt;st&gt;</code></dt>
+<dd>
+<p>is optional and can be used to set the check status if
+an error occurred during the expect rule evaluation.
+"L7OKC", "L7RSP", "L7STS", "L6RSP" and "L4CON" are
+supported :</p>
+<div class="manual-item">
+<p>- L7OKC : check conditionally passed on layer 7, set
+server to NOLB state.</p>
+</div>
+<div class="manual-item">
+<p>- L7RSP : layer 7 invalid response - protocol error</p>
+</div>
+<div class="manual-item">
+<p>- L7STS : layer 7 response error, for example HTTP 5xx</p>
+</div>
+<div class="manual-item">
+<p>- L6RSP : layer 6 invalid response - protocol error</p>
+</div>
+<div class="manual-item">
+<p>- L4CON : layer 1-4 connection problem</p>
+</div>
+<p>By default "L7RSP" is used.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tout-status"><code>tout-status &lt;st&gt;</code></dt>
+<dd>
+<p>is optional and can be used to set the check status if
+a timeout occurred during the expect rule evaluation.
+"L7TOUT", "L6TOUT", and "L4TOUT" are supported :</p>
+<div class="manual-item">
+<p>- L7TOUT : layer 7 (HTTP/SMTP) timeout</p>
+</div>
+<div class="manual-item">
+<p>- L6TOUT : layer 6 (SSL) timeout</p>
+</div>
+<div class="manual-item">
+<p>- L4TOUT : layer 1-4 timeout</p>
+</div>
+<p>By default "L7TOUT" is used.</p>
+</dd>
+</dl>
+<dl>
+<dt id="on-success"><code>on-success &lt;fmt&gt;</code></dt>
+<dd>
+<p>is optional and can be used to customize the
+informational message reported in logs if the expect
+rule is successfully evaluated and if it is the last rule
+in the tcp-check ruleset. &lt;fmt&gt; is a log-format string.</p>
+</dd>
+</dl>
+<dl>
+<dt id="on-error"><code>on-error &lt;fmt&gt;</code></dt>
+<dd>
+<p>is optional and can be used to customize the
+informational message reported in logs if an error
+occurred during the expect rule evaluation. &lt;fmt&gt; is a
+log-format string.</p>
+</dd>
+</dl>
+<dl>
+<dt id="status-code"><code>status-code &lt;expr&gt;</code></dt>
+<dd>
+<p>is optional and can be used to set the check status code
+reported in logs, on success or on error. &lt;expr&gt; is a
+standard HAProxy expression formed by a sample-fetch
+followed by some converters.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tcp-check-expect-pattern"><code>&lt;pattern&gt;</code></dt>
+<dd>
+<p>is the pattern to look for. It may be a string or a regular
+expression. If the pattern contains spaces, they must be escaped
+with the usual backslash ('\').
+If the match is set to binary, then the pattern must be passed as
+a series of hexadecimal digits in an even number. Each sequence of
+two digits will represent a byte. The hexadecimal digits may be
+used upper or lower case.</p>
+</dd>
+</dl>
+<p>The available matches are intentionally similar to their http-check cousins :</p>
+<dl>
+<dt id="tcp-check-expect-string"><code>string &lt;string&gt; :</code></dt>
+<dd>
+<p>test the exact string matches in the response buffer.
+A health check response will be considered valid if the
+response's buffer contains this exact string. If the
+"string" keyword is prefixed with "!", then the response
+will be considered invalid if the body contains this
+string. This can be used to look for a mandatory pattern
+in a protocol response, or to detect a failure when a
+specific error appears in a protocol banner.</p>
+</dd>
+</dl>
+<dl>
+<dt id="rstring"><code>rstring &lt;regex&gt; :</code></dt>
+<dd>
+<p>test a regular expression on the response buffer.
+A health check response will be considered valid if the
+response's buffer matches this expression. If the
+"rstring" keyword is prefixed with "!", then the response
+will be considered invalid if the body matches the
+expression.</p>
+</dd>
+</dl>
+<dl>
+<dt id="string-lf"><code>string-lf &lt;fmt&gt; :</code></dt>
+<dd>
+<p>test a log-format string match in the response's buffer.
+A health check response will be considered valid if the
+response's buffer contains the  string resulting of the
+evaluation of &lt;fmt&gt;, which follows the log-format rules.
+If prefixed with "!", then the response will be
+considered invalid if the buffer contains the string.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tcp-check-expect-binary"><code>binary &lt;hexstring&gt; :</code></dt>
+<dd>
+<p>test the exact string in its hexadecimal form matches
+in the response buffer. A health check response will
+be considered valid if the response's buffer contains
+this exact hexadecimal string.
+Purpose is to match data on binary protocols.</p>
+</dd>
+</dl>
+<dl>
+<dt id="rbinary"><code>rbinary &lt;regex&gt; :</code></dt>
+<dd>
+<p>test a regular expression on the response buffer, like
+"rstring". However, the response buffer is transformed
+into its hexadecimal form, including NUL-bytes. This
+allows using all regex engines to match any binary
+content.  The hexadecimal transformation takes twice the
+size of the original response. As such, the expected
+pattern should work on at-most half the response buffer
+size.</p>
+</dd>
+</dl>
+<dl>
+<dt id="binary-lf"><code>binary-lf &lt;hexfmt&gt; :</code></dt>
+<dd>
+<p>test a log-format string in its hexadecimal form
+match in the response's buffer. A health check response
+will be considered valid if the response's buffer
+contains the hexadecimal string resulting of the
+evaluation of &lt;fmt&gt;, which follows the log-format
+rules. If prefixed with "!", then the response will be
+considered invalid if the buffer contains the
+hexadecimal string. The hexadecimal string is converted
+in a binary string before matching the response's
+buffer.</p>
+</dd>
+</dl>
+<p>It is important to note that the responses will be limited to a certain size
+defined by the global "<a class="xr" href="haproxy-3.2.html#tune.bufsize">tune.bufsize</a>" option, which defaults to 16384 bytes.
+Thus, too large responses may not contain the mandatory pattern when using
+"string", "rstring" or binary. If a large response is absolutely required, it
+is possible to change the default max size by setting the global variable.
+However, it is worth keeping in mind that parsing very large responses can
+waste some CPU cycles, especially when regular expressions are used, and that
+it is always better to focus the checks on smaller resources. Also, in its
+current state, the check will not find any string nor regex past a null
+character in the response. Similarly it is not possible to request matching
+the null character.</p>
+<p>Examples :</p>
+<pre># perform a POP check
+option tcp-check
+tcp-check expect string +OK\ POP3\ ready
+
+# perform an IMAP check
+option tcp-check
+tcp-check expect string *\ OK\ IMAP4\ ready
+
+# look for the redis master server
+option tcp-check
+tcp-check send PING\r\n
+tcp-check expect string +PONG
+tcp-check send info\ replication\r\n
+tcp-check expect string role:master
+tcp-check send QUIT\r\n
+tcp-check expect string +OK</pre>
+<dl>
+<dt id="tcp-check-expect-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcp-check">option tcp-check</a>", "<a class="xr" href="#tcp-check-connect">tcp-check connect</a>", "<a class="xr" href="#tcp-check-send">tcp-check send</a>",
+"<a class="xr" href="#tcp-check-send-binary">tcp-check send-binary</a>", "<a class="xr" href="haproxy-4.2-http-check.html#http-check-expect">http-check expect</a>", tune.bufsize</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-check-send">tcp-check send &lt;data&gt; [comment &lt;msg&gt;]
+<br>tcp-check send-lf &lt;fmt&gt; [comment &lt;msg&gt;]</h3>
+<p>Specify a string or a log-format string to be sent as a question during a
+generic health check</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>comment &lt;msg&gt;  defines a message to report if the rule evaluation fails.</pre>
+<dl>
+<dt id="data"><code>&lt;data&gt;</code></dt>
+<dd>
+<p>is the string that will be sent during a generic health
+check session.</p>
+</dd>
+</dl>
+<dl>
+<dt id="fmt"><code>&lt;fmt&gt;</code></dt>
+<dd>
+<p>is the log-format string that will be sent, once evaluated,
+during a generic health check session.</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre># look for the redis master server
+option tcp-check
+tcp-check send info\ replication\r\n
+tcp-check expect string role:master</pre>
+<dl>
+<dt id="tcp-check-send-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcp-check">option tcp-check</a>", "<a class="xr" href="#tcp-check-connect">tcp-check connect</a>", "<a class="xr" href="#tcp-check-expect">tcp-check expect</a>",
+"<a class="xr" href="#tcp-check-send-binary">tcp-check send-binary</a>", tune.bufsize</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-check-send-binary">tcp-check send-binary &lt;hexstring&gt; [comment &lt;msg&gt;]
+<br>tcp-check send-binary-lf &lt;hexfmt&gt; [comment &lt;msg&gt;]</h3>
+<p>Specify an hex digits string or an hex digits log-format string to be sent as
+a binary question during a raw tcp health check</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>comment &lt;msg&gt;  defines a message to report if the rule evaluation fails.</pre>
+<dl>
+<dt id="hexstring"><code>&lt;hexstring&gt;</code></dt>
+<dd>
+<p>is the hexadecimal string that will be send, once converted
+to binary, during a generic health check session.</p>
+</dd>
+</dl>
+<dl>
+<dt id="hexfmt"><code>&lt;hexfmt&gt;</code></dt>
+<dd>
+<p>is the hexadecimal log-format string that will be send, once
+evaluated and converted to binary, during a generic health
+check session.</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre># redis check in binary
+option tcp-check
+tcp-check send-binary 50494e470d0a # PING\r\n
+tcp-check expect binary 2b504F4e47 # +PONG</pre>
+<dl>
+<dt id="tcp-check-send-binary-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcp-check">option tcp-check</a>", "<a class="xr" href="#tcp-check-connect">tcp-check connect</a>", "<a class="xr" href="#tcp-check-expect">tcp-check expect</a>",
+"<a class="xr" href="#tcp-check-send">tcp-check send</a>", tune.bufsize</p>
+</dd>
+</dl>
+<h3 class="keyword" id="tcp-check-set-var">tcp-check set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;
+<br>tcp-check set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</h3>
+<p>This operation sets the content of a variable. The variable is declared inline.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="var-name"><code>&lt;var-name&gt;</code></dt>
+<dd>
+<p>The name of the variable starts with an indication about its
+scope. The scopes allowed for tcp-check are:</p>
+<p>"<a class="xr" href="haproxy-7.3.2.html#proc">proc</a>" : the variable is shared with the whole process.
+"sess" : the variable is shared with the tcp-check session.
+"<a class="xr" href="haproxy-5.2.html#check">check</a>": the variable is declared for the lifetime of the tcp-check.</p>
+<p>This prefix is followed by a name. The separator is a '.'.
+The name may only contain characters 'a-z', 'A-Z', '0-9', '.',
+and '-'.</p>
+</dd>
+</dl>
+<dl>
+<dt id="tcp-check-set-var-cond"><code>&lt;cond&gt;</code></dt>
+<dd>
+<p>A set of conditions that must all be true for the variable to
+actually be set (such as "ifnotempty", "ifgt" ...). See the
+set-var converter's description for a full list of possible
+conditions.</p>
+</dd>
+</dl>
+<pre>&lt;expr&gt;      Is a sample-fetch expression potentially followed by converters.</pre>
+<dl>
+<dt id="tcp-check-set-var-fmt"><code>&lt;fmt&gt;</code></dt>
+<dd>
+<p>This is the value expressed using log-format rules (see Custom
+Log Format in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>).</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre>tcp-check set-var(check.port) int(1234)
+tcp-check set-var-fmt(check.name) "%H"</pre>
+<h3 class="keyword" id="tcp-check-unset-var">tcp-check unset-var(&lt;var-name&gt;)</h3>
+<p>Free a reference to a variable within its scope.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp-check-unset-var-var-name"><code>&lt;var-name&gt;</code></dt>
+<dd>
+<p>The name of the variable starts with an indication about its
+scope. The scopes allowed for tcp-check are:</p>
+<p>"<a class="xr" href="haproxy-7.3.2.html#proc">proc</a>" : the variable is shared with the whole process.
+"sess" : the variable is shared with the tcp-check session.
+"<a class="xr" href="haproxy-5.2.html#check">check</a>": the variable is declared for the lifetime of the tcp-check.</p>
+<p>This prefix is followed by a name. The separator is a '.'.
+The name may only contain characters 'a-z', 'A-Z', '0-9', '.',
+and '-'.</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre>tcp-check unset-var(check.port)</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "stick match" to "tcp-check unset-var" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

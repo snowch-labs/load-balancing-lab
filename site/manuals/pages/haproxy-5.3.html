@@ -1,0 +1,250 @@
+<article class="man-page doc-page" data-page="haproxy-5.3" lang="en">
+<h3 id="5.3">5.3. Server IP address resolution using DNS</h3>
+<p>HAProxy allows using a host name on the server line to retrieve its IP address
+using name servers. By default, HAProxy resolves the name when parsing the
+configuration file, at startup and cache the result for the process's life.
+This is not sufficient in some cases, such as in Amazon where a server's IP
+can change after a reboot or an ELB Virtual IP can change based on current
+workload.
+This chapter describes how HAProxy can be configured to process server's name
+resolution at run time.
+Whether run time server name resolution has been enable or not, HAProxy will
+carry on doing the first resolution when parsing the configuration.</p>
+<h3 id="5.3.1">5.3.1. Global overview</h3>
+<p>As we've seen in introduction, name resolution in HAProxy occurs at two
+different steps of the process life:</p>
+<div class="manual-item">
+<p>1. when starting up, HAProxy parses the server line definition and matches a
+host name. It uses libc functions to get the host name resolved. This
+resolution relies on /etc/resolv.conf file.</p>
+</div>
+<div class="manual-item">
+<p>2. at run time, HAProxy performs periodically name resolutions for servers
+requiring DNS resolutions.</p>
+</div>
+<p>A few other events can trigger a name resolution at run time:</p>
+<div class="manual-item">
+<p>- when a server's health check ends up in a connection timeout: this may be
+because the server has a new IP address. So we need to trigger a name
+resolution to know this new IP.</p>
+</div>
+<p>When using resolvers, the server name can either be a hostname, or a SRV label.
+HAProxy considers anything that starts with an underscore as a SRV label. If a
+SRV label is specified, then the corresponding SRV records will be retrieved
+from the DNS server, and the provided hostnames will be used. The SRV label
+will be checked periodically, and if any server are added or removed, HAProxy
+will automatically do the same.</p>
+<p>A few things important to notice:</p>
+<div class="manual-item">
+<p>- all the name servers are queried in the meantime. HAProxy will process the
+first valid response.</p>
+</div>
+<div class="manual-item">
+<p>- a resolution is considered as invalid (NX, timeout, refused), when all the
+servers return an error.</p>
+</div>
+<h3 id="5.3.2">5.3.2. The resolvers section</h3>
+<p>This section is dedicated to host information related to name resolution in
+HAProxy. There can be as many as resolvers section as needed. Each section can
+contain many name servers.</p>
+<p>At startup, HAProxy tries to generate a resolvers section named "default", if
+no section was named this way in the configuration. This section is used by
+default by the httpclient and uses the parse-resolv-conf keyword. If HAProxy
+failed to generate automatically this section, no error or warning are emitted.</p>
+<p>When multiple name servers are configured in a resolvers section, then HAProxy
+uses the first valid response. In case of invalid responses, only the last one
+is treated. Purpose is to give the chance to a slow server to deliver a valid
+answer after a fast faulty or outdated server.</p>
+<p>When each server returns a different error type, then only the last error is
+used by HAProxy. The following processing is applied on this error:</p>
+<div class="manual-item">
+<p>1. HAProxy retries the same DNS query with a new query type. The A queries are
+switch to AAAA or the opposite. SRV queries are not concerned here. Timeout
+errors are also excluded.</p>
+</div>
+<div class="manual-item">
+<p>2. When the fallback on the query type was done (or not applicable), HAProxy
+retries the original DNS query, with the preferred query type.</p>
+</div>
+<div class="manual-item">
+<p>3. HAProxy retries previous steps &lt;resolve_retries&gt; times. If no valid
+response is received after that, it stops the DNS resolution and reports
+the error.</p>
+</div>
+<p>For example, with 2 name servers configured in a resolvers section, the
+following scenarios are possible:</p>
+<div class="manual-item">
+<p>- First response is valid and is applied directly, second response is
+ignored</p>
+</div>
+<div class="manual-item">
+<p>- First response is invalid and second one is valid, then second response is
+applied</p>
+</div>
+<div class="manual-item">
+<p>- First response is a NX domain and second one a truncated response, then
+HAProxy retries the query with a new type</p>
+</div>
+<div class="manual-item">
+<p>- First response is a NX domain and second one is a timeout, then HAProxy
+retries the query with a new type</p>
+</div>
+<div class="manual-item">
+<p>- Query timed out for both name servers, then HAProxy retries it with the
+same query type</p>
+</div>
+<p>As a DNS server may not answer all the IPs in one DNS request, HAProxy keeps
+a cache of previous answers, an answer will be considered obsolete after
+&lt;hold obsolete&gt; seconds without the IP returned.</p>
+<h3 class="keyword" id="resolvers">resolvers &lt;resolvers id&gt;</h3>
+<p>Creates a new name server list labeled &lt;resolvers id&gt;</p>
+<pre>A resolvers section accept the following parameters:</pre>
+<h3 class="keyword" id="accepted_payload_size">accepted_payload_size &lt;nb&gt;</h3>
+<dl>
+<dt id="Defines"><code>Defines the maximum payload size accepted by HAProxy and announced to all the</code></dt>
+<dt id="name"><code>name servers configured in this resolvers section.</code></dt>
+<dt id="nb"><code>&lt;nb&gt;</code></dt>
+<dd>
+<p>is in bytes. If not set, HAProxy announces 512. (minimal value defined
+by RFC 6891)</p>
+</dd>
+</dl>
+<dl>
+<dt id="Note"><code>Note:</code></dt>
+<dd>
+<p>the maximum allowed value is 65535. Recommended value for UDP is
+4096 and it is not recommended to exceed 8192 except if you are sure
+that your system and network can handle this (over 65507 makes no sense
+since is the maximum UDP payload size). If you are using only TCP
+nameservers to handle huge DNS responses, you should put this value
+to the max: 65535.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="nameserver">nameserver &lt;name&gt; &lt;address&gt;[:port] [param*]</h3>
+<p>Used to configure a nameserver. &lt;name&gt; of the nameserver should ne unique.
+By default the &lt;address&gt; is considered of type datagram. This means if an
+IPv4 or IPv6 is configured without special address prefixes (paragraph 11.)
+the UDP protocol will be used.  If an stream protocol address prefix is used,
+the nameserver will be considered as a stream server (TCP for instance) and
+"server" parameters found in 5.2 paragraph which are relevant for DNS
+resolving will be considered.  Note: currently, in TCP mode, 4 queries are
+pipelined on the same connections. A batch of idle connections are removed
+every 5 seconds. "maxconn" can be configured to limit the amount of those
+concurrent connections and TLS should also usable if the server supports.</p>
+<h3 class="keyword" id="parse-resolv-conf">parse-resolv-conf</h3>
+<p>Adds all nameservers found in /etc/resolv.conf to this resolvers nameservers
+list. Ordered as if each nameserver in /etc/resolv.conf was individually
+placed in the resolvers section in place of this directive.</p>
+<h3 class="keyword" id="hold">hold &lt;status&gt; &lt;period&gt;</h3>
+<p>Upon receiving the DNS response &lt;status&gt;, determines whether a server's state
+should change from UP to DOWN. To make that determination, it checks whether
+any valid status has been received during the past &lt;period&gt; in order to
+counteract the just received invalid status.</p>
+<pre>&lt;status&gt; : last name resolution status.
+       nx        After receiving an NXDOMAIN status, check for any valid
+                 status during the concluding period.</pre>
+<dl>
+<dt id="refused"><code>refused</code></dt>
+<dd>
+<p>After receiving a REFUSED status, check for any valid
+status during the concluding period.</p>
+</dd>
+</dl>
+<dl>
+<dt id="timeout"><code>timeout</code></dt>
+<dd>
+<p>After the "timeout retry" has struck, check for any
+valid status during the concluding period.</p>
+</dd>
+</dl>
+<dl>
+<dt id="other"><code>other</code></dt>
+<dd>
+<p>After receiving any other invalid status, check for any
+valid status during the concluding period.</p>
+</dd>
+</dl>
+<dl>
+<dt id="valid"><code>valid</code></dt>
+<dd>
+<p>Applies only to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-do-resolve">http-request do-resolve</a>" and
+"<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-content-do-resolve">tcp-request content do-resolve</a>" actions. It defines the
+period for which the server will maintain a valid response
+before triggering another resolution. It does not affect
+dynamic resolution of servers.</p>
+</dd>
+</dl>
+<dl>
+<dt id="obsolete"><code>obsolete</code></dt>
+<dd>
+<p>Defines how long to wait before removing obsolete DNS
+records after an updated answer record is received. It
+applies to SRV records.</p>
+</dd>
+</dl>
+<dl>
+<dt id="period"><code>&lt;period&gt; :</code></dt>
+<dd>
+<p>Amount of time into the past during which a valid response must
+have been received. It follows the HAProxy time format and is in
+milliseconds by default.</p>
+</dd>
+</dl>
+<p>For a server that relies on dynamic DNS resolution to determine its IP
+address, receiving an invalid DNS response, such as NXDOMAIN, will lead to
+changing the server's state from UP to DOWN. The hold directives define how
+far into the past to look for a valid response. If a valid response has been
+received within &lt;period&gt;, the just received invalid status will be ignored.</p>
+<p>Unless a valid response has been receiving during the concluding period, the
+server will be marked as DOWN. For example, if "hold nx 30s" is set and the
+last received DNS response was NXDOMAIN, the server will be marked DOWN
+unless a valid response has been received during the last 30 seconds.</p>
+<p>A server in the DOWN state will be marked UP immediately upon receiving a
+valid status from the DNS server.</p>
+<p>A separate behavior exists for "hold valid" and "hold obsolete".</p>
+<h3 class="keyword" id="resolve_retries">resolve_retries &lt;nb&gt;</h3>
+<p>Defines the number &lt;nb&gt; of queries to send to resolve a server name before
+giving up.
+Default value: 3</p>
+<p>A retry occurs on name server timeout or when the full sequence of DNS query
+type failover is over and we need to start up from the default ANY query
+type.</p>
+<h3 class="keyword" id="timeout-2">timeout &lt;event&gt; &lt;time&gt;</h3>
+<pre>Defines timeouts related to name resolution
+   &lt;event&gt; : the event on which the &lt;time&gt; timeout period applies to.
+             events available are:
+             - resolve : default time to trigger name resolutions when no
+                         other time applied.
+                         Default value: 1s
+             - retry   : time between two DNS queries, when no valid response
+                         have been received.
+                         Default value: 1s
+   &lt;time&gt;  : time related to the event. It follows the HAProxy time format.
+             &lt;time&gt; is expressed in milliseconds.</pre>
+<p>Example:</p>
+<pre>resolvers mydns
+  nameserver dns1 10.0.0.1:53
+  nameserver dns2 10.0.0.2:53
+  nameserver dns3 tcp@10.0.0.3:53
+  parse-resolv-conf
+  resolve_retries       3
+  timeout resolve       1s
+  timeout retry         1s
+  hold other           30s
+  hold refused         30s
+  hold nx              30s
+  hold timeout         30s
+  hold valid           10s
+  hold obsolete        30s</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 5.3 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

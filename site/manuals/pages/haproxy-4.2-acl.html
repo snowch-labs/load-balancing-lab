@@ -1,0 +1,849 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-acl" lang="en">
+<h3 id="4.2">4.2. Alphabetically sorted keywords reference</h3>
+<p>This section provides a description of each keyword and its usage.</p>
+<h3 class="keyword" id="acl">acl &lt;aclname&gt; &lt;criterion&gt; [flags] [operator] &lt;value&gt; ...</h3>
+<p>Declare or complete an access list.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   yes</pre>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. ACLs defined in a defaults section are not visible from other sections
+using it.</p>
+<p>Example:</p>
+<pre>acl invalid_src  src          0.0.0.0/7 224.0.0.0/3
+acl invalid_src  src_port     0:1023
+acl local_dst    hdr(host) -i localhost</pre>
+<p>See section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<h3 class="keyword" id="backlog">backlog &lt;conns&gt;</h3>
+<p>Give hints to the system about the approximate listen backlog desired size</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="conns"><code>&lt;conns&gt;</code></dt>
+<dd>
+<p>is the number of pending connections. Depending on the operating
+system, it may represent the number of already acknowledged
+connections, of non-acknowledged ones, or both.</p>
+</dd>
+</dl>
+<p>In order to protect against SYN flood attacks, one solution is to increase
+the system's SYN backlog size. Depending on the system, sometimes it is just
+tunable via a system parameter, sometimes it is not adjustable at all, and
+sometimes the system relies on hints given by the application at the time of
+the listen() syscall. By default, HAProxy passes the frontend's maxconn value
+to the listen() syscall. On systems which can make use of this value, it can
+sometimes be useful to be able to specify a different value, hence this
+backlog parameter.</p>
+<p>On Linux 2.4, the parameter is ignored by the system. On Linux 2.6, it is
+used as a hint and the system accepts up to the smallest greater power of
+two, and never more than some limits (usually 32768).</p>
+<p>See also : "maxconn" and the target operating system's tuning guide.</p>
+<h3 class="keyword" id="balance">balance &lt;algorithm&gt; [ &lt;arguments&gt; ]
+<br>balance url_param &lt;param&gt; [check_post]</h3>
+<p>Define the load balancing algorithm to be used in a backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="algorithm"><code>&lt;algorithm&gt;</code></dt>
+<dd>
+<p>is the algorithm used to select a server when doing load
+balancing. This only applies when no persistence information
+is available, or when a connection is redispatched to another
+server. &lt;algorithm&gt; may be one of the following :</p>
+</dd>
+</dl>
+<dl>
+<dt id="roundrobin"><code>roundrobin</code></dt>
+<dd>
+<p>Each server is used in turns, according to their weights.
+This is the smoothest and fairest algorithm when the server's
+processing time remains equally distributed. This algorithm
+is dynamic, which means that server weights may be adjusted
+on the fly for slow starts for instance. It is limited by
+design to 4095 active servers per backend. Note that in some
+large farms, when a server becomes up after having been down
+for a very short time, it may sometimes take a few hundreds
+requests for it to be re-integrated into the farm and start
+receiving traffic. This is normal, though very rare. It is
+indicated here in case you would have the chance to observe
+it, so that you don't worry.</p>
+</dd>
+</dl>
+<dl>
+<dt id="static-rr"><code>static-rr</code></dt>
+<dd>
+<p>Each server is used in turns, according to their weights.
+This algorithm is as similar to roundrobin except that it is
+static, which means that changing a server's weight on the
+fly will have no effect. On the other hand, it has no design
+limitation on the number of servers, and when a server goes
+up, it is always immediately reintroduced into the farm, once
+the full map is recomputed. It also uses slightly less CPU to
+run (around -1%).</p>
+</dd>
+</dl>
+<dl>
+<dt id="leastconn"><code>leastconn</code></dt>
+<dd>
+<p>The server with the lowest number of connections receives the
+connection. Round-robin is performed within groups of servers
+of the same load to ensure that all servers will be used. Use
+of this algorithm is recommended where very long sessions are
+expected, such as LDAP, SQL, TSE, etc... but is not very well
+suited for protocols using short sessions such as HTTP. This
+algorithm is dynamic, which means that server weights may be
+adjusted on the fly for slow starts for instance. It will
+also consider the number of queued connections in addition to
+the established ones in order to minimize queuing.</p>
+</dd>
+</dl>
+<dl>
+<dt id="first"><code>first</code></dt>
+<dd>
+<p>The first server with available connection slots receives the
+connection. The servers are chosen from the lowest numeric
+identifier to the highest (see server parameter "id"), which
+defaults to the server's position in the farm. Once a server
+reaches its maxconn value, the next server is used. It does
+not make sense to use this algorithm without setting maxconn.
+The purpose of this algorithm is to always use the smallest
+number of servers so that extra servers can be powered off
+during non-intensive hours. This algorithm ignores the server
+weight, and brings more benefit to long session such as RDP
+or IMAP than HTTP, though it can be useful there too. In
+order to use this algorithm efficiently, it is recommended
+that a cloud controller regularly checks server usage to turn
+them off when unused, and regularly checks backend queue to
+turn new servers on when the queue inflates. Alternatively,
+using "<a class="xr" href="haproxy-4.2-http-check.html#http-check-send-state">http-check send-state</a>" may inform servers on the load.</p>
+</dd>
+</dl>
+<dl>
+<dt id="hash"><code>hash</code></dt>
+<dd>
+<p>Takes a regular sample expression in argument. The expression
+is evaluated for each request and hashed according to the
+configured hash-type. The result of the hash is divided by
+the total weight of the running servers to designate which
+server will receive the request. This can be used in place of
+"source", "uri", "hdr()", "url_param()", "rdp-cookie" to make
+use of a converter, refine the evaluation, or be used to
+extract data from local variables for example. When the data
+is not available, round robin will apply. This algorithm is
+static by default, which means that changing a server's
+weight on the fly will have no effect, but this can be
+changed using "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>".</p>
+</dd>
+</dl>
+<dl>
+<dt id="source"><code>source</code></dt>
+<dd>
+<p>The source IP address is hashed and divided by the total
+weight of the running servers to designate which server will
+receive the request. This ensures that the same client IP
+address will always reach the same server as long as no
+server goes down or up. If the hash result changes due to the
+number of running servers changing, many clients will be
+directed to a different server. This algorithm is generally
+used in TCP mode where no cookie may be inserted. It may also
+be used on the Internet to provide a best-effort stickiness
+to clients which refuse session cookies. This algorithm is
+static by default, which means that changing a server's
+weight on the fly will have no effect, but this can be
+changed using "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>". See also the "hash" option above.</p>
+</dd>
+</dl>
+<dl>
+<dt id="uri"><code>uri</code></dt>
+<dd>
+<p>This algorithm hashes either the left part of the URI (before
+the question mark) or the whole URI (if the "whole" parameter
+is present) and divides the hash value by the total weight of
+the running servers. The result designates which server will
+receive the request. This ensures that the same URI will
+always be directed to the same server as long as no server
+goes up or down. This is used with proxy caches and
+anti-virus proxies in order to maximize the cache hit rate.
+Note that this algorithm may only be used in an HTTP backend.
+This algorithm is static by default, which means that
+changing a server's weight on the fly will have no effect,
+but this can be changed using "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>".</p>
+<p>This algorithm supports two optional parameters "len" and
+"depth", both followed by a positive integer number. These
+options may be helpful when it is needed to balance servers
+based on the beginning of the URI only. The "len" parameter
+indicates that the algorithm should only consider that many
+characters at the beginning of the URI to compute the hash.
+Note that having "len" set to 1 rarely makes sense since most
+URIs start with a leading "/".</p>
+<p>The "depth" parameter indicates the maximum directory depth
+to be used to compute the hash. One level is counted for each
+slash in the request. If both parameters are specified, the
+evaluation stops when either is reached.</p>
+<p>A "path-only" parameter indicates that the hashing key starts
+at the first '/' of the path. This can be used to ignore the
+authority part of absolute URIs, and to make sure that HTTP/1
+and HTTP/2 URIs will provide the same hash. See also the
+"hash" option above.</p>
+</dd>
+</dl>
+<dl>
+<dt id="url_param"><code>url_param</code></dt>
+<dd>
+<p>The URL parameter specified in argument will be looked up in
+the query string of each HTTP GET request.</p>
+<p>If the modifier "check_post" is used, then an HTTP POST
+request entity will be searched for the parameter argument,
+when it is not found in a query string after a question mark
+('?') in the URL. The message body will only start to be
+analyzed once either the advertised amount of data has been
+received or the request buffer is full. In the unlikely event
+that chunked encoding is used, only the first chunk is
+scanned. Parameter values separated by a chunk boundary, may
+be randomly balanced if at all. This keyword used to support
+an optional &lt;max_wait&gt; parameter which is now ignored.</p>
+<p>If the parameter is found followed by an equal sign ('=') and
+a value, then the value is hashed and divided by the total
+weight of the running servers. The result designates which
+server will receive the request.</p>
+<p>This is used to track user identifiers in requests and ensure
+that a same user ID will always be sent to the same server as
+long as no server goes up or down. If no value is found or if
+the parameter is not found, then a round robin algorithm is
+applied. Note that this algorithm may only be used in an HTTP
+backend. This algorithm is static by default, which means
+that changing a server's weight on the fly will have no
+effect, but this can be changed using "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>". See also
+the "hash" option above.</p>
+</dd>
+</dl>
+<dl>
+<dt id="hdr"><code>hdr(&lt;name&gt;)</code></dt>
+<dd>
+<p>The HTTP header &lt;name&gt; will be looked up in each HTTP
+request. Just as with the equivalent ACL 'hdr()' function,
+the header name in parenthesis is not case sensitive. If the
+header is absent or if it does not contain any value, the
+roundrobin algorithm is applied instead.</p>
+<p>An optional 'use_domain_only' parameter is available, for
+reducing the hash algorithm to the main domain part with some
+specific headers such as 'Host'. For instance, in the Host
+value "haproxy.1wt.eu", only "1wt" will be considered.</p>
+<p>This algorithm is static by default, which means that
+changing a server's weight on the fly will have no effect,
+but this can be changed using "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>". See also the
+"hash" option above.</p>
+</dd>
+</dl>
+<pre>random
+random(&lt;draws&gt;)
+            A random number will be used as the key for the consistent
+            hashing function. This means that the servers' weights are
+            respected, dynamic weight changes immediately take effect, as
+            well as new server additions. Random load balancing can be
+            useful with large farms or when servers are frequently added
+            or removed as it may avoid the hammering effect that could
+            result from roundrobin or leastconn in this situation. The
+            hash-balance-factor directive can be used to further improve
+            fairness of the load balancing, especially in situations
+            where servers show highly variable response times. When an
+            argument &lt;draws&gt; is present, it must be an integer value one
+            or greater, indicating the number of draws before selecting
+            the least loaded of these servers. It was indeed demonstrated
+            that picking the least loaded of two servers is enough to
+            significantly improve the fairness of the algorithm, by
+            always avoiding to pick the most loaded server within a farm
+            and getting rid of any bias that could be induced by the
+            unfair distribution of the consistent list. Higher values N
+            will take away N-1 of the highest loaded servers at the
+            expense of performance. With very high values, the algorithm
+            will converge towards the leastconn's result but much slower.
+            The default value is 2, which generally shows very good
+            distribution and performance. This algorithm is also known as
+            the Power of Two Random Choices and is described here :
+            http://www.eecs.harvard.edu/~michaelm/postscripts/handbook2001.pdf
+
+rdp-cookie
+rdp-cookie(&lt;name&gt;)
+            The RDP cookie &lt;name&gt; (or "mstshash" if omitted) will be
+            looked up and hashed for each incoming TCP request. Just as
+            with the equivalent ACL 'req.rdp_cookie()' function, the name
+            is not case-sensitive. This mechanism is useful as a degraded
+            persistence mode, as it makes it possible to always send the
+            same user (or the same session ID) to the same server. If the
+            cookie is not found, the normal roundrobin algorithm is
+            used instead.</pre>
+<p>Note that for this to work, the frontend must ensure that an
+RDP cookie is already present in the request buffer. For this
+you must use 'tcp-request content accept' rule combined with
+a 'req.rdp_cookie_cnt' ACL.</p>
+<p>This algorithm is static by default, which means that
+changing a server's weight on the fly will have no effect,
+but this can be changed using "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>". See also the
+"hash" option above.</p>
+<dl>
+<dt id="arguments"><code>&lt;arguments&gt;</code></dt>
+<dd>
+<p>is an optional list of arguments which may be needed by some
+algorithms. Right now, only "<a class="xr" href="haproxy-7.3.6.html#urlp">url_param</a>" and "uri" support an
+optional argument.</p>
+</dd>
+</dl>
+<p>The load balancing algorithm of a backend is set to roundrobin when no other
+algorithm, mode nor option have been set. The algorithm may only be set once
+for each backend.</p>
+<p>With authentication schemes that require the same connection like NTLM, URI
+based algorithms must not be used, as they would cause subsequent requests
+to be routed to different backend servers, breaking the invalid assumptions
+NTLM relies on.</p>
+<p>Examples :</p>
+<pre>balance roundrobin
+balance url_param userid
+balance url_param session_id check_post 64
+balance hdr(User-Agent)
+balance hdr(host)
+balance hdr(Host) use_domain_only
+balance hash req.cookie(clientid)
+balance hash var(req.client_id)
+balance hash req.hdr_ip(x-forwarded-for,-1),ipmask(24)</pre>
+<p>Note: the following caveats and limitations on using the "check_post"
+extension with "<a class="xr" href="haproxy-7.3.6.html#urlp">url_param</a>" must be considered :</p>
+<div class="manual-item">
+<p>- all POST requests are eligible for consideration, because there is no way
+to determine if the parameters will be found in the body or entity which
+may contain binary data. Therefore another method may be required to
+restrict consideration of POST requests that have no URL parameters in
+the body. (see acl http_end)</p>
+</div>
+<div class="manual-item">
+<p>- using a &lt;max_wait&gt; value larger than the request buffer size does not
+make sense and is useless. The buffer size is set at build time, and
+defaults to 16 kB.</p>
+</div>
+<div class="manual-item">
+<p>- Content-Encoding is not supported, the parameter search will probably
+fail; and load balancing will fall back to Round Robin.</p>
+</div>
+<div class="manual-item">
+<p>- Expect: 100-continue is not supported, load balancing will fall back to
+Round Robin.</p>
+</div>
+<div class="manual-item">
+<p>- Transfer-Encoding (RFC7230 3.3.1) is only supported in the first chunk.
+If the entire parameter value is not present in the first chunk, the
+selection of server is undefined (actually, defined by how little
+actually appeared in the first chunk).</p>
+</div>
+<div class="manual-item">
+<p>- This feature does not support generation of a 100, 411 or 501 response.</p>
+</div>
+<div class="manual-item">
+<p>- In some cases, requesting "check_post" MAY attempt to scan the entire
+contents of a message body. Scanning normally terminates when linear
+white space or control characters are found, indicating the end of what
+might be a URL parameter list. This is probably not a concern with SGML
+type message bodies.</p>
+</div>
+<p>See also : "<a class="xr" href="haproxy-4.2-cookie.html#dispatch">dispatch</a>", "cookie", "transparent", "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>".</p>
+<h3 class="keyword" id="bind">bind [&lt;address&gt;]:&lt;port_range&gt; [, ...] [param*]
+<br>bind /&lt;path&gt; [, ...] [param*]</h3>
+<p>Define one or several listening addresses and/or ports in a frontend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="address"><code>&lt;address&gt;</code></dt>
+<dd>
+<p>is optional and can be a host name, an IPv4 address, an IPv6
+address, or '*'. It designates the address the frontend will
+listen on. If unset, all IPv4 addresses of the system will be
+listened on. The same will apply for '*' or the system's
+special address "0.0.0.0". The IPv6 equivalent is '::'. Note
+that if you bind a frontend to multiple UDP addresses you have
+no guarantee about the address which will be used to respond.
+This is why "0.0.0.0" addresses and lists of comma-separated
+IP addresses have been forbidden to bind QUIC addresses.
+Optionally, an address family prefix may be used before the
+address to force the family regardless of the address format,
+which can be useful to specify a path to a unix socket with
+no slash ('/'). Currently supported prefixes are :</p>
+<pre>- 'ipv4@'  -&gt; address is always IPv4
+- 'ipv6@'  -&gt; address is always IPv6
+- 'udp@'   -&gt; address is resolved as IPv4 or IPv6 and
+  protocol UDP is used. Currently those listeners are
+  supported only in log-forward sections.
+- 'udp4@'  -&gt; address is always IPv4 and protocol UDP
+  is used. Currently those listeners are supported
+  only in log-forward sections.
+- 'udp6@'  -&gt; address is always IPv6 and protocol UDP
+  is used. Currently those listeners are supported
+  only in log-forward sections.
+- 'unix@'  -&gt; address is a path to a local unix socket
+- 'abns@'  -&gt; address is in abstract namespace (Linux only).
+- 'fd@&lt;n&gt;' -&gt; use file descriptor &lt;n&gt; inherited from the
+  parent. The fd must be bound and may or may not already
+  be listening.
+- 'sockpair@&lt;n&gt;'-&gt; like fd@ but you must use the fd of a
+  connected unix socket or of a socketpair. The bind waits
+  to receive a FD over the unix socket and uses it as if it
+  was the FD of an accept(). Should be used carefully.
+- 'quic4@' -&gt; address is resolved as IPv4 and protocol UDP
+  is used. Note that QUIC connections attached to a
+  listener will be multiplexed over the listener socket.
+  With a large traffic this has a noticeable impact on
+  performance and CPU consumption. To improve this, you
+  should duplicate QUIC listener instances over several
+  threads, for example using "shards" keyword.
+- 'quic6@' -&gt; address is resolved as IPv6 and protocol UDP
+  is used. The performance note for QUIC over IPv4 applies
+  as well.</pre>
+<p>You may want to reference some environment variables in the
+address parameter, see section <a class="xr" href="haproxy-2.html#2.3">2.3</a> about environment
+variables.</p>
+</dd>
+</dl>
+<dl>
+<dt id="port_range"><code>&lt;port_range&gt;</code></dt>
+<dd>
+<p>is either a unique TCP port, or a port range for which the
+proxy will accept connections for the IP address specified
+above. The port is mandatory for TCP listeners. Note that in
+the case of an IPv6 address, the port is always the number
+after the last colon (':'). A range can either be :</p>
+<div class="manual-item">
+<p>- a numerical port (ex: '80')</p>
+</div>
+<div class="manual-item">
+<p>- a dash-delimited ports range explicitly stating the lower
+and upper bounds (ex: '2000-2100') which are included in
+the range.</p>
+</div>
+<p>Particular care must be taken against port ranges, because
+every &lt;address:port&gt; couple consumes one socket (= a file
+descriptor), so it's easy to consume lots of descriptors
+with a simple range, and to run out of sockets. Also, each
+&lt;address:port&gt; couple must be used only once among all
+instances running on a same system. Please note that binding
+to ports lower than 1024 generally require particular
+privileges to start the program, which are independent of
+the 'uid' parameter.</p>
+</dd>
+</dl>
+<dl>
+<dt id="path"><code>&lt;path&gt;</code></dt>
+<dd>
+<p>is a UNIX socket path beginning with a slash ('/'). This is
+alternative to the TCP listening port. HAProxy will then
+receive UNIX connections on the socket located at this place.
+The path must begin with a slash and by default is absolute.
+It can be relative to the prefix defined by "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" in
+the global section. Note that the total length of the prefix
+followed by the socket path cannot exceed some system limits
+for UNIX sockets, which commonly are set to 107 characters.</p>
+</dd>
+</dl>
+<dl>
+<dt id="param"><code>&lt;param*&gt;</code></dt>
+<dd>
+<p>is a list of parameters common to all sockets declared on the
+same line. These numerous parameters depend on OS and build
+options and have a complete section dedicated to them. Please
+refer to section <a class="xr" href="haproxy-5.1.html#5">5</a> to for more details.</p>
+</dd>
+</dl>
+<p>It is possible to specify a list of address:port combinations delimited by
+commas. The frontend will then listen on all of these addresses. There is no
+fixed limit to the number of addresses and ports which can be listened on in
+a frontend, as well as there is no limit to the number of "<a class="xr" href="#bind">bind</a>" statements
+in a frontend.</p>
+<p>Example :</p>
+<pre>listen http_proxy
+    bind :80,:443
+    bind 10.0.0.1:10080,10.0.0.1:10443
+    bind /var/run/ssl-frontend.sock user root mode 600 accept-proxy
+
+listen http_https_proxy
+    bind :80
+    bind :443 ssl crt /etc/haproxy/site.pem
+
+listen http_https_proxy_explicit
+    bind ipv6@:80
+    bind ipv4@public_ssl:443 ssl crt /etc/haproxy/site.pem
+    bind unix@ssl-frontend.sock user root mode 600 accept-proxy
+
+listen external_bind_app1
+    bind "fd@${FD_APP1}"
+
+listen h3_quic_proxy
+    bind quic4@10.0.0.1:8888 ssl crt /etc/mycrt alpn h3</pre>
+<dl>
+<dt id="Note"><code>Note:</code></dt>
+<dd>
+<p>regarding Linux's abstract namespace sockets, HAProxy uses the whole
+sun_path length is used for the address length. Some other programs
+such as socat use the string length only by default. Pass the option
+",unix-tightsocklen=0" to any abstract socket definition in socat to
+make it compatible with HAProxy's.</p>
+</dd>
+</dl>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"source", "<a class="xr" href="haproxy-4.2-option.html#option-forwardfor">option forwardfor</a>", "<a class="xr" href="haproxy-3.1.html#unix-bind">unix-bind</a>" and the PROXY protocol
+documentation, and section <a class="xr" href="haproxy-5.1.html#5">5</a> about bind options.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="bind-process">bind-process [ all | odd | even | &lt;process_num&gt;[-[&lt;process_num&gt;]] ] ...</h3>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Deprecated. Before threads were supported, this was used to force some
+frontends on certain processes only, or to adjust backends so that they
+could match the frontends that used them. The default and only accepted
+value is "1" (along with "all" and "<a class="xr" href="haproxy-7.3.1.html#odd">odd</a>" which alias it). Do not use this
+setting. Threads can still be bound per-socket using the "<a class="xr" href="haproxy-5.1.html#process">process</a>" bind
+keyword.</p>
+<p>See also : "<a class="xr" href="haproxy-5.1.html#process">process</a>" in section <a class="xr" href="haproxy-5.1.html#5.1">5.1</a>.</p>
+<h3 class="keyword" id="capture-cookie">capture cookie &lt;name&gt; len &lt;length&gt;</h3>
+<p>Capture and log a cookie in the request and in the response.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the beginning of the name of the cookie to capture. In order
+to match the exact name, simply suffix the name with an equal
+sign ('='). The full name will appear in the logs, which is
+useful with application servers which adjust both the cookie name
+and value (e.g. ASPSESSIONXXX).</p>
+</dd>
+</dl>
+<dl>
+<dt id="length"><code>&lt;length&gt;</code></dt>
+<dd>
+<p>is the maximum number of characters to report in the logs, which
+include the cookie name, the equal sign and the value, all in the
+standard "name=value" form. The string will be truncated on the
+right if it exceeds &lt;length&gt;.</p>
+</dd>
+</dl>
+<p>Only the first cookie is captured. Both the "cookie" request headers and the
+"<a class="xr" href="haproxy-7.3.6.html#set-cookie">set-cookie</a>" response headers are monitored. This is particularly useful to
+check for application bugs causing session crossing or stealing between
+users, because generally the user's cookies can only change on a login page.</p>
+<p>When the cookie was not presented by the client, the associated log column
+will report "-". When a request does not cause a cookie to be assigned by the
+server, a "-" is reported in the response column.</p>
+<p>The capture is performed in the frontend only because it is necessary that
+the log format does not change for a given frontend depending on the
+backends. This may change in the future. Note that there can be only one
+"<a class="xr" href="#capture-cookie">capture cookie</a>" statement in a frontend. The maximum capture length is set
+by the global "<a class="xr" href="haproxy-3.2.html#tune.http.cookielen">tune.http.cookielen</a>" setting and defaults to 63 characters. It
+is not possible to specify a capture in a "defaults" section.</p>
+<p>Example:</p>
+<pre>capture cookie ASPSESSION len 32</pre>
+<dl>
+<dt id="capture-cookie-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#capture-request-header">capture request header</a>", "<a class="xr" href="#capture-response-header">capture response header</a>" as well as
+section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="capture-request-header">capture request header &lt;name&gt; len &lt;length&gt;</h3>
+<p>Capture and log the last occurrence of the specified request header.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="capture-request-header-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the name of the header to capture. The header names are not
+case-sensitive, but it is a common practice to write them as they
+appear in the requests, with the first letter of each word in
+upper case. The header name will not appear in the logs, only the
+value is reported, but the position in the logs is respected.</p>
+</dd>
+</dl>
+<dl>
+<dt id="capture-request-header-length"><code>&lt;length&gt;</code></dt>
+<dd>
+<p>is the maximum number of characters to extract from the value and
+report in the logs. The string will be truncated on the right if
+it exceeds &lt;length&gt;.</p>
+</dd>
+</dl>
+<p>The complete value of the last occurrence of the header is captured. The
+value will be added to the logs between braces ('{}'). If multiple headers
+are captured, they will be delimited by a vertical bar ('|') and will appear
+in the same order they were declared in the configuration. Non-existent
+headers will be logged just as an empty string. Common uses for request
+header captures include the "Host" field in virtual hosting environments, the
+"Content-length" when uploads are supported, "User-agent" to quickly
+differentiate between real users and robots, and "X-Forwarded-For" in proxied
+environments to find where the request came from.</p>
+<p>Note that when capturing headers such as "User-agent", some spaces may be
+logged, making the log analysis more difficult. Thus be careful about what
+you log if you know your log parser is not smart enough to rely on the
+braces.</p>
+<p>There is no limit to the number of captured request headers nor to their
+length, though it is wise to keep them low to limit memory usage per session.
+In order to keep log format consistent for a same frontend, header captures
+can only be declared in a frontend. It is not possible to specify a capture
+in a "defaults" section.</p>
+<p>Example:</p>
+<pre>capture request header Host len 15
+capture request header X-Forwarded-For len 15
+capture request header Referer len 15</pre>
+<dl>
+<dt id="capture-request-header-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#capture-cookie">capture cookie</a>", "<a class="xr" href="#capture-response-header">capture response header</a>" as well as section <a class="xr" href="haproxy-8.2.html#8">8</a>
+about logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="capture-response-header">capture response header &lt;name&gt; len &lt;length&gt;</h3>
+<p>Capture and log the last occurrence of the specified response header.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="capture-response-header-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the name of the header to capture. The header names are not
+case-sensitive, but it is a common practice to write them as they
+appear in the response, with the first letter of each word in
+upper case. The header name will not appear in the logs, only the
+value is reported, but the position in the logs is respected.</p>
+</dd>
+</dl>
+<dl>
+<dt id="capture-response-header-length"><code>&lt;length&gt;</code></dt>
+<dd>
+<p>is the maximum number of characters to extract from the value and
+report in the logs. The string will be truncated on the right if
+it exceeds &lt;length&gt;.</p>
+</dd>
+</dl>
+<p>The complete value of the last occurrence of the header is captured. The
+result will be added to the logs between braces ('{}') after the captured
+request headers. If multiple headers are captured, they will be delimited by
+a vertical bar ('|') and will appear in the same order they were declared in
+the configuration. Non-existent headers will be logged just as an empty
+string. Common uses for response header captures include the "Content-length"
+header which indicates how many bytes are expected to be returned, the
+"Location" header to track redirections.</p>
+<p>There is no limit to the number of captured response headers nor to their
+length, though it is wise to keep them low to limit memory usage per session.
+In order to keep log format consistent for a same frontend, header captures
+can only be declared in a frontend. It is not possible to specify a capture
+in a "defaults" section.</p>
+<p>Example:</p>
+<pre>capture response header Content-length len 9
+capture response header Location len 15</pre>
+<dl>
+<dt id="capture-response-header-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#capture-cookie">capture cookie</a>", "<a class="xr" href="#capture-request-header">capture request header</a>" as well as section <a class="xr" href="haproxy-8.2.html#8">8</a>
+about logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="clitcpka-cnt">clitcpka-cnt &lt;count&gt;</h3>
+<p>Sets the maximum number of keepalive probes TCP should send before dropping
+the connection on the client side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<pre>&lt;count&gt;   is the maximum number of keepalive probes.</pre>
+<p>This keyword corresponds to the socket option TCP_KEEPCNT. If this keyword
+is not specified, system-wide TCP parameter (tcp_keepalive_probes) is used.
+The availability of this setting depends on the operating system. It is
+known to work on Linux.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-clitcpka">option clitcpka</a>", "<a class="xr" href="#clitcpka-idle">clitcpka-idle</a>", "<a class="xr" href="#clitcpka-intvl">clitcpka-intvl</a>".</p>
+<h3 class="keyword" id="clitcpka-idle">clitcpka-idle &lt;timeout&gt;</h3>
+<p>Sets the time the connection needs to remain idle before TCP starts sending
+keepalive probes, if enabled the sending of TCP keepalive packets on the
+client side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the time the connection needs to remain idle before TCP starts
+sending keepalive probes. It is specified in seconds by default,
+but can be in any other unit if the number is suffixed by the
+unit, as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>This keyword corresponds to the socket option TCP_KEEPIDLE. If this keyword
+is not specified, system-wide TCP parameter (tcp_keepalive_time) is used.
+The availability of this setting depends on the operating system. It is
+known to work on Linux.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-clitcpka">option clitcpka</a>", "<a class="xr" href="#clitcpka-cnt">clitcpka-cnt</a>", "<a class="xr" href="#clitcpka-intvl">clitcpka-intvl</a>".</p>
+<h3 class="keyword" id="clitcpka-intvl">clitcpka-intvl &lt;timeout&gt;</h3>
+<p>Sets the time between individual keepalive probes on the client side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="clitcpka-intvl-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the time between individual keepalive probes. It is specified
+in seconds by default, but can be in any other unit if the number
+is suffixed by the unit, as explained at the top of this
+document.</p>
+</dd>
+</dl>
+<p>This keyword corresponds to the socket option TCP_KEEPINTVL. If this keyword
+is not specified, system-wide TCP parameter (tcp_keepalive_intvl) is used.
+The availability of this setting depends on the operating system. It is
+known to work on Linux.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option.html#option-clitcpka">option clitcpka</a>", "<a class="xr" href="#clitcpka-cnt">clitcpka-cnt</a>", "<a class="xr" href="#clitcpka-idle">clitcpka-idle</a>".</p>
+<h3 class="keyword" id="compression">compression algo &lt;algorithm&gt; ...
+<br>compression type &lt;mime type&gt; ...</h3>
+<p>Enable HTTP compression.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="algo"><code>algo</code></dt>
+<dd>
+<p>is followed by the list of supported compression algorithms.</p>
+</dd>
+</dl>
+<dl>
+<dt id="type"><code>type</code></dt>
+<dd>
+<p>is followed by the list of MIME types that will be compressed.</p>
+</dd>
+</dl>
+<p>The currently supported algorithms are :</p>
+<dl>
+<dt id="identity"><code>identity</code></dt>
+<dd>
+<p>this is mostly for debugging, and it was useful for developing
+the compression feature. Identity does not apply any change on
+data.</p>
+</dd>
+</dl>
+<dl>
+<dt id="gzip"><code>gzip</code></dt>
+<dd>
+<p>applies gzip compression. This setting is only available when
+support for zlib or libslz was built in.</p>
+</dd>
+</dl>
+<dl>
+<dt id="deflate"><code>deflate</code></dt>
+<dd>
+<p>same as "gzip", but with deflate algorithm and zlib format.
+Note that this algorithm has ambiguous support on many
+browsers and no support at all from recent ones. It is
+strongly recommended not to use it for anything else than
+experimentation. This setting is only available when support
+for zlib or libslz was built in.</p>
+</dd>
+</dl>
+<dl>
+<dt id="raw-deflate"><code>raw-deflate</code></dt>
+<dd>
+<p>same as "deflate" without the zlib wrapper, and used as an
+alternative when the browser wants "deflate". All major
+browsers understand it and despite violating the standards,
+it is known to work better than "deflate", at least on MSIE
+and some versions of Safari. Do not use it in conjunction
+with "deflate", use either one or the other since both react
+to the same Accept-Encoding token. This setting is only
+available when support for zlib or libslz was built in.</p>
+</dd>
+</dl>
+<p>Compression will be activated depending on the Accept-Encoding request
+header. With identity, it does not take care of that header.
+If backend servers support HTTP compression, these directives
+will be no-op: HAProxy will see the compressed response and will not
+compress again. If backend servers do not support HTTP compression and
+there is Accept-Encoding header in request, HAProxy will compress the
+matching response.</p>
+<p>Compression is disabled when:</p>
+<div class="manual-item">
+<p>* the request does not advertise a supported compression algorithm in the
+"Accept-Encoding" header</p>
+</div>
+<div class="manual-item">
+<p>* the response message is not HTTP/1.1 or above</p>
+</div>
+<div class="manual-item">
+<p>* HTTP status code is not one of 200, 201, 202, or 203</p>
+</div>
+<div class="manual-item">
+<p>* response contain neither a "Content-Length" header nor a
+"Transfer-Encoding" whose last value is "chunked"</p>
+</div>
+<div class="manual-item">
+<p>* response contains a "Content-Type" header whose first value starts with
+"multipart"</p>
+</div>
+<div class="manual-item">
+<p>* the response contains the "no-transform" value in the "Cache-control"
+header</p>
+</div>
+<div class="manual-item">
+<p>* User-Agent matches "Mozilla/4" unless it is MSIE 6 with XP SP2, or MSIE 7
+and later</p>
+</div>
+<div class="manual-item">
+<p>* The response contains a "Content-Encoding" header, indicating that the
+response is already compressed (see compression offload)</p>
+</div>
+<div class="manual-item">
+<p>* The response contains an invalid "ETag" header or multiple ETag headers</p>
+</div>
+<p>Note: The compression does not emit the Warning header.</p>
+<p>Examples :</p>
+<pre>compression algo gzip
+compression type text/html text/plain</pre>
+<p>See also : "<a class="xr" href="#compression-offload">compression offload</a>"</p>
+<h3 class="keyword" id="compression-offload">compression offload</h3>
+<p>Makes HAProxy work as a compression offloader only.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   yes</pre>
+<p>The "offload" setting makes HAProxy remove the Accept-Encoding header to
+prevent backend servers from compressing responses. It is strongly
+recommended not to do this because this means that all the compression work
+will be done on the single point where HAProxy is located. However in some
+deployment scenarios, HAProxy may be installed in front of a buggy gateway
+with broken HTTP compression implementation which can't be turned off.
+In that case HAProxy can be used to prevent that gateway from emitting
+invalid payloads. In this case, simply removing the header in the
+configuration does not work because it applies before the header is parsed,
+so that prevents HAProxy from compressing. The "offload" setting should
+then be used for such scenarios.</p>
+<p>If this setting is used in a defaults section, a warning is emitted and the
+option is ignored.</p>
+<p>See also : "<a class="xr" href="#compression">compression type</a>", "compression algo"</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "acl" to "compression offload" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

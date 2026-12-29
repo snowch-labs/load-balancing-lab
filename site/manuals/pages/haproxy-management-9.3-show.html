@@ -1,0 +1,1292 @@
+<article class="man-page doc-page" data-page="haproxy-management-9.3-show" lang="en">
+<h3 class="keyword" id="show-acl">show acl [[@&lt;ver&gt;] &lt;acl&gt;]</h3>
+<p>Dump info about acl converters. Without argument, the list of all available
+acls is returned. If a &lt;acl&gt; is specified, its contents are dumped. &lt;acl&gt; is
+the #&lt;id&gt; or &lt;file&gt;. By  default the current version of the ACL is shown (the
+version currently being matched against and reported as 'curr_ver' in the ACL
+list). It is possible to instead dump other versions by prepending '@&lt;ver&gt;'
+before the ACL's identifier. The version works as a filter and non-existing
+versions will simply report no result. The dump format is the same as for the
+maps even for the sample values. The data returned are not a list of
+available ACL, but are the list of all patterns composing any ACL. Many of
+these patterns can be shared with maps. The 'entry_cnt' value represents the
+count of all the ACL entries, not just the active ones, which means that it
+also includes entries currently being added.</p>
+<h3 class="keyword" id="show-backend">show backend</h3>
+<pre>Dump the list of backends available in the running process</pre>
+<h3 class="keyword" id="show-cli-level">show cli level</h3>
+<p>Display the CLI level of the current CLI session. The result could be
+'admin', 'operator' or 'user'. See also the 'operator' and 'user' commands.</p>
+<p>Example :</p>
+<pre>$ socat /tmp/sock1 readline
+prompt
+&gt; operator
+&gt; show cli level
+operator
+&gt; user
+&gt; show cli level
+user
+&gt; operator
+Permission denied</pre>
+<h3 class="keyword" id="operator">operator</h3>
+<p>Decrease the CLI level of the current CLI session to operator. It can't be
+increased. It also drops expert and experimental mode. See also "show cli
+level".</p>
+<h3 class="keyword" id="user">user</h3>
+<p>Decrease the CLI level of the current CLI session to user. It can't be
+increased. It also drops expert and experimental mode. See also "show cli
+level".</p>
+<h3 class="keyword" id="show-activity">show activity</h3>
+<p>Reports some counters about internal events that will help developers and
+more generally people who know haproxy well enough to narrow down the causes
+of reports of abnormal behaviours. A typical example would be a properly
+running process never sleeping and eating 100% of the CPU. The output fields
+will be made of one line per metric, and per-thread counters on the same
+line. These counters are 32-bit and will wrap during the process's life, which
+is not a problem since calls to this command will typically be performed
+twice. The fields are purposely not documented so that their exact meaning is
+verified in the code where the counters are fed. These values are also reset
+by the "<a class="xr" href="haproxy-management-9.3.html#clear-counters">clear counters</a>" command.</p>
+<h3 class="keyword" id="show-cli-sockets">show cli sockets</h3>
+<p>List CLI sockets. The output format is composed of 3 fields separated by
+spaces. The first field is the socket address, it can be a unix socket, a
+ipv4 address:port couple or a ipv6 one. Socket of other types won't be dump.
+The second field describe the level of the socket: 'admin', 'user' or
+'operator'. The last field list the processes on which the socket is bound,
+separated by commas, it can be numbers or 'all'.</p>
+<p>Example :</p>
+<pre>$ echo 'show cli sockets' | socat stdio /tmp/sock1
+# socket lvl processes
+/tmp/sock1 admin all
+127.0.0.1:9999 user 2,3,4
+127.0.0.2:9969 user 2
+[::1]:9999 operator 2</pre>
+<h3 class="keyword" id="show-cache">show cache</h3>
+<pre>List the configured caches and the objects stored in each cache tree.
+
+$ echo 'show cache' | socat stdio /tmp/sock1
+0x7f6ac6c5b03a: foobar (shctx:0x7f6ac6c5b000, available blocks:3918)
+       1          2             3                             4</pre>
+<div class="manual-item">
+<p>1. pointer to the cache structure</p>
+</div>
+<div class="manual-item">
+<p>2. cache name</p>
+</div>
+<div class="manual-item">
+<p>3. pointer to the mmap area (shctx)</p>
+</div>
+<div class="manual-item">
+<p>4. number of blocks available for reuse in the shctx</p>
+</div>
+<pre>0x7f6ac6c5b4cc hash:286881868 vary:0x0011223344556677 size:39114 (39 blocks), refcount:9, expire:237
+         1               2               3                    4        5            6           7</pre>
+<div class="manual-item">
+<p>1. pointer to the cache entry</p>
+</div>
+<div class="manual-item">
+<p>2. first 32 bits of the hash</p>
+</div>
+<div class="manual-item">
+<p>3. secondary hash of the entry in case of vary</p>
+</div>
+<div class="manual-item">
+<p>4. size of the object in bytes</p>
+</div>
+<div class="manual-item">
+<p>5. number of blocks used for the object</p>
+</div>
+<div class="manual-item">
+<p>6. number of transactions using the entry</p>
+</div>
+<div class="manual-item">
+<p>7. expiration time, can be negative if already expired</p>
+</div>
+<h3 class="keyword" id="show-env">show env [&lt;name&gt;]</h3>
+<p>Dump one or all environment variables known by the process. Without any
+argument, all variables are dumped. With an argument, only the specified
+variable is dumped if it exists. Otherwise "Variable not found" is emitted.
+Variables are dumped in the same format as they are stored or returned by the
+"env" utility, that is, "&lt;name&gt;=&lt;value&gt;". This can be handy when debugging
+certain configuration files making heavy use of environment variables to
+ensure that they contain the expected values. This command is restricted and
+can only be issued on sockets configured for levels "<a class="xr" href="#operator">operator</a>" or "admin".</p>
+<h3 class="keyword" id="show-errors">show errors [&lt;iid&gt;|&lt;proxy&gt;] [request|response]</h3>
+<p>Dump last known request and response errors collected by frontends and
+backends. If &lt;iid&gt; is specified, the limit the dump to errors concerning
+either frontend or backend whose ID is &lt;iid&gt;. Proxy ID "-1" will cause
+all instances to be dumped. If a proxy name is specified instead, its ID
+will be used as the filter. If "request" or "response" is added after the
+proxy name or ID, only request or response errors will be dumped. This
+command is restricted and can only be issued on sockets configured for
+levels "<a class="xr" href="#operator">operator</a>" or "admin".</p>
+<p>The errors which may be collected are the last request and response errors
+caused by protocol violations, often due to invalid characters in header
+names. The report precisely indicates what exact character violated the
+protocol. Other important information such as the exact date the error was
+detected, frontend and backend names, the server name (when known), the
+internal session ID and the source address which has initiated the session
+are reported too.</p>
+<p>All characters are returned, and non-printable characters are encoded. The
+most common ones (\t = 9, \n = 10, \r = 13 and \e = 27) are encoded as one
+letter following a backslash. The backslash itself is encoded as '\\' to
+avoid confusion. Other non-printable characters are encoded '\xNN' where
+NN is the two-digits hexadecimal representation of the character's ASCII
+code.</p>
+<p>Lines are prefixed with the position of their first character, starting at 0
+for the beginning of the buffer. At most one input line is printed per line,
+and large lines will be broken into multiple consecutive output lines so that
+the output never goes beyond 79 characters wide. It is easy to detect if a
+line was broken, because it will not end with '\n' and the next line's offset
+will be followed by a '+' sign, indicating it is a continuation of previous
+line.</p>
+<p>Example :</p>
+<pre>    $ echo "show errors -1 response" | socat stdio /tmp/sock1
+&gt;&gt;&gt; [04/Mar/2009:15:46:56.081] backend http-in (#2) : invalid response
+      src 127.0.0.1, session #54, frontend fe-eth0 (#1), server s2 (#1)
+      response length 213 bytes, error at position 23:</pre>
+<pre>00000  HTTP/1.0 200 OK\r\n
+00017  header/bizarre:blah\r\n
+00038  Location: blah\r\n
+00054  Long-line: this is a very long line which should b
+00104+ e broken into multiple lines on the output buffer,
+00154+  otherwise it would be too large to print in a ter
+00204+ minal\r\n
+00211  \r\n</pre>
+<pre>In the example above, we see that the backend "http-in" which has internal
+ID 2 has blocked an invalid response from its server s2 which has internal
+ID 1. The request was on session 54 initiated by source 127.0.0.1 and
+received by frontend fe-eth0 whose ID is 1. The total response length was
+213 bytes when the error was detected, and the error was at byte 23. This
+is the slash ('/') in header name "header/bizarre", which is not a valid
+HTTP character for a header name.</pre>
+<h3 class="keyword" id="show-events">show events [&lt;sink&gt;] [-w] [-n]</h3>
+<p>With no option, this lists all known event sinks and their types. With an
+option, it will dump all available events in the designated sink if it is of
+type buffer. If option "-w" is passed after the sink name, then once the end
+of the buffer is reached, the command will wait for new events and display
+them. It is possible to stop the operation by entering any input (which will
+be discarded) or by closing the session. Finally, option "-n" is used to
+directly seek to the end of the buffer, which is often convenient when
+combined with "-w" to only report new events. For convenience, "-wn" or "-nw"
+may be used to enable both options at once.</p>
+<h3 class="keyword" id="show-fd">show fd [&lt;fd&gt;]</h3>
+<p>Dump the list of either all open file descriptors or just the one number &lt;fd&gt;
+if specified. This is only aimed at developers who need to observe internal
+states in order to debug complex issues such as abnormal CPU usages. One fd
+is reported per lines, and for each of them, its state in the poller using
+upper case letters for enabled flags and lower case for disabled flags, using
+"P" for "polled", "R" for "ready", "A" for "active", the events status using
+"H" for "hangup", "E" for "error", "O" for "output", "P" for "priority" and
+"I" for "input", a few other flags like "N" for "new" (just added into the fd
+cache), "U" for "updated" (received an update in the fd cache), "L" for
+"linger_risk", "C" for "cloned", then the cached entry position, the pointer
+to the internal owner, the pointer to the I/O callback and its name when
+known. When the owner is a connection, the connection flags, and the target
+are reported (frontend, proxy or server). When the owner is a listener, the
+listener's state and its frontend are reported. There is no point in using
+this command without a good knowledge of the internals. It's worth noting
+that the output format may evolve over time so this output must not be parsed
+by tools designed to be durable. Some internal structure states may look
+suspicious to the function listing them, in this case the output line will be
+suffixed with an exclamation mark ('!'). This may help find a starting point
+when trying to diagnose an incident.</p>
+<h3 class="keyword" id="show-info">show info [typed|json] [desc] [float]</h3>
+<p>Dump info about haproxy status on current process. If "typed" is passed as an
+optional argument, field numbers, names and types are emitted as well so that
+external monitoring products can easily retrieve, possibly aggregate, then
+report information found in fields they don't know. Each field is dumped on
+its own line. If "json" is passed as an optional argument then
+information provided by "typed" output is provided in JSON format as a
+list of JSON objects. By default, the format contains only two columns
+delimited by a colon (':'). The left one is the field name and the right
+one is the value.  It is very important to note that in typed output
+format, the dump for a single object is contiguous so that there is no
+need for a consumer to store everything at once. If "float" is passed as an
+optional argument, some fields usually emitted as integers may switch to
+floats for higher accuracy. It is purposely unspecified which ones are
+concerned as this might evolve over time. Using this option implies that the
+consumer is able to process floats. The output format used is sprintf("%f").</p>
+<p>When using the typed output format, each line is made of 4 columns delimited
+by colons (':'). The first column is a dot-delimited series of 3 elements. The
+first element is the numeric position of the field in the list (starting at
+zero). This position shall not change over time, but holes are to be expected,
+depending on build options or if some fields are deleted in the future. The
+second element is the field name as it appears in the default "<a class="xr" href="#show-info">show info</a>"
+output. The third element is the relative process number starting at 1.</p>
+<p>The rest of the line starting after the first colon follows the "typed output
+format" described in the section above. In short, the second column (after the
+first ':') indicates the origin, nature and scope of the variable. The third
+column indicates the type of the field, among "s32", "s64", "u32", "u64" and
+"str". Then the fourth column is the value itself, which the consumer knows
+how to parse thanks to column 3 and how to process thanks to column 2.</p>
+<pre>Thus the overall line format in typed mode is :</pre>
+<pre>&lt;field_pos&gt;.&lt;field_name&gt;.&lt;process_num&gt;:&lt;tags&gt;:&lt;type&gt;:&lt;value&gt;</pre>
+<p>When "desc" is appended to the command, one extra colon followed by a quoted
+string is appended with a description for the metric. At the time of writing,
+this is only supported for the "typed" and default output formats.</p>
+<p>Example :</p>
+<pre>&gt; show info
+Name: HAProxy
+Version: 1.7-dev1-de52ea-146
+Release_date: 2016/03/11
+Nbproc: 1
+Process_num: 1
+Pid: 28105
+Uptime: 0d 0h00m04s
+Uptime_sec: 4
+Memmax_MB: 0
+PoolAlloc_MB: 0
+PoolUsed_MB: 0
+PoolFailed: 0
+(...)
+
+&gt; show info typed
+0.Name.1:POS:str:HAProxy
+1.Version.1:POS:str:1.7-dev1-de52ea-146
+2.Release_date.1:POS:str:2016/03/11
+3.Nbproc.1:CGS:u32:1
+4.Process_num.1:KGP:u32:1
+5.Pid.1:SGP:u32:28105
+6.Uptime.1:MDP:str:0d 0h00m08s
+7.Uptime_sec.1:MDP:u32:8
+8.Memmax_MB.1:CLP:u32:0
+9.PoolAlloc_MB.1:MGP:u32:0
+10.PoolUsed_MB.1:MGP:u32:0
+11.PoolFailed.1:MCP:u32:0
+(...)</pre>
+<p>In the typed format, the presence of the process ID at the end of the
+first column makes it very easy to visually aggregate outputs from
+multiple processes.</p>
+<p>Example :</p>
+<pre>$ ( echo show info typed | socat /var/run/haproxy.sock1 ;    \
+    echo show info typed | socat /var/run/haproxy.sock2 ) |  \
+  sort -t . -k 1,1n -k 2,2 -k 3,3n
+0.Name.1:POS:str:HAProxy
+0.Name.2:POS:str:HAProxy
+1.Version.1:POS:str:1.7-dev1-868ab3-148
+1.Version.2:POS:str:1.7-dev1-868ab3-148
+2.Release_date.1:POS:str:2016/03/11
+2.Release_date.2:POS:str:2016/03/11
+3.Nbproc.1:CGS:u32:2
+3.Nbproc.2:CGS:u32:2
+4.Process_num.1:KGP:u32:1
+4.Process_num.2:KGP:u32:2
+5.Pid.1:SGP:u32:30120
+5.Pid.2:SGP:u32:30121
+6.Uptime.1:MDP:str:0d 0h01m28s
+6.Uptime.2:MDP:str:0d 0h01m28s
+(...)</pre>
+<p>The format of JSON output is described in a schema which may be output
+using "<a class="xr" href="#show-schema-json">show schema json</a>".</p>
+<p>The JSON output contains no extra whitespace in order to reduce the
+volume of output. For human consumption passing the output through a
+pretty printer may be helpful. Example :</p>
+<dl>
+<dt id="part"><code>$</code></dt>
+<dd>
+<p>echo "show info json" | socat /var/run/haproxy.sock stdio | \
+python -m json.tool</p>
+</dd>
+</dl>
+<p>The JSON output contains no extra whitespace in order to reduce the
+volume of output. For human consumption passing the output through a
+pretty printer may be helpful. Example :</p>
+<dl>
+<dt id="show-info-part"><code>$</code></dt>
+<dd>
+<p>echo "show info json" | socat /var/run/haproxy.sock stdio | \
+python -m json.tool</p>
+</dd>
+</dl>
+<h3 class="keyword" id="show-libs">show libs</h3>
+<p>Dump the list of loaded shared dynamic libraries and object files, on systems
+that support it. When available, for each shared object the range of virtual
+addresses will be indicated, the size and the path to the object. This can be
+used for example to try to estimate what library provides a function that
+appears in a dump. Note that on many systems, addresses will change upon each
+restart (address space randomization), so that this list would need to be
+retrieved upon startup if it is expected to be used to analyse a core file.
+This command may only be issued on sockets configured for levels "<a class="xr" href="#operator">operator</a>"
+or "admin". Note that the output format may vary between operating systems,
+architectures and even haproxy versions, and ought not to be relied on in
+scripts.</p>
+<h3 class="keyword" id="show-map">show map [[@&lt;ver&gt;] &lt;map&gt;]</h3>
+<p>Dump info about map converters. Without argument, the list of all available
+maps is returned. If a &lt;map&gt; is specified, its contents are dumped. &lt;map&gt; is
+the #&lt;id&gt; or &lt;file&gt;. By  default the current version of the map is shown (the
+version currently being matched against and reported as 'curr_ver' in the map
+list). It is possible to instead dump other versions by prepending '@&lt;ver&gt;'
+before the map's identifier. The version works as a filter and non-existing
+versions will simply report no result. The 'entry_cnt' value represents the
+count of all the map entries, not just the active ones, which means that it
+also includes entries currently being added.</p>
+<p>In the output, the first column is a unique entry identifier, which is usable
+as a reference for operations "<a class="xr" href="haproxy-management-9.3.html#del-map">del map</a>" and "<a class="xr" href="haproxy-management-9.3.html#set-map">set map</a>". The second column is
+the pattern and the third column is the sample if available. The data returned
+are not directly a list of available maps, but are the list of all patterns
+composing any map. Many of these patterns can be shared with ACL.</p>
+<h3 class="keyword" id="show-peers">show peers [dict|-] [&lt;peers section&gt;]</h3>
+<p>Dump info about the peers configured in "peers" sections. Without argument,
+the list of the peers belonging to all the "peers" sections are listed. If
+&lt;peers section&gt; is specified, only the information about the peers belonging
+to this "peers" section are dumped. When "dict" is specified before the peers
+section name, the entire Tx/Rx dictionary caches will also be dumped (very
+large). Passing "-" may be required to dump a peers section called "dict".</p>
+<p>Here are two examples of outputs where hostA, hostB and hostC peers belong to
+"sharedlb" peers sections. Only hostA and hostB are connected. Only hostA has
+sent data to hostB.</p>
+<pre>$ echo "show peers" | socat - /tmp/hostA
+0x55deb0224320: [15/Apr/2019:11:28:01] id=sharedlb state=0 flags=0x3 \
+  resync_timeout=&lt;PAST&gt; task_calls=45122
+    0x55deb022b540: id=hostC(remote) addr=127.0.0.12:10002 status=CONN \
+      reconnect=4s confirm=0
+      flags=0x0
+    0x55deb022a440: id=hostA(local) addr=127.0.0.10:10000 status=NONE \
+      reconnect=&lt;NEVER&gt; confirm=0
+      flags=0x0
+    0x55deb0227d70: id=hostB(remote) addr=127.0.0.11:10001 status=ESTA
+      reconnect=2s confirm=0
+      flags=0x20000200 appctx:0x55deb028fba0 st0=7 st1=0 task_calls=14456 \
+        state=EST
+      xprt=RAW src=127.0.0.1:37257 addr=127.0.0.10:10000
+      remote_table:0x55deb0224a10 id=stkt local_id=1 remote_id=1
+      last_local_table:0x55deb0224a10 id=stkt local_id=1 remote_id=1
+      shared tables:
+        0x55deb0224a10 local_id=1 remote_id=1 flags=0x0 remote_data=0x65
+          last_acked=0 last_pushed=3 last_get=0 teaching_origin=0 update=3
+          table:0x55deb022d6a0 id=stkt update=3 localupdate=3 \
+            commitupdate=3 syncing=0
+
+$ echo "show peers" | socat - /tmp/hostB
+0x55871b5ab320: [15/Apr/2019:11:28:03] id=sharedlb state=0 flags=0x3 \
+  resync_timeout=&lt;PAST&gt; task_calls=3
+    0x55871b5b2540: id=hostC(remote) addr=127.0.0.12:10002 status=CONN \
+      reconnect=3s confirm=0
+      flags=0x0
+    0x55871b5b1440: id=hostB(local) addr=127.0.0.11:10001 status=NONE \
+      reconnect=&lt;NEVER&gt; confirm=0
+      flags=0x0
+    0x55871b5aed70: id=hostA(remote) addr=127.0.0.10:10000 status=ESTA \
+      reconnect=2s confirm=0
+      flags=0x20000200 appctx:0x7fa46800ee00 st0=7 st1=0 task_calls=62356 \
+        state=EST
+      remote_table:0x55871b5ab960 id=stkt local_id=1 remote_id=1
+      last_local_table:0x55871b5ab960 id=stkt local_id=1 remote_id=1
+      shared tables:
+        0x55871b5ab960 local_id=1 remote_id=1 flags=0x0 remote_data=0x65
+          last_acked=3 last_pushed=0 last_get=3 teaching_origin=0 update=0
+          table:0x55871b5b46a0 id=stkt update=1 localupdate=0 \
+            commitupdate=0 syncing=0</pre>
+<h3 class="keyword" id="show-pools">show pools</h3>
+<p>Dump the status of internal memory pools. This is useful to track memory
+usage when suspecting a memory leak for example. It does exactly the same
+as the SIGQUIT when running in foreground except that it does not flush
+the pools.</p>
+<h3 class="keyword" id="show-profiling">show profiling [{all | status | tasks | memory}] [byaddr] [&lt;max_lines&gt;]</h3>
+<p>Dumps the current profiling settings, one per line, as well as the command
+needed to change them. When tasks profiling is enabled, some per-function
+statistics collected by the scheduler will also be emitted, with a summary
+covering the number of calls, total/avg CPU time and total/avg latency. When
+memory profiling is enabled, some information such as the number of
+allocations/releases and their sizes will be reported. It is possible to
+limit the dump to only the profiling status, the tasks, or the memory
+profiling by specifying the respective keywords; by default all profiling
+information are dumped. It is also possible to limit the number of lines
+of output of each category by specifying a numeric limit. If is possible to
+request that the output is sorted by address instead of usage, e.g. to ease
+comparisons between subsequent calls. Please note that profiling is
+essentially aimed at developers since it gives hints about where CPU cycles
+or memory are wasted in the code. There is nothing useful to monitor there.</p>
+<h3 class="keyword" id="show-resolvers">show resolvers [&lt;resolvers section id&gt;]</h3>
+<p>Dump statistics for the given resolvers section, or all resolvers sections
+if no section is supplied.</p>
+<p>For each name server, the following counters are reported:</p>
+<pre>sent: number of DNS requests sent to this server
+valid: number of DNS valid responses received from this server
+update: number of DNS responses used to update the server's IP address
+cname: number of CNAME responses
+cname_error: CNAME errors encountered with this server
+any_err: number of empty response (IE: server does not support ANY type)
+nx: non existent domain response received from this server
+timeout: how many time this server did not answer in time
+refused: number of requests refused by this server
+other: any other DNS errors
+invalid: invalid DNS response (from a protocol point of view)
+too_big: too big response
+outdated: number of response arrived too late (after another name server)</pre>
+<h3 class="keyword" id="show-servers-conn">show servers conn [&lt;backend&gt;]</h3>
+<p>Dump the current and idle connections state of the servers belonging to the
+designated backend (or all backends if none specified). A backend name or
+identifier may be used.</p>
+<p>The output consists in a header line showing the fields titles, then one
+server per line with for each, the backend name and ID, server name and ID,
+the address, port and a series or values. The number of fields varies
+depending on thread count.</p>
+<p>Given the threaded nature of idle connections, it's important to understand
+that some values may change once read, and that as such, consistency within a
+line isn't granted. This output is mostly provided as a debugging tool and is
+not relevant to be routinely monitored nor graphed.</p>
+<h3 class="keyword" id="show-servers-state">show servers state [&lt;backend&gt;]</h3>
+<p>Dump the state of the servers found in the running configuration. A backend
+name or identifier may be provided to limit the output to this backend only.</p>
+<p>The dump has the following format:</p>
+<div class="manual-item">
+<p>- first line contains the format version (1 in this specification);</p>
+</div>
+<div class="manual-item">
+<p>- second line contains the column headers, prefixed by a sharp ('#');</p>
+</div>
+<div class="manual-item">
+<p>- third line and next ones contain data;</p>
+</div>
+<div class="manual-item">
+<p>- each line starting by a sharp ('#') is considered as a comment.</p>
+</div>
+<p>Since multiple versions of the output may co-exist, below is the list of
+fields and their order per file format version :</p>
+<p>1:</p>
+<pre>be_id:                       Backend unique id.
+be_name:                     Backend label.
+srv_id:                      Server unique id (in the backend).
+srv_name:                    Server label.
+srv_addr:                    Server IP address.
+srv_op_state:                Server operational state (UP/DOWN/...).
+                               0 = SRV_ST_STOPPED
+                                 The server is down.
+                               1 = SRV_ST_STARTING
+                                 The server is warming up (up but
+                                 throttled).
+                               2 = SRV_ST_RUNNING
+                                 The server is fully up.
+                               3 = SRV_ST_STOPPING
+                                 The server is up but soft-stopping
+                                 (eg: 404).
+srv_admin_state:             Server administrative state (MAINT/DRAIN/...).
+                             The state is actually a mask of values :
+                               0x01 = SRV_ADMF_FMAINT
+                                 The server was explicitly forced into
+                                 maintenance.
+                               0x02 = SRV_ADMF_IMAINT
+                                 The server has inherited the maintenance
+                                 status from a tracked server.
+                               0x04 = SRV_ADMF_CMAINT
+                                 The server is in maintenance because of
+                                 the configuration.
+                               0x08 = SRV_ADMF_FDRAIN
+                                 The server was explicitly forced into
+                                 drain state.
+                               0x10 = SRV_ADMF_IDRAIN
+                                 The server has inherited the drain status
+                                 from a tracked server.
+                               0x20 = SRV_ADMF_RMAINT
+                                 The server is in maintenance because of an
+                                 IP address resolution failure.
+                               0x40 = SRV_ADMF_HMAINT
+                                 The server FQDN was set from stats socket.
+
+srv_uweight:                 User visible server's weight.
+srv_iweight:                 Server's initial weight.
+srv_time_since_last_change:  Time since last operational change.
+srv_check_status:            Last health check status.
+srv_check_result:            Last check result (FAILED/PASSED/...).
+                               0 = CHK_RES_UNKNOWN
+                                 Initialized to this by default.
+                               1 = CHK_RES_NEUTRAL
+                                 Valid check but no status information.
+                               2 = CHK_RES_FAILED
+                                 Check failed.
+                               3 = CHK_RES_PASSED
+                                 Check succeeded and server is fully up
+                                 again.
+                               4 = CHK_RES_CONDPASS
+                                 Check reports the server doesn't want new
+                                 sessions.
+srv_check_health:            Checks rise / fall current counter.
+srv_check_state:             State of the check (ENABLED/PAUSED/...).
+                             The state is actually a mask of values :
+                               0x01 = CHK_ST_INPROGRESS
+                                 A check is currently running.
+                               0x02 = CHK_ST_CONFIGURED
+                                 This check is configured and may be
+                                 enabled.
+                               0x04 = CHK_ST_ENABLED
+                                 This check is currently administratively
+                                 enabled.
+                               0x08 = CHK_ST_PAUSED
+                                 Checks are paused because of maintenance
+                                 (health only).
+srv_agent_state:             State of the agent check (ENABLED/PAUSED/...).
+                             This state uses the same mask values as
+                             "srv_check_state", adding this specific one :
+                               0x10 = CHK_ST_AGENT
+                                 Check is an agent check (otherwise it's a
+                                 health check).
+bk_f_forced_id:              Flag to know if the backend ID is forced by
+                             configuration.
+srv_f_forced_id:             Flag to know if the server's ID is forced by
+                             configuration.
+srv_fqdn:                    Server FQDN.
+srv_port:                    Server port.
+srvrecord:                   DNS SRV record associated to this SRV.
+srv_use_ssl:                 use ssl for server connections.
+srv_check_port:              Server health check port.
+srv_check_addr:              Server health check address.
+srv_agent_addr:              Server health agent address.
+srv_agent_port:              Server health agent port.</pre>
+<h3 class="keyword" id="show-sess">show sess</h3>
+<p>Dump all known sessions. Avoid doing this on slow connections as this can
+be huge. This command is restricted and can only be issued on sockets
+configured for levels "<a class="xr" href="#operator">operator</a>" or "admin". Note that on machines with
+quickly recycled connections, it is possible that this output reports less
+entries than really exist because it will dump all existing sessions up to
+the last one that was created before the command was entered; those which
+die in the mean time will not appear.</p>
+<h3 class="keyword" id="show-sess-2">show sess &lt;id&gt;</h3>
+<p>Display a lot of internal information about the specified session identifier.
+This identifier is the first field at the beginning of the lines in the dumps
+of "<a class="xr" href="#show-sess">show sess</a>" (it corresponds to the session pointer). Those information are
+useless to most users but may be used by haproxy developers to troubleshoot a
+complex bug. The output format is intentionally not documented so that it can
+freely evolve depending on demands. You may find a description of all fields
+returned in src/dumpstats.c</p>
+<p>The special id "all" dumps the states of all sessions, which must be avoided
+as much as possible as it is highly CPU intensive and can take a lot of time.</p>
+<h3 class="keyword" id="show-stat">show stat [domain &lt;dns|proxy&gt;] [{&lt;iid&gt;|&lt;proxy&gt;} &lt;type&gt; &lt;sid&gt;] [typed|json] \
+<br>[desc] [up|no-maint]</h3>
+<p>Dump statistics. The domain is used to select which statistics to print; dns
+and proxy are available for now. By default, the CSV format is used; you can
+activate the extended typed output format described in the section above if
+"typed" is passed after the other arguments; or in JSON if "json" is passed
+after the other arguments. By passing &lt;id&gt;, &lt;type&gt; and &lt;sid&gt;, it is possible
+to dump only selected items :</p>
+<div class="manual-item">
+<p>- &lt;iid&gt; is a proxy ID, -1 to dump everything. Alternatively, a proxy name
+&lt;proxy&gt; may be specified. In this case, this proxy's ID will be used as
+the ID selector.</p>
+</div>
+<div class="manual-item">
+<p>- &lt;type&gt; selects the type of dumpable objects : 1 for frontends, 2 for
+backends, 4 for servers, -1 for everything. These values can be ORed,
+for example:</p>
+<pre>1 + 2     = 3   -&gt; frontend + backend.
+1 + 2 + 4 = 7   -&gt; frontend + backend + server.</pre>
+</div>
+<div class="manual-item">
+<p>- &lt;sid&gt; is a server ID, -1 to dump everything from the selected proxy.</p>
+</div>
+<p>Example :</p>
+<pre>    $ echo "show info;show stat" | socat stdio unix-connect:/tmp/sock1
+&gt;&gt;&gt; Name: HAProxy
+    Version: 1.4-dev2-49
+    Release_date: 2009/09/23
+    Nbproc: 1
+    Process_num: 1
+    (...)</pre>
+<pre># pxname,svname,qcur,qmax,scur,smax,slim,stot,bin,bout,dreq,  (...)
+stats,FRONTEND,,,0,0,1000,0,0,0,0,0,0,,,,,OPEN,,,,,,,,,1,1,0, (...)
+stats,BACKEND,0,0,0,0,1000,0,0,0,0,0,,0,0,0,0,UP,0,0,0,,0,250,(...)
+(...)
+www1,BACKEND,0,0,0,0,1000,0,0,0,0,0,,0,0,0,0,UP,1,1,0,,0,250, (...)
+
+$</pre>
+<p>In this example, two commands have been issued at once. That way it's easy to
+find which process the stats apply to in multi-process mode. This is not
+needed in the typed output format as the process number is reported on each
+line.  Notice the empty line after the information output which marks the end
+of the first block.  A similar empty line appears at the end of the second
+block (stats) so that the reader knows the output has not been truncated.</p>
+<p>When "typed" is specified, the output format is more suitable to monitoring
+tools because it provides numeric positions and indicates the type of each
+output field. Each value stands on its own line with process number, element
+number, nature, origin and scope. This same format is available via the HTTP
+stats by passing ";typed" after the URI. It is very important to note that in
+typed output format, the dump for a single object is contiguous so that there
+is no need for a consumer to store everything at once.</p>
+<p>The "up" modifier will result in listing only servers which reportedly up or
+not checked. Those down, unresolved, or in maintenance will not be listed.
+This is analogous to the ";up" option on the HTTP stats. Similarly, the
+"no-maint" modifier will act like the ";no-maint" HTTP modifier and will
+result in disabled servers not to be listed. The difference is that those
+which are enabled but down will not be evicted.</p>
+<p>When using the typed output format, each line is made of 4 columns delimited
+by colons (':'). The first column is a dot-delimited series of 5 elements. The
+first element is a letter indicating the type of the object being described.
+At the moment the following object types are known : 'F' for a frontend, 'B'
+for a backend, 'L' for a listener, and 'S' for a server. The second element
+The second element is a positive integer representing the unique identifier of
+the proxy the object belongs to. It is equivalent to the "iid" column of the
+CSV output and matches the value in front of the optional "id" directive found
+in the frontend or backend section. The third element is a positive integer
+containing the unique object identifier inside the proxy, and corresponds to
+the "sid" column of the CSV output. ID 0 is reported when dumping a frontend
+or a backend. For a listener or a server, this corresponds to their respective
+ID inside the proxy. The fourth element is the numeric position of the field
+in the list (starting at zero). This position shall not change over time, but
+holes are to be expected, depending on build options or if some fields are
+deleted in the future. The fifth element is the field name as it appears in
+the CSV output. The sixth element is a positive integer and is the relative
+process number starting at 1.</p>
+<p>The rest of the line starting after the first colon follows the "typed output
+format" described in the section above. In short, the second column (after the
+first ':') indicates the origin, nature and scope of the variable. The third
+column indicates the field type, among "s32", "s64", "u32", "u64", "flt' and
+"str". Then the fourth column is the value itself, which the consumer knows
+how to parse thanks to column 3 and how to process thanks to column 2.</p>
+<p>When "desc" is appended to the command, one extra colon followed by a quoted
+string is appended with a description for the metric. At the time of writing,
+this is only supported for the "typed" output format.</p>
+<pre>Thus the overall line format in typed mode is :</pre>
+<pre>&lt;obj&gt;.&lt;px_id&gt;.&lt;id&gt;.&lt;fpos&gt;.&lt;fname&gt;.&lt;process_num&gt;:&lt;tags&gt;:&lt;type&gt;:&lt;value&gt;</pre>
+<pre>Here's an example of typed output format :</pre>
+<pre>$ echo "show stat typed" | socat stdio unix-connect:/tmp/sock1
+F.2.0.0.pxname.1:MGP:str:private-frontend
+F.2.0.1.svname.1:MGP:str:FRONTEND
+F.2.0.8.bin.1:MGP:u64:0
+F.2.0.9.bout.1:MGP:u64:0
+F.2.0.40.hrsp_2xx.1:MGP:u64:0
+L.2.1.0.pxname.1:MGP:str:private-frontend
+L.2.1.1.svname.1:MGP:str:sock-1
+L.2.1.17.status.1:MGP:str:OPEN
+L.2.1.73.addr.1:MGP:str:0.0.0.0:8001
+S.3.13.60.rtime.1:MCP:u32:0
+S.3.13.61.ttime.1:MCP:u32:0
+S.3.13.62.agent_status.1:MGP:str:L4TOUT
+S.3.13.64.agent_duration.1:MGP:u64:2001
+S.3.13.65.check_desc.1:MCP:str:Layer4 timeout
+S.3.13.66.agent_desc.1:MCP:str:Layer4 timeout
+S.3.13.67.check_rise.1:MCP:u32:2
+S.3.13.68.check_fall.1:MCP:u32:3
+S.3.13.69.check_health.1:SGP:u32:0
+S.3.13.70.agent_rise.1:MaP:u32:1
+S.3.13.71.agent_fall.1:SGP:u32:1
+S.3.13.72.agent_health.1:SGP:u32:1
+S.3.13.73.addr.1:MCP:str:1.255.255.255:8888
+S.3.13.75.mode.1:MAP:str:http
+B.3.0.0.pxname.1:MGP:str:private-backend
+B.3.0.1.svname.1:MGP:str:BACKEND
+B.3.0.2.qcur.1:MGP:u32:0
+B.3.0.3.qmax.1:MGP:u32:0
+B.3.0.4.scur.1:MGP:u32:0
+B.3.0.5.smax.1:MGP:u32:0
+B.3.0.6.slim.1:MGP:u32:1000
+B.3.0.55.lastsess.1:MMP:s32:-1
+(...)</pre>
+<p>In the typed format, the presence of the process ID at the end of the
+first column makes it very easy to visually aggregate outputs from
+multiple processes, as show in the example below where each line appears
+for each process :</p>
+<pre>$ ( echo show stat typed | socat /var/run/haproxy.sock1 - ; \
+    echo show stat typed | socat /var/run/haproxy.sock2 - ) | \
+  sort -t . -k 1,1 -k 2,2n -k 3,3n -k 4,4n -k 5,5 -k 6,6n
+B.3.0.0.pxname.1:MGP:str:private-backend
+B.3.0.0.pxname.2:MGP:str:private-backend
+B.3.0.1.svname.1:MGP:str:BACKEND
+B.3.0.1.svname.2:MGP:str:BACKEND
+B.3.0.2.qcur.1:MGP:u32:0
+B.3.0.2.qcur.2:MGP:u32:0
+B.3.0.3.qmax.1:MGP:u32:0
+B.3.0.3.qmax.2:MGP:u32:0
+B.3.0.4.scur.1:MGP:u32:0
+B.3.0.4.scur.2:MGP:u32:0
+B.3.0.5.smax.1:MGP:u32:0
+B.3.0.5.smax.2:MGP:u32:0
+B.3.0.6.slim.1:MGP:u32:1000
+B.3.0.6.slim.2:MGP:u32:1000
+(...)</pre>
+<p>The format of JSON output is described in a schema which may be output
+using "<a class="xr" href="#show-schema-json">show schema json</a>".</p>
+<p>The JSON output contains no extra whitespace in order to reduce the
+volume of output. For human consumption passing the output through a
+pretty printer may be helpful. Example :</p>
+<dl>
+<dt id="show-stat-part"><code>$</code></dt>
+<dd>
+<p>echo "show stat json" | socat /var/run/haproxy.sock stdio | \
+python -m json.tool</p>
+</dd>
+</dl>
+<p>The JSON output contains no extra whitespace in order to reduce the
+volume of output. For human consumption passing the output through a
+pretty printer may be helpful. Example :</p>
+<dl>
+<dt id="show-stat-part-2"><code>$</code></dt>
+<dd>
+<p>echo "show stat json" | socat /var/run/haproxy.sock stdio | \
+python -m json.tool</p>
+</dd>
+</dl>
+<h3 class="keyword" id="show-ssl-ca-file">show ssl ca-file [&lt;cafile&gt;[:&lt;index&gt;]]</h3>
+<p>Display the list of CA files loaded into the process and their respective
+certificate counts. The certificates are not used by any frontend or backend
+until their status is "Used".
+A "@system-ca" entry can appear in the list, it is loaded by the httpclient
+by default. It contains the list of trusted CA of your system returned by
+OpenSSL.
+If a filename is prefixed by an asterisk, it is a transaction which
+is not committed yet. If a &lt;cafile&gt; is specified without &lt;index&gt;, it will show
+the status of the CA file ("Used"/"Unused") followed by details about all the
+certificates contained in the CA file. The details displayed for every
+certificate are the same as the ones displayed by a "<a class="xr" href="#show-ssl-cert">show ssl cert</a>" command.
+If a &lt;cafile&gt; is specified followed by an &lt;index&gt;, it will only display the
+details of the certificate having the specified index. Indexes start from 1.
+If the index is invalid (too big for instance), nothing will be displayed.
+This command can be useful to check if a CA file was properly updated.
+You can also display the details of an ongoing transaction by prefixing the
+filename by an asterisk.</p>
+<p>Example :</p>
+<pre>$ echo "show ssl ca-file" | socat /var/run/haproxy.master -
+# transaction
+*cafile.crt - 2 certificate(s)
+# filename
+cafile.crt - 1 certificate(s)
+
+$ echo "show ssl ca-file cafile.crt" | socat /var/run/haproxy.master -
+Filename: /home/tricot/work/haproxy/reg-tests/ssl/set_cafile_ca2.crt
+Status: Used
+
+Certificate #1:
+Serial: 11A4D2200DC84376E7D233CAFF39DF44BF8D1211
+notBefore: Apr  1 07:40:53 2021 GMT
+notAfter: Aug 17 07:40:53 2048 GMT
+Subject Alternative Name:
+Algorithm: RSA4096
+SHA1 FingerPrint: A111EF0FEFCDE11D47FE3F33ADCA8435EBEA4864
+Subject: /C=FR/ST=Some-State/O=HAProxy Technologies/CN=HAProxy Technologies CA
+Issuer: /C=FR/ST=Some-State/O=HAProxy Technologies/CN=HAProxy Technologies CA
+
+$ echo "show ssl ca-file *cafile.crt:2" | socat /var/run/haproxy.master -
+Filename: */home/tricot/work/haproxy/reg-tests/ssl/set_cafile_ca2.crt
+Status: Unused
+
+Certificate #2:
+Serial: 587A1CE5ED855040A0C82BF255FF300ADB7C8136
+[...]</pre>
+<h3 class="keyword" id="show-ssl-cert">show ssl cert [&lt;filename&gt;]</h3>
+<p>Display the list of certificates loaded into the process. They are not used
+by any frontend or backend until their status is "Used".
+If a filename is prefixed by an asterisk, it is a transaction which is not
+committed yet. If a filename is specified, it will show details about the
+certificate. This command can be useful to check if a certificate was well
+updated. You can also display details on a transaction by prefixing the
+filename by an asterisk.
+This command can also be used to display the details of a certificate's OCSP
+response by suffixing the filename with a ".ocsp" extension. It works for
+committed certificates as well as for ongoing transactions. On a committed
+certificate, this command is equivalent to calling "<a class="xr" href="#show-ssl-ocsp-response">show ssl ocsp-response</a>"
+with the certificate's corresponding OCSP response ID.</p>
+<p>Example :</p>
+<pre>$ echo "@1 show ssl cert" | socat /var/run/haproxy.master -
+# transaction
+*test.local.pem
+# filename
+test.local.pem
+
+$ echo "@1 show ssl cert test.local.pem" | socat /var/run/haproxy.master -
+Filename: test.local.pem
+Status: Used
+Serial: 03ECC19BA54B25E85ABA46EE561B9A10D26F
+notBefore: Sep 13 21:20:24 2019 GMT
+notAfter: Dec 12 21:20:24 2019 GMT
+Issuer: /C=US/O=Let's Encrypt/CN=Let's Encrypt Authority X3
+Subject: /CN=test.local
+Subject Alternative Name: DNS:test.local, DNS:imap.test.local
+Algorithm: RSA2048
+SHA1 FingerPrint: 417A11CAE25F607B24F638B4A8AEE51D1E211477
+
+$ echo "@1 show ssl cert *test.local.pem" | socat /var/run/haproxy.master -
+Filename: *test.local.pem
+Status: Unused
+[...]</pre>
+<h3 class="keyword" id="show-ssl-crl-file">show ssl crl-file [&lt;crlfile&gt;[:&lt;index&gt;]]</h3>
+<p>Display the list of CRL files loaded into the process. They are not used
+by any frontend or backend until their status is "Used".
+If a filename is prefixed by an asterisk, it is a transaction which is not
+committed yet. If a &lt;crlfile&gt; is specified without &lt;index&gt;, it will show the
+status of the CRL file ("Used"/"Unused") followed by details about all the
+Revocation Lists contained in the CRL file. The details displayed for every
+list are based on the output of "openssl crl -text -noout -in &lt;file&gt;".
+If a &lt;crlfile&gt; is specified followed by an &lt;index&gt;, it will only display the
+details of the list having the specified index. Indexes start from 1.
+If the index is invalid (too big for instance), nothing will be displayed.
+This command can be useful to check if a CRL file was properly updated.
+You can also display the details of an ongoing transaction by prefixing the
+filename by an asterisk.</p>
+<p>Example :</p>
+<pre>$ echo "show ssl crl-file" | socat /var/run/haproxy.master -
+# transaction
+*crlfile.pem
+# filename
+crlfile.pem
+
+$ echo "show ssl crl-file crlfile.pem" | socat /var/run/haproxy.master -
+Filename: /home/tricot/work/haproxy/reg-tests/ssl/crlfile.pem
+Status: Used
+
+Certificate Revocation List #1:
+Version 1
+Signature Algorithm: sha256WithRSAEncryption
+Issuer: /C=FR/O=HAProxy Technologies/CN=Intermediate CA2
+Last Update: Apr 23 14:45:39 2021 GMT
+Next Update: Sep  8 14:45:39 2048 GMT
+Revoked Certificates:
+    Serial Number: 1008
+        Revocation Date: Apr 23 14:45:36 2021 GMT
+
+Certificate Revocation List #2:
+Version 1
+Signature Algorithm: sha256WithRSAEncryption
+Issuer: /C=FR/O=HAProxy Technologies/CN=Root CA
+Last Update: Apr 23 14:30:44 2021 GMT
+Next Update: Sep  8 14:30:44 2048 GMT
+No Revoked Certificates.</pre>
+<h3 class="keyword" id="show-ssl-crt-list">show ssl crt-list [-n] [&lt;filename&gt;]</h3>
+<p>Display the list of crt-list and directories used in the HAProxy
+configuration. If a filename is specified, dump the content of a crt-list or
+a directory. Once dumped the output can be used as a crt-list file.
+The '-n' option can be used to display the line number, which is useful when
+combined with the 'del ssl crt-list' option when a entry is duplicated. The
+output with the '-n' option is not compatible with the crt-list format and
+not loadable by haproxy.</p>
+<p>Example:</p>
+<pre>echo "show ssl crt-list -n localhost.crt-list" | socat /tmp/sock1 -
+# localhost.crt-list
+common.pem:1 !not.test1.com *.test1.com !localhost
+common.pem:2
+ecdsa.pem:3 [verify none allow-0rtt ssl-min-ver TLSv1.0 ssl-max-ver TLSv1.3] localhost !www.test1.com
+ecdsa.pem:4 [verify none allow-0rtt ssl-min-ver TLSv1.0 ssl-max-ver TLSv1.3]</pre>
+<h3 class="keyword" id="show-ssl-ocsp-response">show ssl ocsp-response [&lt;id&gt;]</h3>
+<p>Display the IDs of the OCSP tree entries corresponding to all the OCSP
+responses used in HAProxy, as well as the issuer's name and key hash and the
+serial number of the certificate for which the OCSP response was built.
+If a valid &lt;id&gt; is provided, display the contents of the corresponding OCSP
+response. The information displayed is the same as in an "openssl ocsp -respin
+&lt;ocsp-response&gt; -text" call.</p>
+<p>Example :</p>
+<pre>$ echo "show ssl ocsp-response" | socat /var/run/haproxy.master -
+# Certificate IDs
+  Certificate ID key : 303b300906052b0e03021a050004148a83e0060faff709ca7e9b95522a2e81635fda0a0414f652b0e435d5ea923851508f0adbe92d85de007a0202100a
+    Certificate ID:
+      Issuer Name Hash: 8A83E0060FAFF709CA7E9B95522A2E81635FDA0A
+      Issuer Key Hash: F652B0E435D5EA923851508F0ADBE92D85DE007A
+      Serial Number: 100A
+
+$ echo "show ssl ocsp-response 303b300906052b0e03021a050004148a83e0060faff709ca7e9b95522a2e81635fda0a0414f652b0e435d5ea923851508f0adbe92d85de007a0202100a" | socat /var/run/haproxy.master -
+OCSP Response Data:
+  OCSP Response Status: successful (0x0)
+  Response Type: Basic OCSP Response
+  Version: 1 (0x0)
+  Responder Id: C = FR, O = HAProxy Technologies, CN = ocsp.haproxy.com
+  Produced At: May 27 15:43:38 2021 GMT
+  Responses:
+  Certificate ID:
+    Hash Algorithm: sha1
+    Issuer Name Hash: 8A83E0060FAFF709CA7E9B95522A2E81635FDA0A
+    Issuer Key Hash: F652B0E435D5EA923851508F0ADBE92D85DE007A
+    Serial Number: 100A
+  Cert Status: good
+  This Update: May 27 15:43:38 2021 GMT
+  Next Update: Oct 12 15:43:38 2048 GMT
+  [...]</pre>
+<h3 class="keyword" id="show-ssl-providers">show ssl providers</h3>
+<p>Display the names of the providers loaded by OpenSSL during init. Provider
+loading can indeed be configured via the OpenSSL configuration file and this
+option allows to check that the right providers were loaded. This command is
+only available with OpenSSL v3.</p>
+<p>Example :</p>
+<pre>$ echo "show ssl providers" | socat /var/run/haproxy.master -
+Loaded providers :
+    - fips
+    - base</pre>
+<h3 class="keyword" id="show-startup-logs">show startup-logs</h3>
+<p>Dump all messages emitted during the startup of the current haproxy process,
+each startup-logs buffer is unique to its haproxy worker.</p>
+<h3 class="keyword" id="show-table">show table</h3>
+<p>Dump general information on all known stick-tables. Their name is returned
+(the name of the proxy which holds them), their type (currently zero, always
+IP), their size in maximum possible number of entries, and the number of
+entries currently in use.</p>
+<p>Example :</p>
+<pre>    $ echo "show table" | socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: front_pub, type: ip, size:204800, used:171454
+&gt;&gt;&gt; # table: back_rdp, type: ip, size:204800, used:0</pre>
+<h3 class="keyword" id="show-table-2">show table &lt;name&gt; [ data.&lt;type&gt; &lt;operator&gt; &lt;value&gt; [data.&lt;type&gt; ...]] | [ key &lt;key&gt; ]</h3>
+<p>Dump contents of stick-table &lt;name&gt;. In this mode, a first line of generic
+information about the table is reported as with "<a class="xr" href="#show-table">show table</a>", then all
+entries are dumped. Since this can be quite heavy, it is possible to specify
+a filter in order to specify what entries to display.</p>
+<p>When the "data." form is used the filter applies to the stored data (see
+"stick-table" in section 4.2).  A stored data type must be specified
+in &lt;type&gt;, and this data type must be stored in the table otherwise an
+error is reported. The data is compared according to &lt;operator&gt; with the
+64-bit integer &lt;value&gt;.  Operators are the same as with the ACLs :</p>
+<div class="manual-item">
+<p>- eq : match entries whose data is equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- ne : match entries whose data is not equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- le : match entries whose data is less than or equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- ge : match entries whose data is greater than or equal to this value</p>
+</div>
+<div class="manual-item">
+<p>- lt : match entries whose data is less than this value</p>
+</div>
+<div class="manual-item">
+<p>- gt : match entries whose data is greater than this value</p>
+</div>
+<p>In this form, you can use multiple data filter entries, up to a maximum
+defined during build time (4 by default).</p>
+<p>When the key form is used the entry &lt;key&gt; is shown.  The key must be of the
+same type as the table, which currently is limited to IPv4, IPv6, integer,
+and string.</p>
+<p>Example :</p>
+<pre>    $ echo "show table http_proxy" | socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:2
+&gt;&gt;&gt; 0x80e6a4c: key=127.0.0.1 use=0 exp=3594729 gpc0=0 conn_rate(30000)=1  \
+      bytes_out_rate(60000)=187
+&gt;&gt;&gt; 0x80e6a80: key=127.0.0.2 use=0 exp=3594740 gpc0=1 conn_rate(30000)=10 \
+      bytes_out_rate(60000)=191
+
+    $ echo "show table http_proxy data.gpc0 gt 0" | socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:2
+&gt;&gt;&gt; 0x80e6a80: key=127.0.0.2 use=0 exp=3594740 gpc0=1 conn_rate(30000)=10 \
+      bytes_out_rate(60000)=191
+
+    $ echo "show table http_proxy data.conn_rate gt 5" | \
+        socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:2
+&gt;&gt;&gt; 0x80e6a80: key=127.0.0.2 use=0 exp=3594740 gpc0=1 conn_rate(30000)=10 \
+      bytes_out_rate(60000)=191
+
+    $ echo "show table http_proxy key 127.0.0.2" | \
+        socat stdio /tmp/sock1
+&gt;&gt;&gt; # table: http_proxy, type: ip, size:204800, used:2
+&gt;&gt;&gt; 0x80e6a80: key=127.0.0.2 use=0 exp=3594740 gpc0=1 conn_rate(30000)=10 \
+      bytes_out_rate(60000)=191</pre>
+<p>When the data criterion applies to a dynamic value dependent on time such as
+a bytes rate, the value is dynamically computed during the evaluation of the
+entry in order to decide whether it has to be dumped or not. This means that
+such a filter could match for some time then not match anymore because as
+time goes, the average event rate drops.</p>
+<p>It is possible to use this to extract lists of IP addresses abusing the
+service, in order to monitor them or even blacklist them in a firewall.</p>
+<p>Example :</p>
+<pre>$ echo "show table http_proxy data.gpc0 gt 0" \
+  | socat stdio /tmp/sock1 \
+  | fgrep 'key=' | cut -d' ' -f2 | cut -d= -f2 &gt; abusers-ip.txt
+  ( or | awk '/key/{ print a[split($2,a,"=")]; }' )</pre>
+<h3 class="keyword" id="show-tasks">show tasks</h3>
+<p>Dumps the number of tasks currently in the run queue, with the number of
+occurrences for each function, and their average latency when it's known
+(for pure tasks with task profiling enabled). The dump is a snapshot of the
+instant it's done, and there may be variations depending on what tasks are
+left in the queue at the moment it happens, especially in mono-thread mode
+as there's less chance that I/Os can refill the queue (unless the queue is
+full). This command takes exclusive access to the process and can cause
+minor but measurable latencies when issued on a highly loaded process, so
+it must not be abused by monitoring bots.</p>
+<h3 class="keyword" id="show-threads">show threads</h3>
+<p>Dumps some internal states and structures for each thread, that may be useful
+to help developers understand a problem. The output tries to be readable by
+showing one block per thread. When haproxy is built with USE_THREAD_DUMP=1,
+an advanced dump mechanism involving thread signals is used so that each
+thread can dump its own state in turn. Without this option, the thread
+processing the command shows all its details but the other ones are less
+detailed. A star ('*') is displayed in front of the thread handling the
+command. A right angle bracket ('&gt;') may also be displayed in front of
+threads which didn't make any progress since last invocation of this command,
+indicating a bug in the code which must absolutely be reported. When this
+happens between two threads it usually indicates a deadlock. If a thread is
+alone, it's a different bug like a corrupted list. In all cases the process
+needs is not fully functional anymore and needs to be restarted.</p>
+<p>The output format is purposely not documented so that it can easily evolve as
+new needs are identified, without having to maintain any form of backwards
+compatibility, and just like with "<a class="xr" href="#show-activity">show activity</a>", the values are meaningless
+without the code at hand.</p>
+<h3 class="keyword" id="show-tls-keys">show tls-keys [id|*]</h3>
+<p>Dump all loaded TLS ticket keys references. The TLS ticket key reference ID
+and the file from which the keys have been loaded is shown. Both of those
+can be used to update the TLS keys using "<a class="xr" href="haproxy-management-9.3.html#set-ssl-tls-key">set ssl tls-key</a>". If an ID is
+specified as parameter, it will dump the tickets, using * it will dump every
+keys from every references.</p>
+<h3 class="keyword" id="show-schema-json">show schema json</h3>
+<pre>Dump the schema used for the output of "show info json" and "show stat json".</pre>
+<p>The contains no extra whitespace in order to reduce the volume of output.
+For human consumption passing the output through a pretty printer may be
+helpful. Example :</p>
+<dl>
+<dt id="show-schema-json-part"><code>$</code></dt>
+<dd>
+<p>echo "<a class="xr" href="#show-schema-json">show schema json</a>" | socat /var/run/haproxy.sock stdio | \
+python -m json.tool</p>
+</dd>
+</dl>
+<p>The schema follows "JSON Schema" (json-schema.org) and accordingly
+verifiers may be used to verify the output of "show info json" and "show
+stat json" against the schema.</p>
+<h3 class="keyword" id="show-trace">show trace [&lt;source&gt;]</h3>
+<p>Show the current trace status. For each source a line is displayed with a
+single-character status indicating if the trace is stopped, waiting, or
+running. The output sink used by the trace is indicated (or "none" if none
+was set), as well as the number of dropped events in this sink, followed by a
+brief description of the source. If a source name is specified, a detailed
+list of all events supported by the source, and their status for each action
+(report, start, pause, stop), indicated by a "+" if they are enabled, or a
+"-" otherwise. All these events are independent and an event might trigger
+a start without being reported and conversely.</p>
+<h3 class="keyword" id="show-version">show version</h3>
+<p>Show the version of the current HAProxy process. This is available from
+master and workers CLI.</p>
+<p>Example:</p>
+<pre>$ echo "show version" | socat /var/run/haproxy.sock stdio
+2.4.9
+
+$ echo "show version" | socat /var/run/haproxy-master.sock stdio
+2.5.0</pre>
+<h3 class="keyword" id="shutdown-frontend">shutdown frontend &lt;frontend&gt;</h3>
+<p>Completely delete the specified frontend. All the ports it was bound to will
+be released. It will not be possible to enable the frontend anymore after
+this operation. This is intended to be used in environments where stopping a
+proxy is not even imaginable but a misconfigured proxy must be fixed. That
+way it's possible to release the port and bind it into another process to
+restore operations. The frontend will not appear at all on the stats page
+once it is terminated.</p>
+<p>The frontend may be specified either by its name or by its numeric ID,
+prefixed with a sharp ('#').</p>
+<p>This command is restricted and can only be issued on sockets configured for
+level "admin".</p>
+<h3 class="keyword" id="shutdown-session">shutdown session &lt;id&gt;</h3>
+<p>Immediately terminate the session matching the specified session identifier.
+This identifier is the first field at the beginning of the lines in the dumps
+of "<a class="xr" href="#show-sess">show sess</a>" (it corresponds to the session pointer). This can be used to
+terminate a long-running session without waiting for a timeout or when an
+endless transfer is ongoing. Such terminated sessions are reported with a 'K'
+flag in the logs.</p>
+<h3 class="keyword" id="shutdown-sessions-server">shutdown sessions server &lt;backend&gt;/&lt;server&gt;</h3>
+<p>Immediately terminate all the sessions attached to the specified server. This
+can be used to terminate long-running sessions after a server is put into
+maintenance mode, for instance. Such terminated sessions are reported with a
+'K' flag in the logs.</p>
+<h3 class="keyword" id="trace">trace</h3>
+<p>The "<a class="xr" href="#trace">trace</a>" command alone lists the trace sources, their current status, and
+their brief descriptions. It is only meant as a menu to enter next levels,
+see other "<a class="xr" href="#trace">trace</a>" commands below.</p>
+<h3 class="keyword" id="trace-0">trace 0</h3>
+<p>Immediately stops all traces. This is made to be used as a quick solution
+to terminate a debugging session or as an emergency action to be used in case
+complex traces were enabled on multiple sources and impact the service.</p>
+<h3 class="keyword" id="trace-2">trace &lt;source&gt; event [ [+|-|!]&lt;name&gt; ]</h3>
+<p>Without argument, this will list all the events supported by the designated
+source. They are prefixed with a "-" if they are not enabled, or a "+" if
+they are enabled. It is important to note that a single trace may be labelled
+with multiple events, and as long as any of the enabled events matches one of
+the events labelled on the trace, the event will be passed to the trace
+subsystem. For example, receiving an HTTP/2 frame of type HEADERS may trigger
+a frame event and a stream event since the frame creates a new stream. If
+either the frame event or the stream event are enabled for this source, the
+frame will be passed to the trace framework.</p>
+<p>With an argument, it is possible to toggle the state of each event and
+individually enable or disable them. Two special keywords are supported,
+"none", which matches no event, and is used to disable all events at once,
+and "any" which matches all events, and is used to enable all events at
+once. Other events are specific to the event source. It is possible to
+enable one event by specifying its name, optionally prefixed with '+' for
+better readability. It is possible to disable one event by specifying its
+name prefixed by a '-' or a '!'.</p>
+<p>One way to completely disable a trace source is to pass "event none", and
+this source will instantly be totally ignored.</p>
+<h3 class="keyword" id="trace-3">trace &lt;source&gt; level [&lt;level&gt;]</h3>
+<p>Without argument, this will list all trace levels for this source, and the
+current one will be indicated by a star ('*') prepended in front of it. With
+an argument, this will change the trace level to the specified level. Detail
+levels are a form of filters that are applied before reporting the events.
+These filters are used to selectively include or exclude events depending on
+their level of importance. For example a developer might need to know
+precisely where in the code an HTTP header was considered invalid while the
+end user may not even care about this header's validity at all. There are
+currently 5 distinct levels for a trace :</p>
+<dl>
+<dt id="trace-3-user"><code>user</code></dt>
+<dd>
+<p>this will report information that are suitable for use by a
+regular haproxy user who wants to observe his traffic.
+Typically some HTTP requests and responses will be reported
+without much detail. Most sources will set this as the
+default level to ease operations.</p>
+</dd>
+</dl>
+<dl>
+<dt id="proto"><code>proto</code></dt>
+<dd>
+<p>in addition to what is reported at the "<a class="xr" href="#user">user</a>" level, it also
+displays protocol-level updates. This can for example be the
+frame types or HTTP headers after decoding.</p>
+</dd>
+</dl>
+<dl>
+<dt id="state"><code>state</code></dt>
+<dd>
+<p>in addition to what is reported at the "proto" level, it
+will also display state transitions (or failed transitions)
+which happen in parsers, so this will show attempts to
+perform an operation while the "proto" level only shows
+the final operation.</p>
+</dd>
+</dl>
+<dl>
+<dt id="data"><code>data</code></dt>
+<dd>
+<p>in addition to what is reported at the "state" level, it
+will also include data transfers between the various layers.</p>
+</dd>
+</dl>
+<dl>
+<dt id="developer"><code>developer</code></dt>
+<dd>
+<p>it reports everything available, which can include advanced
+information such as "breaking out of this loop" that are
+only relevant to a developer trying to understand a bug that
+only happens once in a while in field. Function names are
+only reported at this level.</p>
+</dd>
+</dl>
+<p>It is highly recommended to always use the "<a class="xr" href="#user">user</a>" level only and switch to
+other levels only if instructed to do so by a developer. Also it is a good
+idea to first configure the events before switching to higher levels, as it
+may save from dumping many lines if no filter is applied.</p>
+<h3 class="keyword" id="trace-4">trace &lt;source&gt; lock [criterion]</h3>
+<p>Without argument, this will list all the criteria supported by this source
+for lock-on processing, and display the current choice by a star ('*') in
+front of it. Lock-on means that the source will focus on the first matching
+event and only stick to the criterion which triggered this event, and ignore
+all other ones until the trace stops. This allows for example to take a trace
+on a single connection or on a single stream. The following criteria are
+supported by some traces, though not necessarily all, since some of them
+might not be available to the source :</p>
+<dl>
+<dt id="backend"><code>backend</code></dt>
+<dd>
+<p>lock on the backend that started the trace</p>
+</dd>
+</dl>
+<dl>
+<dt id="connection"><code>connection</code></dt>
+<dd>
+<p>lock on the connection that started the trace</p>
+</dd>
+</dl>
+<dl>
+<dt id="frontend"><code>frontend</code></dt>
+<dd>
+<p>lock on the frontend that started the trace</p>
+</dd>
+</dl>
+<dl>
+<dt id="listener"><code>listener</code></dt>
+<dd>
+<p>lock on the listener that started the trace</p>
+</dd>
+</dl>
+<dl>
+<dt id="nothing"><code>nothing</code></dt>
+<dd>
+<p>do not lock on anything</p>
+</dd>
+</dl>
+<dl>
+<dt id="server"><code>server</code></dt>
+<dd>
+<p>lock on the server that started the trace</p>
+</dd>
+</dl>
+<dl>
+<dt id="session"><code>session</code></dt>
+<dd>
+<p>lock on the session that started the trace</p>
+</dd>
+</dl>
+<dl>
+<dt id="thread"><code>thread</code></dt>
+<dd>
+<p>lock on the thread that started the trace</p>
+</dd>
+</dl>
+<p>In addition to this, each source may provide up to 4 specific criteria such
+as internal states or connection IDs. For example in HTTP/2 it is possible
+to lock on the H2 stream and ignore other streams once a strace starts.</p>
+<p>When a criterion is passed in argument, this one is used instead of the
+other ones and any existing tracking is immediately terminated so that it can
+restart with the new criterion. The special keyword "nothing" is supported by
+all sources to permanently disable tracking.</p>
+<h3 class="keyword" id="trace-5">trace &lt;source&gt; { pause | start | stop } [ [+|-|!]event]</h3>
+<p>Without argument, this will list the events enabled to automatically pause,
+start, or stop a trace for this source. These events are specific to each
+trace source. With an argument, this will either enable the event for the
+specified action (if optionally prefixed by a '+') or disable it (if
+prefixed by a '-' or '!'). The special keyword "now" is not an event and
+requests to take the action immediately. The keywords "none" and "any" are
+supported just like in "trace event".</p>
+<p>The 3 supported actions are respectively "pause", "start" and "stop". The
+"pause" action enumerates events which will cause a running trace to stop and
+wait for a new start event to restart it. The "start" action enumerates the
+events which switch the trace into the waiting mode until one of the start
+events appears. And the "stop" action enumerates the events which definitely
+stop the trace until it is manually enabled again. In practice it makes sense
+to manually start a trace using "start now" without caring about events, and
+to stop it using "stop now". In order to capture more subtle event sequences,
+setting "start" to a normal event (like receiving an HTTP request) and "stop"
+to a very rare event like emitting a certain error, will ensure that the last
+captured events will match the desired criteria. And the pause event is
+useful to detect the end of a sequence, disable the lock-on and wait for
+another opportunity to take a capture. In this case it can make sense to
+enable lock-on to spot only one specific criterion (e.g. a stream), and have
+"start" set to anything that starts this criterion (e.g. all events which
+create a stream), "stop" set to the expected anomaly, and "pause" to anything
+that ends that criterion (e.g. any end of stream event). In this case the
+trace log will contain complete sequences of perfectly clean series affecting
+a single object, until the last sequence containing everything from the
+beginning to the anomaly.</p>
+<h3 class="keyword" id="trace-6">trace &lt;source&gt; sink [&lt;sink&gt;]</h3>
+<p>Without argument, this will list all event sinks available for this source,
+and the currently configured one will have a star ('*') prepended in front
+of it. Sink "none" is always available and means that all events are simply
+dropped, though their processing is not ignored (e.g. lock-on does occur).
+Other sinks are available depending on configuration and build options, but
+typically "stdout" and "stderr" will be usable in debug mode, and in-memory
+ring buffers should be available as well. When a name is specified, the sink
+instantly changes for the specified source. Events are not changed during a
+sink change. In the worst case some may be lost if an invalid sink is used
+(or "none"), but operations do continue to a different destination.</p>
+<h3 class="keyword" id="trace-7">trace &lt;source&gt; verbosity [&lt;level&gt;]</h3>
+<p>Without argument, this will list all verbosity levels for this source, and the
+current one will be indicated by a star ('*') prepended in front of it. With
+an argument, this will change the verbosity level to the specified one.</p>
+<p>Verbosity levels indicate how far the trace decoder should go to provide
+detailed information. It depends on the trace source, since some sources will
+not even provide a specific decoder. Level "quiet" is always available and
+disables any decoding. It can be useful when trying to figure what's
+happening before trying to understand the details, since it will have a very
+low impact on performance and trace size. When no verbosity levels are
+declared by a source, level "default" is available and will cause a decoder
+to be called when specified in the traces. It is an opportunistic decoding.
+When the source declares some verbosity levels, these ones are listed with
+a description of what they correspond to. In this case the trace decoder
+provided by the source will be as accurate as possible based on the
+information available at the trace point. The first level above "quiet" is
+set by default.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/management.txt">doc/management.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/management.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 9.3 from "show acl" to its end of the HAProxy Management Guide. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 6 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

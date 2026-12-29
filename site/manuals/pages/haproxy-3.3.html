@@ -1,0 +1,551 @@
+<article class="man-page doc-page" data-page="haproxy-3.3" lang="en">
+<h3 id="3.3">3.3. Debugging</h3>
+<h3 class="keyword" id="quiet">quiet</h3>
+<p>Do not display any message during startup. It is equivalent to the command-
+line argument "-q".</p>
+<h3 class="keyword" id="zero-warning">zero-warning</h3>
+<p>When this option is set, HAProxy will refuse to start if any warning was
+emitted while processing the configuration. It is highly recommended to set
+this option on configurations that are not changed often, as it helps detect
+subtle mistakes and keep the configuration clean and forward-compatible. Note
+that "haproxy -c" will also report errors in such a case. This option is
+equivalent to command line argument "-dW".</p>
+<h3 id="3.4">3.4. Userlists</h3>
+<p>It is possible to control access to frontend/backend/listen sections or to
+http stats by allowing only authenticated and authorized users. To do this,
+it is required to create at least one userlist and to define users.</p>
+<h3 class="keyword" id="userlist">userlist &lt;listname&gt;</h3>
+<p>Creates new userlist with name &lt;listname&gt;. Many independent userlists can be
+used to store authentication &amp; authorization data for independent customers.</p>
+<h3 class="keyword" id="group">group &lt;groupname&gt; [users &lt;user&gt;,&lt;user&gt;,(...)]</h3>
+<p>Adds group &lt;groupname&gt; to the current userlist. It is also possible to
+attach users to this group by using a comma separated list of names
+proceeded by "users" keyword.</p>
+<h3 class="keyword" id="user">user &lt;username&gt; [password|insecure-password &lt;password&gt;]
+<br>[groups &lt;group&gt;,&lt;group&gt;,(...)]</h3>
+<p>Adds user &lt;username&gt; to the current userlist. Both secure (encrypted) and
+insecure (unencrypted) passwords can be used. Encrypted passwords are
+evaluated using the crypt(3) function, so depending on the system's
+capabilities, different algorithms are supported. For example, modern Glibc
+based Linux systems support MD5, SHA-256, SHA-512, and, of course, the
+classic DES-based method of encrypting passwords.</p>
+<p>Attention: Be aware that using encrypted passwords might cause significantly
+increased CPU usage, depending on the number of requests, and the algorithm
+used. For any of the hashed variants, the password for each request must
+be processed through the chosen algorithm, before it can be compared to the
+value specified in the config file. Most current algorithms are deliberately
+designed to be expensive to compute to achieve resistance against brute
+force attacks. They do not simply salt/hash the clear text password once,
+but thousands of times. This can quickly become a major factor in HAProxy's
+overall CPU consumption!</p>
+<p>Example:</p>
+<pre>userlist L1
+  group G1 users tiger,scott
+  group G2 users xdb,scott</pre>
+<pre>user tiger password $6$k6y3o.eP$JlKBx9za9667qe4(...)xHSwRv6J.C0/D7cV91
+user scott insecure-password elgato
+user xdb insecure-password hello</pre>
+<pre>userlist L2
+  group G1
+  group G2</pre>
+<pre>user tiger password $6$k6y3o.eP$JlKBx(...)xHSwRv6J.C0/D7cV91 groups G1
+user scott insecure-password elgato groups G1,G2
+user xdb insecure-password hello groups G2</pre>
+<p>Please note that both lists are functionally identical.</p>
+<h3 id="3.5">3.5. Peers</h3>
+<p>It is possible to propagate entries of any data-types in stick-tables between
+several HAProxy instances over TCP connections in a multi-master fashion. Each
+instance pushes its local updates and insertions to remote peers. The pushed
+values overwrite remote ones without aggregation. As an exception, the data
+type "conn_cur" is never learned from peers, as it is supposed to reflect local
+values. Earlier versions used to synchronize it and to cause negative values in
+active-active setups, and always-growing values upon reloads or active-passive
+switches because the local value would reflect more connections than locally
+present. This information, however, is pushed so that monitoring systems can
+watch it.</p>
+<p>Interrupted exchanges are automatically detected and recovered from the last
+known point. In addition, during a soft restart, the old process connects to
+the new one using such a TCP connection to push all its entries before the new
+process tries to connect to other peers. That ensures very fast replication
+during a reload, it typically takes a fraction of a second even for large
+tables.</p>
+<p>Note that Server IDs are used to identify servers remotely, so it is important
+that configurations look similar or at least that the same IDs are forced on
+each server on all participants.</p>
+<h3 class="keyword" id="peers">peers &lt;peersect&gt;</h3>
+<p>Creates a new peer list with name &lt;peersect&gt;. It is an independent section,
+which is referenced by one or more stick-tables.</p>
+<h3 class="keyword" id="bind">bind [&lt;address&gt;]:&lt;port_range&gt; [, ...] [param*]</h3>
+<p>Defines the binding parameters of the local peer of this "<a class="xr" href="#peers">peers</a>" section.
+Such lines are not supported with "<a class="xr" href="#peer">peer</a>" line in the same "<a class="xr" href="#peers">peers</a>" section.</p>
+<h3 class="keyword" id="disabled">disabled</h3>
+<p>Disables a peers section. It disables both listening and any synchronization
+related to this section. This is provided to disable synchronization of stick
+tables without having to comment out all "<a class="xr" href="#peers">peers</a>" references.</p>
+<h3 class="keyword" id="default-bind">default-bind [param*]</h3>
+<p>Defines the binding parameters for the local peer, excepted its address.</p>
+<h3 class="keyword" id="default-server">default-server [param*]</h3>
+<p>Change default options for a server in a "<a class="xr" href="#peers">peers</a>" section.</p>
+<p>Arguments:</p>
+<dl>
+<dt id="param"><code>&lt;param*&gt;</code></dt>
+<dd>
+<p>is a list of parameters for this server. The "<a class="xr" href="#default-server">default-server</a>"
+keyword accepts an important number of options and has a complete
+section dedicated to it. In a peers section, the transport
+parameters of a "<a class="xr" href="#default-server">default-server</a>" line are supported. Please refer
+to section <a class="xr" href="haproxy-5.1.html#5">5</a> for more details, and the "<a class="xr" href="#server">server</a>" keyword below in
+this section for some of the restrictions.</p>
+</dd>
+</dl>
+<p>See also: "<a class="xr" href="#server">server</a>" and section <a class="xr" href="haproxy-5.1.html#5">5</a> about server options</p>
+<h3 class="keyword" id="enabled">enabled</h3>
+<p>This re-enables a peers section which was previously disabled via the
+"<a class="xr" href="#disabled">disabled</a>" keyword.</p>
+<h3 class="keyword" id="log">log &lt;address&gt; [len &lt;length&gt;] [format &lt;format&gt;] [sample &lt;ranges&gt;:&lt;sample_size&gt;]
+<br>&lt;facility&gt; [&lt;level&gt; [&lt;minlevel&gt;]]</h3>
+<p>"<a class="xr" href="#peers">peers</a>" sections support the same "<a class="xr" href="#log">log</a>" keyword as for the proxies to
+log information about the "<a class="xr" href="#peers">peers</a>" listener. See "<a class="xr" href="#log">log</a>" option for proxies for
+more details.</p>
+<h3 class="keyword" id="peer">peer &lt;peername&gt; &lt;ip&gt;:&lt;port&gt; [param*]</h3>
+<p>Defines a peer inside a peers section.
+If &lt;peername&gt; is set to the local peer name (by default hostname, or forced
+using "-L" command line option or "<a class="xr" href="haproxy-3.1.html#localpeer">localpeer</a>" global configuration setting),
+HAProxy will listen for incoming remote peer connection on &lt;ip&gt;:&lt;port&gt;.
+Otherwise, &lt;ip&gt;:&lt;port&gt; defines where to connect to in order to join the
+remote peer, and &lt;peername&gt; is used at the protocol level to identify and
+validate the remote peer on the server side.</p>
+<p>During a soft restart, local peer &lt;ip&gt;:&lt;port&gt; is used by the old instance to
+connect the new one and initiate a complete replication (teaching process).</p>
+<p>It is strongly recommended to have the exact same peers declaration on all
+peers and to only rely on the "-L" command line argument or the "<a class="xr" href="haproxy-3.1.html#localpeer">localpeer</a>"
+global configuration setting to change the local peer name. This makes it
+easier to maintain coherent configuration files across all peers.</p>
+<p>You may want to reference some environment variables in the address
+parameter, see section <a class="xr" href="haproxy-2.html#2.3">2.3</a> about environment variables.</p>
+<p>Note: "<a class="xr" href="#peer">peer</a>" keyword may transparently be replaced by "<a class="xr" href="#server">server</a>" keyword (see
+"<a class="xr" href="#server">server</a>" keyword explanation below).</p>
+<h3 class="keyword" id="server">server &lt;peername&gt; [&lt;ip&gt;:&lt;port&gt;] [param*]</h3>
+<p>As previously mentioned, "<a class="xr" href="#peer">peer</a>" keyword may be replaced by "<a class="xr" href="#server">server</a>" keyword
+with a support for all "<a class="xr" href="#server">server</a>" parameters found in 5.2 paragraph that are
+related to transport settings. If the underlying peer is local, &lt;ip&gt;:&lt;port&gt;
+parameters must not be present; these parameters must be provided on a "<a class="xr" href="#bind">bind</a>"
+line (see "<a class="xr" href="#bind">bind</a>" keyword of this "<a class="xr" href="#peers">peers</a>" section).</p>
+<p>A number of "<a class="xr" href="#server">server</a>" parameters are irrelevant for "<a class="xr" href="#peers">peers</a>" sections. Peers by
+nature do not support dynamic host name resolution nor health checks, hence
+parameters like "init_addr", "resolvers", "<a class="xr" href="haproxy-5.2.html#check">check</a>", "<a class="xr" href="haproxy-5.2.html#agent-check">agent-check</a>", or "<a class="xr" href="haproxy-5.2.html#track">track</a>"
+are not supported. Similarly, there is no load balancing nor stickiness, thus
+parameters such as "<a class="xr" href="haproxy-5.2.html#weight">weight</a>" or "cookie" have no effect.</p>
+<p>Example:</p>
+<pre># The old way.
+peers mypeers
+    peer haproxy1 192.168.0.1:1024
+    peer haproxy2 192.168.0.2:1024
+    peer haproxy3 10.2.0.1:1024
+
+backend mybackend
+    mode tcp
+    balance roundrobin
+    stick-table type ip size 20k peers mypeers
+    stick on src</pre>
+<pre>server srv1 192.168.0.30:80
+server srv2 192.168.0.31:80</pre>
+<pre>Example:
+  peers mypeers
+     bind 192.168.0.1:1024 ssl crt mycerts/pem
+     default-server ssl verify none
+     server haproxy1 #local peer
+     server haproxy2 192.168.0.2:1024
+     server haproxy3 10.2.0.1:1024</pre>
+<h3 class="keyword" id="table">table &lt;tablename&gt; type {ip | integer | string [len &lt;length&gt;] | binary [len &lt;length&gt;]}
+<br>size &lt;size&gt; [expire &lt;expire&gt;] [nopurge] [store &lt;data_type&gt;]*</h3>
+<p>Configure a stickiness table for the current section. This line is parsed
+exactly the same way as the "<a class="xr" href="haproxy-4.2-stick-table.html#stick-table">stick-table</a>" keyword in others section, except
+for the "<a class="xr" href="#peers">peers</a>" argument which is not required here and with an additional
+mandatory first parameter to designate the stick-table. Contrary to others
+sections, there may be several "<a class="xr" href="#table">table</a>" lines in "<a class="xr" href="#peers">peers</a>" sections (see also
+"<a class="xr" href="haproxy-4.2-stick-table.html#stick-table">stick-table</a>" keyword).</p>
+<p>Also be aware of the fact that "<a class="xr" href="#peers">peers</a>" sections have their own stick-table
+namespaces to avoid collisions between stick-table names identical in
+different "<a class="xr" href="#peers">peers</a>" section. This is internally handled prepending the "<a class="xr" href="#peers">peers</a>"
+sections names to the name of the stick-tables followed by a '/' character.
+If somewhere else in the configuration file you have to refer to such
+stick-tables declared in "<a class="xr" href="#peers">peers</a>" sections you must use the prefixed version
+of the stick-table name as follows:</p>
+<pre>peers mypeers
+    peer A ...
+    peer B ...
+    table t1 ...
+
+frontend fe1
+    tcp-request content track-sc0 src table mypeers/t1</pre>
+<p>This is also this prefixed version of the stick-table names which must be
+used to refer to stick-tables through the CLI.</p>
+<p>About "<a class="xr" href="#peers">peers</a>" protocol, as only "<a class="xr" href="#peers">peers</a>" belonging to the same section may
+communicate with each others, there is no need to do such a distinction.
+Several "<a class="xr" href="#peers">peers</a>" sections may declare stick-tables with the same name.
+This is shorter version of the stick-table name  which is sent over the network.
+There is only a '/' character as prefix to avoid stick-table name collisions between
+stick-tables declared as backends and stick-table declared in "<a class="xr" href="#peers">peers</a>" sections
+as follows in this weird but supported configuration:</p>
+<pre>peers mypeers
+    peer A ...
+    peer B ...
+    table t1 type string size 10m store gpc0
+
+backend t1
+    stick-table type string size 10m store gpc0 peers mypeers</pre>
+<p>Here "t1" table declared in "mypeers" section has "mypeers/t1" as global name.
+"t1" table declared as a backend as "t1" as global name. But at peer protocol
+level the former table is named "/t1", the latter is again named "t1".</p>
+<h3 id="3.6">3.6. Mailers</h3>
+<p>It is possible to send email alerts when the state of servers changes.
+If configured email alerts are sent to each mailer that is configured
+in a mailers section. Email is sent to mailers using SMTP.</p>
+<h3 class="keyword" id="mailers">mailers &lt;mailersect&gt;</h3>
+<p>Creates a new mailer list with the name &lt;mailersect&gt;. It is an
+independent section which is referenced by one or more proxies.</p>
+<h3 class="keyword" id="mailer">mailer &lt;mailername&gt; &lt;ip&gt;:&lt;port&gt;</h3>
+<p>Defines a mailer inside a mailers section.</p>
+<p>Example:</p>
+<pre>mailers mymailers
+    mailer smtp1 192.168.0.1:587
+    mailer smtp2 192.168.0.2:587
+
+backend mybackend
+    mode tcp
+    balance roundrobin</pre>
+<pre>email-alert mailers mymailers
+email-alert from test1@horms.org
+email-alert to test2@horms.org
+
+server srv1 192.168.0.30:80
+server srv2 192.168.0.31:80</pre>
+<h3 class="keyword" id="timeout-mail">timeout mail &lt;time&gt;</h3>
+<p>Defines the time available for a mail/connection to be made and send to
+the mail-server. If not defined the default value is 10 seconds. To allow
+for at least two SYN-ACK packets to be send during initial TCP handshake it
+is advised to keep this value above 4 seconds.</p>
+<p>Example:</p>
+<pre>mailers mymailers
+    timeout mail 20s
+    mailer smtp1 192.168.0.1:587</pre>
+<h3 id="3.7">3.7. Programs</h3>
+<p>In master-worker mode, it is possible to launch external binaries with the
+master, these processes are called programs. These programs are launched and
+managed the same way as the workers.</p>
+<p>During a reload of HAProxy, those processes are dealing with the same
+sequence as a worker:</p>
+<div class="manual-item">
+<p>- the master is re-executed</p>
+</div>
+<div class="manual-item">
+<p>- the master sends a SIGUSR1 signal to the program</p>
+</div>
+<div class="manual-item">
+<p>- if "<a class="xr" href="#option-start-on-reload">option start-on-reload</a>" is not disabled, the master launches a new
+instance of the program</p>
+</div>
+<p>During a stop, or restart, a SIGTERM is sent to the programs.</p>
+<h3 class="keyword" id="program">program &lt;name&gt;</h3>
+<p>This is a new program section, this section will create an instance &lt;name&gt;
+which is visible in "show proc" on the master CLI. (See "9.4. Master CLI" in
+the management guide).</p>
+<h3 class="keyword" id="command">command &lt;command&gt; [arguments*]</h3>
+<p>Define the command to start with optional arguments. The command is looked
+up in the current PATH if it does not include an absolute path. This is a
+mandatory option of the program section. Arguments containing spaces must
+be enclosed in quotes or double quotes or be prefixed by a backslash.</p>
+<h3 class="keyword" id="user-2">user &lt;user name&gt;</h3>
+<p>Changes the executed command user ID to the &lt;user name&gt; from /etc/passwd.
+See also "<a class="xr" href="#group">group</a>".</p>
+<h3 class="keyword" id="group-2">group &lt;group name&gt;</h3>
+<p>Changes the executed command group ID to the &lt;group name&gt; from /etc/group.
+See also "<a class="xr" href="#user">user</a>".</p>
+<h3 class="keyword" id="option-start-on-reload">option start-on-reload
+<br>no option start-on-reload</h3>
+<p>Start (or not) a new instance of the program upon a reload of the master.
+The default is to start a new instance. This option may only be used in a
+program section.</p>
+<h3 id="3.8">3.8. HTTP-errors</h3>
+<p>It is possible to globally declare several groups of HTTP errors, to be
+imported afterwards in any proxy section. Same group may be referenced at
+several places and can be fully or partially imported.</p>
+<h3 class="keyword" id="http-errors">http-errors &lt;name&gt;</h3>
+<p>Create a new http-errors group with the name &lt;name&gt;. It is an independent
+section that may be referenced by one or more proxies using its name.</p>
+<h3 class="keyword" id="errorfile">errorfile &lt;code&gt; &lt;file&gt;</h3>
+<p>Associate a file contents to an HTTP error code</p>
+<p>Arguments :</p>
+<pre>&lt;code&gt;    is the HTTP status code. Currently, HAProxy is capable of
+          generating codes 200, 400, 401, 403, 404, 405, 407, 408, 410,
+          425, 429, 500, 501, 502, 503, and 504.</pre>
+<dl>
+<dt id="file"><code>&lt;file&gt;</code></dt>
+<dd>
+<p>designates a file containing the full HTTP response. It is
+recommended to follow the common practice of appending ".http" to
+the filename so that people do not confuse the response with HTML
+error pages, and to use absolute paths, since files are read
+before any chroot is performed.</p>
+</dd>
+</dl>
+<p>Please referrers to "<a class="xr" href="#errorfile">errorfile</a>" keyword in section <a class="xr" href="haproxy-4.1.html#4">4</a> for details.</p>
+<p>Example:</p>
+<pre>http-errors website-1
+    errorfile 400 /etc/haproxy/errorfiles/site1/400.http
+    errorfile 404 /etc/haproxy/errorfiles/site1/404.http
+    errorfile 408 /dev/null  # work around Chrome pre-connect bug
+
+http-errors website-2
+    errorfile 400 /etc/haproxy/errorfiles/site2/400.http
+    errorfile 404 /etc/haproxy/errorfiles/site2/404.http
+    errorfile 408 /dev/null  # work around Chrome pre-connect bug</pre>
+<h3 id="3.9">3.9. Rings</h3>
+<p>It is possible to globally declare ring-buffers, to be used as target for log
+servers or traces.</p>
+<h3 class="keyword" id="ring">ring &lt;ringname&gt;</h3>
+<p>Creates a new ring-buffer with name &lt;ringname&gt;.</p>
+<h3 class="keyword" id="backing-file">backing-file &lt;path&gt;</h3>
+<p>This replaces the regular memory allocation by a RAM-mapped file to store the
+ring. This can be useful for collecting traces or logs for post-mortem
+analysis, without having to attach a slow client to the CLI. Newer contents
+will automatically replace older ones so that the latest contents are always
+available. The contents written to the ring will be visible in that file once
+the process stops (most often they will even be seen very soon after but
+there is no such guarantee since writes are not synchronous).</p>
+<p>When this option is used, the total storage area is reduced by the size of
+the "struct ring" that starts at the beginning of the area, and that is
+required to recover the area's contents. The file will be created with the
+starting user's ownership, with mode 0600 and will be of the size configured
+by the "<a class="xr" href="#table">size</a>" directive. When the directive is parsed (thus even during
+config checks), any existing non-empty file will first be renamed with the
+extra suffix ".bak", and any previously existing file with suffix ".bak" will
+be removed. This ensures that instant reload or restart of the process will
+not wipe precious debugging information, and will leave time for an admin to
+spot this new ".bak" file and to archive it if needed. As such, after a crash
+the file designated by &lt;path&gt; will contain the freshest information, and if
+the service is restarted, the "&lt;path&gt;.bak" file will have it instead. This
+means that the total storage capacity required will be double of the ring
+size. Failures to rotate the file are silently ignored, so placing the file
+into a directory without write permissions will be sufficient to avoid the
+backup file if not desired.</p>
+<p>WARNING: there are stability and security implications in using this feature.
+First, backing the ring to a slow device (e.g. physical hard drive) may cause
+perceptible slowdowns during accesses, and possibly even panics if too many
+threads compete for accesses. Second, an external process modifying the area
+could cause the haproxy process to crash or to overwrite some of its own
+memory with traces. Third, if the file system fills up before the ring,
+writes to the ring may cause the process to crash.</p>
+<p>The information present in this ring are structured and are NOT directly
+readable using a text editor (even though most of it looks barely readable).
+The output of this file is only intended for developers.</p>
+<h3 class="keyword" id="description">description &lt;text&gt;</h3>
+<p>The description is an optional description string of the ring. It will
+appear on CLI. By default, &lt;name&gt; is reused to fill this field.</p>
+<h3 class="keyword" id="format">format &lt;format&gt;</h3>
+<p>Format used to store events into the ring buffer.</p>
+<p>Arguments:</p>
+<dl>
+<dt id="format-format"><code>&lt;format&gt;</code></dt>
+<dd>
+<p>is the log format used when generating syslog messages. It may be
+one of the following :</p>
+</dd>
+</dl>
+<dl>
+<dt id="iso"><code>iso</code></dt>
+<dd>
+<p>A message containing only the ISO date, followed by the text.
+The PID, process name and system name are omitted. This is
+designed to be used with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="local"><code>local</code></dt>
+<dd>
+<p>Analog to rfc3164 syslog message format except that hostname
+field is stripped. This is the default.
+Note: option "<a class="xr" href="haproxy-3.1.html#log-send-hostname">log-send-hostname</a>" switches the default to
+rfc3164.</p>
+</dd>
+</dl>
+<dl>
+<dt id="raw"><code>raw</code></dt>
+<dd>
+<p>A message containing only the text. The level, PID, date, time,
+process name and system name are omitted. This is designed to be
+used in containers or during development, where the severity
+only depends on the file descriptor used (stdout/stderr). This
+is the default.</p>
+</dd>
+</dl>
+<dl>
+<dt id="rfc3164"><code>rfc3164</code></dt>
+<dd>
+<p>The RFC3164 syslog message format.
+(https://tools.ietf.org/html/rfc3164)</p>
+</dd>
+</dl>
+<dl>
+<dt id="rfc5424"><code>rfc5424</code></dt>
+<dd>
+<p>The RFC5424 syslog message format.
+(https://tools.ietf.org/html/rfc5424)</p>
+</dd>
+</dl>
+<dl>
+<dt id="short"><code>short</code></dt>
+<dd>
+<p>A message containing only a level between angle brackets such as
+'&lt;3&gt;', followed by the text. The PID, date, time, process name
+and system name are omitted. This is designed to be used with a
+local log server. This format is compatible with what the systemd
+logger consumes.</p>
+</dd>
+</dl>
+<dl>
+<dt id="priority"><code>priority</code></dt>
+<dd>
+<p>A message containing only a level plus syslog facility between angle
+brackets such as '&lt;63&gt;', followed by the text. The PID, date, time,
+process name and system name are omitted. This is designed to be used
+with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="timed"><code>timed</code></dt>
+<dd>
+<p>A message containing only a level between angle brackets such as
+'&lt;3&gt;', followed by ISO date and by the text. The PID, process
+name and system name are omitted. This is designed to be
+used with a local log server.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="maxlen">maxlen &lt;length&gt;</h3>
+<p>The maximum length of an event message stored into the ring,
+including formatted header. If an event message is longer than
+&lt;length&gt;, it will be truncated to this length.</p>
+<h3 class="keyword" id="server-2">server &lt;name&gt; &lt;address&gt; [param*]</h3>
+<p>Used to configure a syslog tcp server to forward messages from ring buffer.
+This supports for all "<a class="xr" href="#server">server</a>" parameters found in 5.2 paragraph. Some of
+these parameters are irrelevant for "<a class="xr" href="#ring">ring</a>" sections. Important point: there
+is little reason to add more than one server to a ring, because all servers
+will receive the exact same copy of the ring contents, and as such the ring
+will progress at the speed of the slowest server. If one server does not
+respond, it will prevent old messages from being purged and may block new
+messages from being inserted into the ring. The proper way to send messages
+to multiple servers is to use one distinct ring per log server, not to
+attach multiple servers to the same ring. Note that specific server directive
+"<a class="xr" href="haproxy-5.2.html#log-proto">log-proto</a>" is used to set the protocol used to send messages.</p>
+<h3 class="keyword" id="size">size &lt;size&gt;</h3>
+<p>This is the optional size in bytes for the ring-buffer. Default value is
+set to BUFSIZE.</p>
+<h3 class="keyword" id="timeout-connect">timeout connect &lt;timeout&gt;</h3>
+<p>Set the maximum time to wait for a connection attempt to a server to succeed.</p>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="timeout-server">timeout server &lt;timeout&gt;</h3>
+<p>Set the maximum time for pending data staying into output buffer.</p>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-server-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>Example:</p>
+<pre>global
+    log ring@myring local7
+
+ring myring
+    description "My local buffer"
+    format rfc3164
+    maxlen 1200
+    size 32764
+    timeout connect 5s
+    timeout server 10s
+    server mysyslogsrv 127.0.0.1:6514 log-proto octet-count</pre>
+<h3 id="3.10">3.10. Log forwarding</h3>
+<p>It is possible to declare one or multiple log forwarding section,
+HAProxy will forward all received log messages to a log servers list.</p>
+<h3 class="keyword" id="log-forward">log-forward &lt;name&gt;</h3>
+<p>Creates a new log forwarder proxy identified as &lt;name&gt;.</p>
+<h3 class="keyword" id="backlog">backlog &lt;conns&gt;</h3>
+<p>Give hints to the system about the approximate listen backlog desired size
+on connections accept.</p>
+<h3 class="keyword" id="bind-2">bind &lt;addr&gt; [param*]</h3>
+<p>Used to configure a stream log listener to receive messages to forward.
+This supports the "<a class="xr" href="#bind">bind</a>" parameters found in 5.1 paragraph including
+those about ssl but some statements such as "alpn" may be irrelevant for
+syslog protocol over TCP.
+Those listeners support both "Octet Counting" and "Non-Transparent-Framing"
+modes as defined in rfc-6587.</p>
+<h3 class="keyword" id="dgram-bind">dgram-bind &lt;addr&gt; [param*]</h3>
+<p>Used to configure a datagram log listener to receive messages to forward.
+Addresses must be in IPv4 or IPv6 form,followed by a port. This supports
+for some of the "<a class="xr" href="#bind">bind</a>" parameters found in 5.1 paragraph among which
+"<a class="xr" href="haproxy-5.1.html#interface">interface</a>", "namespace" or "transparent", the other ones being
+silently ignored as irrelevant for UDP/syslog case.</p>
+<h3 class="keyword" id="log-2">log global
+<br>log &lt;address&gt; [len &lt;length&gt;] [format &lt;format&gt;] [sample &lt;ranges&gt;:&lt;sample_size&gt;]
+<br>&lt;facility&gt; [&lt;level&gt; [&lt;minlevel&gt;]]</h3>
+<p>Used to configure target log servers. See more details on proxies
+documentation.
+If no format specified, HAProxy tries to keep the incoming log format.
+Configured facility is ignored, except if incoming message does not
+present a facility but one is mandatory on the outgoing format.
+If there is no timestamp available in the input format, but the field
+exists in output format, HAProxy will use the local date.</p>
+<p>Example:</p>
+<pre>global
+   log stderr format iso local7
+
+ring myring
+    description "My local buffer"
+    format rfc5424
+    maxlen 1200
+    size 32764
+    timeout connect 5s
+    timeout server 10s
+    # syslog tcp server
+    server mysyslogsrv 127.0.0.1:514 log-proto octet-count
+
+log-forward sylog-loadb
+    dgram-bind 127.0.0.1:1514
+    bind 127.0.0.1:1514
+    # all messages on stderr
+    log global
+    # all messages on local tcp syslog server
+    log ring@myring local0
+    # load balance messages on 4 udp syslog servers
+    log 127.0.0.1:10001 sample 1:4 local0
+    log 127.0.0.1:10002 sample 2:4 local0
+    log 127.0.0.1:10003 sample 3:4 local0
+    log 127.0.0.1:10004 sample 4:4 local0</pre>
+<h3 class="keyword" id="maxconn">maxconn &lt;conns&gt;</h3>
+<p>Fix the maximum number of concurrent connections on a log forwarder.
+10 is the default.</p>
+<h3 class="keyword" id="timeout-client">timeout client &lt;timeout&gt;</h3>
+<p>Set the maximum inactivity time on the client side.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 3.3 to 3.10 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

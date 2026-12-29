@@ -1,0 +1,1034 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-http-response" lang="en">
+<h3 class="keyword" id="http-response">http-response &lt;action&gt; &lt;options...&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>Access control for Layer 7 responses</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes(!) |    yes   |   yes  |   yes</pre>
+<p>The http-response statement defines a set of rules which apply to layer 7
+processing. The rules are evaluated in their declaration order when they are
+met in a frontend, listen or backend section. Any rule may optionally be
+followed by an ACL-based condition, in which case it will only be evaluated
+if the condition is true. Since these rules apply on responses, the backend
+rules are applied first, followed by the frontend's rules.</p>
+<p>The first keyword is the rule's action. Several types of actions are
+supported:</p>
+<div class="manual-item">
+<p>- add-acl(&lt;file-name&gt;) &lt;key fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- add-header &lt;name&gt; &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- allow</p>
+</div>
+<div class="manual-item">
+<p>- cache-store &lt;name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- capture &lt;sample&gt; id &lt;id&gt;</p>
+</div>
+<div class="manual-item">
+<p>- del-acl(&lt;file-name&gt;) &lt;key fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- del-header &lt;name&gt; [ -m &lt;meth&gt; ]</p>
+</div>
+<div class="manual-item">
+<p>- del-map(&lt;file-name&gt;) &lt;key fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- deny [ { status | deny_status } &lt;code&gt;] ...</p>
+</div>
+<div class="manual-item">
+<p>- redirect &lt;rule&gt;</p>
+</div>
+<div class="manual-item">
+<p>- replace-header &lt;name&gt; &lt;regex-match&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- replace-value &lt;name&gt; &lt;regex-match&gt; &lt;replace-fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- return [status &lt;code&gt;] [content-type &lt;type&gt;] ...</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc0(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-inc-gpc1(&lt;sc-id&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }</p>
+</div>
+<div class="manual-item">
+<p>- send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-header &lt;name&gt; &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-log-level &lt;level&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-map(&lt;file-name&gt;) &lt;key fmt&gt; &lt;value fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-mark &lt;mark&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-nice &lt;nice&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-status &lt;status&gt; [reason &lt;str&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- set-tos &lt;tos&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt;</p>
+</div>
+<div class="manual-item">
+<p>- set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt;</p>
+</div>
+<div class="manual-item">
+<p>- silent-drop</p>
+</div>
+<div class="manual-item">
+<p>- strict-mode { on | off }</p>
+</div>
+<div class="manual-item">
+<p>- track-sc0 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc1 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- track-sc2 &lt;key&gt; [table &lt;table&gt;]</p>
+</div>
+<div class="manual-item">
+<p>- unset-var(&lt;var-name&gt;)</p>
+</div>
+<div class="manual-item">
+<p>- wait-for-body time &lt;time&gt; [ at-least &lt;bytes&gt; ]</p>
+</div>
+<p>The supported actions are described below.</p>
+<p>There is no limit to the number of http-response statements per instance.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Rules defined in the defaults section are evaluated before ones in the
+associated proxy section. To avoid ambiguities, in this case the same
+defaults section cannot be used by proxies with the frontend capability and
+by proxies with the backend capability. It means a listen section cannot use
+a defaults section defining such rules.</p>
+<p>Example:</p>
+<pre>acl key_acl res.hdr(X-Acl-Key) -m found
+
+acl myhost hdr(Host) -f myhost.lst
+
+http-response add-acl(myhost.lst) %[res.hdr(X-Acl-Key)] if key_acl
+http-response del-acl(myhost.lst) %[res.hdr(X-Acl-Key)] if key_acl</pre>
+<p>Example:</p>
+<pre>acl value  res.hdr(X-Value) -m found
+
+use_backend bk_appli if { hdr(Host),map_str(map.lst) -m found }
+
+http-response set-map(map.lst) %[src] %[res.hdr(X-Value)] if value
+http-response del-map(map.lst) %[src]                     if ! value</pre>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>", section <a class="xr" href="haproxy-3.3.html#3.4">3.4</a> about userlists and section <a class="xr" href="haproxy-7.1.html#7">7</a> about
+ACL usage.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="http-response-add-acl">http-response add-acl(&lt;file-name&gt;) &lt;key fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to add a new entry into an ACL. Please refer to "http-request
+add-acl" for a complete description.</p>
+<h3 class="keyword" id="http-response-add-header">http-response add-header &lt;name&gt; &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This appends an HTTP header field whose name is specified in &lt;name&gt; and whose
+value is defined by &lt;fmt&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-add-header">http-request add-header</a>" for a
+complete description.</p>
+<h3 class="keyword" id="http-response-allow">http-response allow [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and lets the response pass the check.
+No further "<a class="xr" href="#http-response">http-response</a>" rules are evaluated for the current section.</p>
+<h3 class="keyword" id="http-response-cache-store">http-response cache-store &lt;name&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>See section <a class="xr" href="haproxy-6.html#6.2">6.2</a> about cache setup.</p>
+<h3 class="keyword" id="http-response-capture">http-response capture &lt;sample&gt; id &lt;id&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This captures sample expression &lt;sample&gt; from the response buffer, and
+converts it to a string. The resulting string is stored into the next request
+"capture" slot, so it will possibly appear next to some captured HTTP
+headers. It will then automatically appear in the logs, and it will be
+possible to extract it using sample fetch rules to feed it into headers or
+anything. Please check section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a> (Fetching samples) and
+"<a class="xr" href="haproxy-4.2-acl.html#capture-response-header">capture response header</a>" for more information.</p>
+<p>The keyword "<a class="xr" href="#id">id</a>" is the id of the capture slot which is used for storing the
+string. The capture slot must be defined in an associated frontend.
+This is useful to run captures in backends. The slot id can be declared by a
+previous directive "<a class="xr" href="#http-response-capture">http-response capture</a>" or with the "<a class="xr" href="haproxy-4.2-cookie.html#declare-capture">declare capture</a>"
+keyword.</p>
+<p>When using this action in a backend, double check that the relevant
+frontend(s) have the required capture slots otherwise, this rule will be
+ignored at run time. This can't be detected at configuration parsing time
+due to HAProxy's ability to dynamically resolve backend name at runtime.</p>
+<h3 class="keyword" id="http-response-del-acl">http-response del-acl(&lt;file-name&gt;) &lt;key fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to delete an entry from an ACL. Please refer to "http-request
+del-acl" for a complete description.</p>
+<h3 class="keyword" id="http-response-del-header">http-response del-header &lt;name&gt; [ -m &lt;meth&gt; ] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This removes all HTTP header fields whose name is specified in &lt;name&gt;. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-del-header">http-request del-header</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-del-map">http-response del-map(&lt;file-name&gt;) &lt;key fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to delete an entry from a MAP. Please refer to "http-request
+del-map" for a complete description.</p>
+<h3 class="keyword" id="http-response-deny">http-response deny [deny_status &lt;status&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-response deny [ { status | deny_status } &lt;code&gt;] [content-type &lt;type&gt;]
+<br>[ { default-errorfiles | errorfile &lt;file&gt; | errorfiles &lt;name&gt; |
+<br>file &lt;file&gt; | lf-file &lt;file&gt; | string &lt;str&gt; | lf-string &lt;fmt&gt; } ]
+<br>[ hdr &lt;name&gt; &lt;fmt&gt; ]*
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately rejects the response.
+By default an HTTP 502 error is returned. But the response may be customized
+using same syntax than "<a class="xr" href="#http-response-return">http-response return</a>" rules. Thus, see
+"<a class="xr" href="#http-response-return">http-response return</a>" for details. For compatibility purpose, when no
+argument is defined, or only "deny_status", the argument "default-errorfiles"
+is implied. It means "http-response deny [deny_status &lt;status&gt;]" is an alias
+of "http-response deny [status &lt;status&gt;] default-errorfiles".
+No further "<a class="xr" href="#http-response">http-response</a>" rules are evaluated.
+See also "<a class="xr" href="#http-response-return">http-response return</a>".</p>
+<h3 class="keyword" id="http-response-redirect">http-response redirect &lt;rule&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This performs an HTTP redirection based on a redirect rule.
+This supports a format string similarly to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-redirect">http-request redirect</a>" rules,
+with the exception that only the "location" type of redirect is possible on
+the response. See the "<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>" keyword for the rule's syntax. When a
+redirect rule is applied during a response, connections to the server are
+closed so that no data can be forwarded from the server to the client.</p>
+<h3 class="keyword" id="http-response-replace-header">http-response replace-header &lt;name&gt; &lt;regex-match&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This works like "<a class="xr" href="haproxy-4.2-http-request.html#http-request-replace-header">http-request replace-header</a>" except that it works on the
+server's response instead of the client's request.</p>
+<p>Example:</p>
+<pre>http-response replace-header Set-Cookie (C=[^;]*);(.*) \1;ip=%bi;\2
+
+# applied to:
+Set-Cookie: C=1; expires=Tue, 14-Jun-2016 01:40:45 GMT
+
+# outputs:
+Set-Cookie: C=1;ip=192.168.1.20; expires=Tue, 14-Jun-2016 01:40:45 GMT
+
+# assuming the backend IP is 192.168.1.20.</pre>
+<h3 class="keyword" id="http-response-replace-value">http-response replace-value &lt;name&gt; &lt;regex-match&gt; &lt;replace-fmt&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This works like "<a class="xr" href="haproxy-4.2-http-request.html#http-request-replace-value">http-request replace-value</a>" except that it works on the
+server's response instead of the client's request.</p>
+<p>Example:</p>
+<pre>http-response replace-value Cache-control ^public$ private
+
+# applied to:
+Cache-Control: max-age=3600, public
+
+# outputs:
+Cache-Control: max-age=3600, private</pre>
+<h3 class="keyword" id="http-response-return">http-response return [status &lt;code&gt;] [content-type &lt;type&gt;]
+<br>[ { default-errorfiles | errorfile &lt;file&gt; | errorfiles &lt;name&gt; |
+<br>file &lt;file&gt; | lf-file &lt;file&gt; | string &lt;str&gt; | lf-string &lt;fmt&gt; } ]
+<br>[ hdr &lt;name&gt; &lt;value&gt; ]*
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and immediately returns a
+response. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-return">http-request return</a>" for a complete
+description. No further "<a class="xr" href="#http-response">http-response</a>" rules are evaluated.</p>
+<h3 class="keyword" id="http-response-sc-inc-gpc">http-response sc-inc-gpc(&lt;idx&gt;,&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>http-response sc-inc-gpc0(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]
+<br>http-response sc-inc-gpc1(&lt;sc-id&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions increment the General Purppose Counters according to the sticky
+counter designated by &lt;sc-id&gt;. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc">http-request sc-inc-gpc</a>",
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc0</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-sc-inc-gpc0">http-request sc-inc-gpc1</a>" for a complete
+description.</p>
+<h3 class="keyword" id="http-response-sc-set-gpt">http-response sc-set-gpt(&lt;idx&gt;,&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]
+<br>http-response sc-set-gpt0(&lt;sc-id&gt;) { &lt;int&gt; | &lt;expr&gt; }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>These actions set the 32-bit unsigned General Purpose Tags according to the
+sticky counter designated by &lt;sc-id&gt;. Please refer to "http-request
+sc-inc-gpt" and "http-request sc-inc-gpt0" for a complete description.</p>
+<h3 class="keyword" id="http-response-send-spoe-group">http-response send-spoe-group &lt;engine-name&gt; &lt;group-name&gt;
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to trigger sending of a group of SPOE messages. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-send-spoe-group">http-request send-spoe-group</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-set-header">http-response set-header &lt;name&gt; &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This does the same as "<a class="xr" href="#http-response-add-header">http-response add-header</a>" except that the header name
+is first removed if it existed. This is useful when passing security
+information to the server, where the header must not be manipulated by
+external users.</p>
+<h3 class="keyword" id="http-response-set-log-level">http-response set-log-level &lt;level&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to change the log level of the current response. Please refer to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-log-level">http-request set-log-level</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-set-map">http-response set-map(&lt;file-name&gt;) &lt;key fmt&gt; &lt;value fmt&gt;</h3>
+<p>This is used to add a new entry into a MAP. Please refer to "http-request
+set-map" for a complete description.</p>
+<h3 class="keyword" id="http-response-set-mark">http-response set-mark &lt;mark&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This action is used to set the Netfilter/IPFW MARK in all packets sent to the
+client to the value passed in &lt;mark&gt; on platforms which support it. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-mark">http-request set-mark</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-set-nice">http-response set-nice &lt;nice&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This sets the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" factor of the current request being processed. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-nice">http-request set-nice</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-set-status">http-response set-status &lt;status&gt; [reason &lt;str&gt;]
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This replaces the response status code with &lt;status&gt; which must be an integer
+between 100 and 999. Optionally, a custom reason text can be provided defined
+by &lt;str&gt;, or the default reason for the specified code will be used as a
+fallback.</p>
+<p>Example:</p>
+<pre># return "431 Request Header Fields Too Large"
+http-response set-status 431
+# return "503 Slow Down", custom reason
+http-response set-status 503 reason "Slow Down".</pre>
+<h3 class="keyword" id="http-response-set-tos">http-response set-tos &lt;tos&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the TOS or DSCP field value of packets sent to the client
+to the value passed in &lt;tos&gt; on platforms which support this. Please refer to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-tos">http-request set-tos</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-set-var">http-response set-var(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;expr&gt; [ { if | unless } &lt;condition&gt; ]
+<br>http-response set-var-fmt(&lt;var-name&gt;[,&lt;cond&gt;...]) &lt;fmt&gt; [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to set the contents of a variable. The variable is declared
+inline. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" and "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var-fmt</a>"
+for a complete description.</p>
+<h3 class="keyword" id="http-response-silent-drop">http-response silent-drop [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This stops the evaluation of the rules and makes the client-facing connection
+suddenly disappear using a system-dependent way that tries to prevent the
+client from being notified. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-silent-drop">http-request silent-drop</a>" for a
+complete description.</p>
+<h3 class="keyword" id="http-response-strict-mode">http-response strict-mode { on | off }  [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables or disables the strict rewriting mode for following
+rules. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-strict-mode">http-request strict-mode</a>" for a complete description.</p>
+<h3 class="keyword" id="http-response-track-sc0">http-response track-sc0 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-response track-sc1 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]
+<br>http-response track-sc2 &lt;key&gt; [table &lt;table&gt;] [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This enables tracking of sticky counters from current connection. Please
+refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc0</a>", "<a class="xr" href="haproxy-4.2-http-request.html#http-request-track-sc0">http-request track-sc1</a>" and "http-request
+track-sc2" for a complete description.</p>
+<h3 class="keyword" id="http-response-unset-var">http-response unset-var(&lt;var-name&gt;) [ { if | unless } &lt;condition&gt; ]</h3>
+<p>This is used to unset a variable. See "<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-var">http-request set-var</a>" for details
+about &lt;var-name&gt;.</p>
+<h3 class="keyword" id="http-response-wait-for-body">http-response wait-for-body time &lt;time&gt; [ at-least &lt;bytes&gt; ]
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<p>This will delay the processing of the response waiting for the payload for at
+most &lt;time&gt; milliseconds. Please refer to "<a class="xr" href="haproxy-4.2-http-request.html#http-request-wait-for-body">http-request wait-for-body</a>" for a
+complete description.</p>
+<h3 class="keyword" id="http-reuse">http-reuse { never | safe | aggressive | always }</h3>
+<p>Declare how idle HTTP connections may be shared between requests</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>By default, a connection established between HAProxy and the backend server
+which is considered safe for reuse is moved back to the server's idle
+connections pool so that any other request can make use of it. This is the
+"safe" strategy below.</p>
+<p>The argument indicates the desired connection reuse strategy :</p>
+<div class="manual-item">
+<p>- "never"  : idle connections are never shared between sessions. This mode
+may be enforced to cancel a different strategy inherited from
+a defaults section or for troubleshooting. For example, if an
+old bogus application considers that multiple requests over
+the same connection come from the same client and it is not
+possible to fix the application, it may be desirable to
+disable connection sharing in a single backend. An example of
+such an application could be an old HAProxy using cookie
+insertion in tunnel mode and not checking any request past the
+first one.</p>
+</div>
+<pre>- "safe"   : this is the default and the recommended strategy. The first
+             request of a session is always sent over its own connection,
+             and only subsequent requests may be dispatched over other
+             existing connections. This ensures that in case the server
+             closes the connection when the request is being sent, the
+             browser can decide to silently retry it. Since it is exactly
+             equivalent to regular keep-alive, there should be no side
+             effects. There is also a special handling for the connections
+             using protocols subject to Head-of-line blocking (backend with
+             h2 or fcgi). In this case, when at least one stream is
+             processed, the used connection is reserved to handle streams
+             of the same session. When no more streams are processed, the
+             connection is released and can be reused.</pre>
+<div class="manual-item">
+<p>- "aggressive" : this mode may be useful in webservices environments where
+all servers are not necessarily known and where it would be
+appreciable to deliver most first requests over existing
+connections. In this case, first requests are only delivered
+over existing connections that have been reused at least once,
+proving that the server correctly supports connection reuse.
+It should only be used when it's sure that the client can
+retry a failed request once in a while and where the benefit
+of aggressive connection reuse significantly outweighs the
+downsides of rare connection failures.</p>
+</div>
+<div class="manual-item">
+<p>- "always" : this mode is only recommended when the path to the server is
+known for never breaking existing connections quickly after
+releasing them. It allows the first request of a session to be
+sent to an existing connection. This can provide a significant
+performance increase over the "safe" strategy when the backend
+is a cache farm, since such components tend to show a
+consistent behavior and will benefit from the connection
+sharing. It is recommended that the "http-keep-alive" timeout
+remains low in this mode so that no dead connections remain
+usable. In most cases, this will lead to the same performance
+gains as "aggressive" but with more risks. It should only be
+used when it improves the situation over "aggressive".</p>
+</div>
+<p>When http connection sharing is enabled, a great care is taken to respect the
+connection properties and compatibility. Indeed, some properties are specific
+and it is not possibly to reuse it blindly. Those are the SSL SNI, source
+and destination address and proxy protocol block. A connection is reused only
+if it shares the same set of properties with the request.</p>
+<p>Also note that connections with certain bogus authentication schemes (relying
+on the connection) like NTLM are marked private and never shared.</p>
+<p>A connection pool is involved and configurable with "<a class="xr" href="haproxy-5.2.html#pool-max-conn">pool-max-conn</a>".</p>
+<p>Note: connection reuse improves the accuracy of the "server maxconn" setting,
+because almost no new connection will be established while idle connections
+remain available. This is particularly true with the "always" strategy.</p>
+<p>The rules to decide to keep an idle connection opened or to close it after
+processing are also governed by the "<a class="xr" href="haproxy-3.2.html#tune.pool-low-fd-ratio">tune.pool-low-fd-ratio</a>" (default: 20%)
+and "<a class="xr" href="haproxy-3.2.html#tune.pool-high-fd-ratio">tune.pool-high-fd-ratio</a>" (default: 25%). These correspond to the
+percentage of total file descriptors spent in idle connections above which
+haproxy will respectively refrain from keeping a connection opened after a
+response, and actively kill idle connections. Some setups using a very high
+ratio of idle connections, either because of too low a global "<a class="xr" href="#maxconn">maxconn</a>", or
+due to a lot of HTTP/2 or HTTP/3 traffic on the frontend (few connections)
+but HTTP/1 connections on the backend, may observe a lower reuse rate because
+too few connections are kept open. It may be desirable in this case to adjust
+such thresholds or simply to increase the global "<a class="xr" href="#maxconn">maxconn</a>" value.</p>
+<p>Similarly, when thread groups are explicitly enabled, it is important to
+understand that idle connections are only usable between threads from a same
+group. As such it may happen that unfair load between groups leads to more
+idle connections being needed, causing a lower reuse rate. The same solution
+may then be applied (increase global "<a class="xr" href="#maxconn">maxconn</a>" or increase pool ratios).</p>
+<dl>
+<dt id="http-reuse-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option.html#option-http-keep-alive">option http-keep-alive</a>", "server maxconn", "<a class="xr" href="haproxy-3.1.html#thread-groups">thread-groups</a>",
+"<a class="xr" href="haproxy-3.2.html#tune.pool-high-fd-ratio">tune.pool-high-fd-ratio</a>", "<a class="xr" href="haproxy-3.2.html#tune.pool-low-fd-ratio">tune.pool-low-fd-ratio</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="http-send-name-header">http-send-name-header [&lt;header&gt;]</h3>
+<p>Add the server name to a request. Use the header string given by &lt;header&gt;</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+  yes    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;header&gt;  The header string to use to send the server name</pre>
+<p>The "<a class="xr" href="#http-send-name-header">http-send-name-header</a>" statement causes the header field named &lt;header&gt;
+to be set to the name of the target server at the moment the request is about
+to be sent on the wire. Any existing occurrences of this header are removed.
+Upon retries and redispatches, the header field is updated to always reflect
+the server being attempted to connect to. Given that this header is modified
+very late in the connection setup, it may have unexpected effects on already
+modified headers. For example using it with transport-level header such as
+connection, content-length, transfer-encoding and so on will likely result in
+invalid requests being sent to the server. Additionally it has been reported
+that this directive is currently being used as a way to overwrite the Host
+header field in outgoing requests; while this trick has been known to work
+as a side effect of the feature for some time, it is not officially supported
+and might possibly not work anymore in a future version depending on the
+technical difficulties this feature induces. A long-term solution instead
+consists in fixing the application which required this trick so that it binds
+to the correct host name.</p>
+<p>See also : "server"</p>
+<h3 class="keyword" id="id">id &lt;value&gt;</h3>
+<p>Set a persistent ID to a proxy.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>Set a persistent ID for the proxy. This ID must be unique and positive.
+An unused ID will automatically be assigned if unset. The first assigned
+value will be 1. This ID is currently only returned in statistics.</p>
+<h3 class="keyword" id="ignore-persist">ignore-persist { if | unless } &lt;condition&gt;</h3>
+<p>Declare a condition to ignore persistence</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+    no   |    no    |   yes  |   yes</pre>
+<p>By default, when cookie persistence is enabled, every requests containing
+the cookie are unconditionally persistent (assuming the target server is up
+and running).</p>
+<p>The "<a class="xr" href="#ignore-persist">ignore-persist</a>" statement allows one to declare various ACL-based
+conditions which, when met, will cause a request to ignore persistence.
+This is sometimes useful to load balance requests for static files, which
+often don't require persistence. This can also be used to fully disable
+persistence for a specific User-Agent (for example, some web crawler bots).</p>
+<p>The persistence is ignored when an "if" condition is met, or unless an
+"unless" condition is met.</p>
+<p>Example:</p>
+<pre>acl url_static  path_beg         /static /images /img /css
+acl url_static  path_end         .gif .png .jpg .css .js
+ignore-persist  if url_static</pre>
+<p>See also : "<a class="xr" href="haproxy-4.2-cookie.html#force-persist">force-persist</a>", "cookie", and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<h3 class="keyword" id="load-server-state-from-file">load-server-state-from-file { global | local | none }</h3>
+<p>Allow seamless reload of HAProxy</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+    yes   |    no   |   yes  |   yes</pre>
+<p>This directive points HAProxy to a file where server state from previous
+running process has been saved. That way, when starting up, before handling
+traffic, the new process can apply old states to servers exactly has if no
+reload occurred. The purpose of the "<a class="xr" href="#load-server-state-from-file">load-server-state-from-file</a>" directive is
+to tell HAProxy which file to use. For now, only 2 arguments to either prevent
+loading state or load states from a file containing all backends and servers.
+The state file can be generated by running the command "show servers state"
+over the stats socket and redirect output.</p>
+<p>The format of the file is versioned and is very specific. To understand it,
+please read the documentation of the "show servers state" command (chapter
+9.3 of Management Guide).</p>
+<p>Arguments:</p>
+<dl>
+<dt id="global"><code>global</code></dt>
+<dd>
+<p>load the content of the file pointed by the global directive
+named "<a class="xr" href="haproxy-3.1.html#server-state-file">server-state-file</a>".</p>
+</dd>
+</dl>
+<dl>
+<dt id="local"><code>local</code></dt>
+<dd>
+<p>load the content of the file pointed by the directive
+"<a class="xr" href="haproxy-4.2-server.html#server-state-file-name">server-state-file-name</a>" if set. If not set, then the backend
+name is used as a file name.</p>
+</dd>
+</dl>
+<pre>none       don't load any stat for this backend</pre>
+<p>Notes:</p>
+<div class="manual-item">
+<p>- server's IP address is preserved across reloads by default, but the
+order can be changed thanks to the server's "<a class="xr" href="haproxy-5.2.html#init-addr">init-addr</a>" setting. This
+means that an IP address change performed on the CLI at run time will
+be preserved, and that any change to the local resolver (e.g. /etc/hosts)
+will possibly not have any effect if the state file is in use.</p>
+</div>
+<div class="manual-item">
+<p>- server's weight is applied from previous running process unless it has
+has changed between previous and new configuration files.</p>
+</div>
+<p>Example: Minimal configuration</p>
+<pre>global
+ stats socket /tmp/socket
+ server-state-file /tmp/server_state
+
+defaults
+ load-server-state-from-file global
+
+backend bk
+ server s1 127.0.0.1:22 check weight 11
+ server s2 127.0.0.1:22 check weight 12</pre>
+<p>Then one can run :</p>
+<pre>socat /tmp/socket - &lt;&lt;&lt; "show servers state" &gt; /tmp/server_state</pre>
+<p>Content of the file /tmp/server_state would be like this:</p>
+<pre>1
+# &lt;field names skipped for the doc example&gt;
+1 bk 1 s1 127.0.0.1 2 0 11 11 4 6 3 4 6 0 0
+1 bk 2 s2 127.0.0.1 2 0 12 12 4 6 3 4 6 0 0</pre>
+<p>Example: Minimal configuration</p>
+<pre>global
+ stats socket /tmp/socket
+ server-state-base /etc/haproxy/states
+
+defaults
+ load-server-state-from-file local
+
+backend bk
+ server s1 127.0.0.1:22 check weight 11
+ server s2 127.0.0.1:22 check weight 12</pre>
+<p>Then one can run :</p>
+<pre>socat /tmp/socket - &lt;&lt;&lt; "show servers state bk" &gt; /etc/haproxy/states/bk</pre>
+<p>Content of the file /etc/haproxy/states/bk would be like this:</p>
+<pre>1
+# &lt;field names skipped for the doc example&gt;
+1 bk 1 s1 127.0.0.1 2 0 11 11 4 6 3 4 6 0 0
+1 bk 2 s2 127.0.0.1 2 0 12 12 4 6 3 4 6 0 0</pre>
+<p>See also: "<a class="xr" href="haproxy-3.1.html#server-state-file">server-state-file</a>", "<a class="xr" href="haproxy-4.2-server.html#server-state-file-name">server-state-file-name</a>", and
+"show servers state"</p>
+<h3 class="keyword" id="log">log global
+<br>log &lt;address&gt; [len &lt;length&gt;] [format &lt;format&gt;] [sample &lt;ranges&gt;:&lt;sample_size&gt;]
+<br>&lt;facility&gt; [&lt;level&gt; [&lt;minlevel&gt;]]
+<br>no log</h3>
+<p>Enable per-instance logging of events and traffic.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Prefix :</p>
+<dl>
+<dt id="no"><code>no</code></dt>
+<dd>
+<p>should be used when the logger list must be flushed. For example,
+if you don't want to inherit from the default logger list. This
+prefix does not allow arguments.</p>
+</dd>
+</dl>
+<p>Arguments :</p>
+<dl>
+<dt id="log-global"><code>global</code></dt>
+<dd>
+<p>should be used when the instance's logging parameters are the
+same as the global ones. This is the most common usage. "global"
+replaces &lt;address&gt;, &lt;facility&gt; and &lt;level&gt; with those of the log
+entries found in the "global" section. Only one "log global"
+statement may be used per instance, and this form takes no other
+parameter.</p>
+</dd>
+</dl>
+<dl>
+<dt id="address"><code>&lt;address&gt;</code></dt>
+<dd>
+<p>indicates where to send the logs. It takes the same format as
+for the "global" section's logs, and can be one of :</p>
+<div class="manual-item">
+<p>- An IPv4 address optionally followed by a colon (':') and a UDP
+port. If no port is specified, 514 is used by default (the
+standard syslog port).</p>
+</div>
+<div class="manual-item">
+<p>- An IPv6 address followed by a colon (':') and optionally a UDP
+port. If no port is specified, 514 is used by default (the
+standard syslog port).</p>
+</div>
+<div class="manual-item">
+<p>- A filesystem path to a UNIX domain socket, keeping in mind
+considerations for chroot (be sure the path is accessible
+inside the chroot) and uid/gid (be sure the path is
+appropriately writable).</p>
+</div>
+<div class="manual-item">
+<p>- A file descriptor number in the form "fd@&lt;number&gt;", which may
+point to a pipe, terminal, or socket. In this case unbuffered
+logs are used and one writev() call per log is performed. This
+is a bit expensive but acceptable for most workloads. Messages
+sent this way will not be truncated but may be dropped, in
+which case the DroppedLogs counter will be incremented. The
+writev() call is atomic even on pipes for messages up to
+PIPE_BUF size, which POSIX recommends to be at least 512 and
+which is 4096 bytes on most modern operating systems. Any
+larger message may be interleaved with messages from other
+processes.  Exceptionally for debugging purposes the file
+descriptor may also be directed to a file, but doing so will
+significantly slow HAProxy down as non-blocking calls will be
+ignored. Also there will be no way to purge nor rotate this
+file without restarting the process. Note that the configured
+syslog format is preserved, so the output is suitable for use
+with a TCP syslog server. See also the "short" and "raw"
+formats below.</p>
+</div>
+<div class="manual-item">
+<p>- "stdout" / "stderr", which are respectively aliases for "fd@1"
+and "fd@2", see above.</p>
+</div>
+<div class="manual-item">
+<p>- A ring buffer in the form "ring@&lt;name&gt;", which will correspond
+to an in-memory ring buffer accessible over the CLI using the
+"show events" command, which will also list existing rings and
+their sizes. Such buffers are lost on reload or restart but
+when used as a complement this can help troubleshooting by
+having the logs instantly available.</p>
+</div>
+<div class="manual-item">
+<p>- An explicit stream address prefix such as "tcp@","tcp6@",
+"tcp4@" or "uxst@" will allocate an implicit ring buffer with
+a stream forward server targeting the given address.</p>
+</div>
+<p>You may want to reference some environment variables in the
+address parameter, see section <a class="xr" href="haproxy-2.html#2.3">2.3</a> about environment variables.</p>
+</dd>
+</dl>
+<dl>
+<dt id="length"><code>&lt;length&gt;</code></dt>
+<dd>
+<p>is an optional maximum line length. Log lines larger than this
+value will be truncated before being sent. The reason is that
+syslog servers act differently on log line length. All servers
+support the default value of 1024, but some servers simply drop
+larger lines while others do log them. If a server supports long
+lines, it may make sense to set this value here in order to avoid
+truncating long lines. Similarly, if a server drops long lines,
+it is preferable to truncate them before sending them. Accepted
+values are 80 to 65535 inclusive. The default value of 1024 is
+generally fine for all standard usages. Some specific cases of
+long captures or JSON-formatted logs may require larger values.</p>
+</dd>
+</dl>
+<dl>
+<dt id="ranges"><code>&lt;ranges&gt;</code></dt>
+<dd>
+<p>A list of comma-separated ranges to identify the logs to sample.
+This is used to balance the load of the logs to send to the log
+server. The limits of the ranges cannot be null. They are numbered
+from 1. The size or period (in number of logs) of the sample must
+be set with &lt;sample_size&gt; parameter.</p>
+</dd>
+</dl>
+<pre>&lt;sample_size&gt;
+           The size of the sample in number of logs to consider when balancing
+           their logging loads. It is used to balance the load of the logs to
+           send to the syslog server. This size must be greater or equal to the
+           maximum of the high limits of the ranges.
+           (see also &lt;ranges&gt; parameter).</pre>
+<dl>
+<dt id="format"><code>&lt;format&gt;</code></dt>
+<dd>
+<p>is the log format used when generating syslog messages. It may be
+one of the following :</p>
+</dd>
+</dl>
+<dl>
+<dt id="log-local"><code>local</code></dt>
+<dd>
+<p>Analog to rfc3164 syslog message format except that hostname
+field is stripped. This is the default.
+Note: option "<a class="xr" href="haproxy-3.1.html#log-send-hostname">log-send-hostname</a>" switches the default to
+rfc3164.</p>
+</dd>
+</dl>
+<dl>
+<dt id="rfc3164"><code>rfc3164</code></dt>
+<dd>
+<p>The RFC3164 syslog message format.
+(https://tools.ietf.org/html/rfc3164)</p>
+</dd>
+</dl>
+<dl>
+<dt id="rfc5424"><code>rfc5424</code></dt>
+<dd>
+<p>The RFC5424 syslog message format.
+(https://tools.ietf.org/html/rfc5424)</p>
+</dd>
+</dl>
+<dl>
+<dt id="priority"><code>priority</code></dt>
+<dd>
+<p>A message containing only a level plus syslog facility between
+angle brackets such as '&lt;63&gt;', followed by the text. The PID,
+date, time, process name and system name are omitted. This is
+designed to be used with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="short"><code>short</code></dt>
+<dd>
+<p>A message containing only a level between angle brackets such as
+'&lt;3&gt;', followed by the text. The PID, date, time, process name
+and system name are omitted. This is designed to be used with a
+local log server. This format is compatible with what the
+systemd logger consumes.</p>
+</dd>
+</dl>
+<dl>
+<dt id="timed"><code>timed</code></dt>
+<dd>
+<p>A message containing only a level between angle brackets such as
+'&lt;3&gt;', followed by ISO date and by the text. The PID, process
+name and system name are omitted. This is designed to be
+used with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="iso"><code>iso</code></dt>
+<dd>
+<p>A message containing only the ISO date, followed by the text.
+The PID, process name and system name are omitted. This is
+designed to be used with a local log server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="raw"><code>raw</code></dt>
+<dd>
+<p>A message containing only the text. The level, PID, date, time,
+process name and system name are omitted. This is designed to
+be used in containers or during development, where the severity
+only depends on the file descriptor used (stdout/stderr).</p>
+</dd>
+</dl>
+<pre>&lt;facility&gt; must be one of the 24 standard syslog facilities :</pre>
+<pre>kern   user   mail   daemon auth   syslog lpr    news
+uucp   cron   auth2  ftp    ntp    audit  alert  cron2
+local0 local1 local2 local3 local4 local5 local6 local7</pre>
+<p>Note that the facility is ignored for the "short" and "raw"
+formats, but still required as a positional field. It is
+recommended to use "<a class="xr" href="haproxy-3.1.html#daemon">daemon</a>" in this case to make it clear that
+it's only supposed to be used locally.</p>
+<dl>
+<dt id="level"><code>&lt;level&gt;</code></dt>
+<dd>
+<p>is optional and can be specified to filter outgoing messages. By
+default, all messages are sent. If a level is specified, only
+messages with a severity at least as important as this level
+will be sent. An optional minimum level can be specified. If it
+is set, logs emitted with a more severe level than this one will
+be capped to this level. This is used to avoid sending "emerg"
+messages on all terminals on some default syslog configurations.
+Eight levels are known :</p>
+<pre>emerg  alert  crit   err    warning notice info  debug</pre>
+</dd>
+</dl>
+<p>It is important to keep in mind that it is the frontend which decides what to
+log from a connection, and that in case of content switching, the log entries
+from the backend will be ignored. Connections are logged at level "info".</p>
+<p>However, backend log declaration define how and where servers status changes
+will be logged. Level "notice" will be used to indicate a server going up,
+"warning" will be used for termination signals and definitive service
+termination, and "alert" will be used for when a server goes down.</p>
+<dl>
+<dt id="Note"><code>Note :</code></dt>
+<dd>
+<p>According to RFC3164, messages are truncated to 1024 bytes before
+being emitted.</p>
+</dd>
+</dl>
+<p>Example :</p>
+<pre>log global
+log stdout format short daemon          # send log to systemd
+log stdout format raw daemon            # send everything to stdout
+log stderr format raw daemon notice     # send important events to stderr
+log 127.0.0.1:514 local0 notice         # only send important events
+log tcp@127.0.0.1:514 local0 notice notice  # same but limit output
+                                            # level and send in tcp
+log "${LOCAL_SYSLOG}:514" local0 notice   # send to local server</pre>
+<h3 class="keyword" id="log-format">log-format &lt;string&gt;</h3>
+<p>Specifies the log format string to use for traffic logs</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |    no</pre>
+<p>This directive specifies the log format string that will be used for all logs
+resulting from traffic passing through the frontend using this line. If the
+directive is used in a defaults section, all subsequent frontends will use
+the same log format. Please see section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a> which covers the log format
+string in depth.
+A specific log-format used only in case of connection error can also be
+defined, see the "<a class="xr" href="haproxy-4.2-cookie.html#error-log-format">error-log-format</a>" option.</p>
+<p>"<a class="xr" href="#log-format">log-format</a>" directive overrides previous "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcplog">option tcplog</a>", "<a class="xr" href="#log-format">log-format</a>",
+"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httplog">option httplog</a>" and "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpslog">option httpslog</a>" directives.</p>
+<h3 class="keyword" id="log-format-sd">log-format-sd &lt;string&gt;</h3>
+<p>Specifies the RFC5424 structured-data log format string</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |    no</pre>
+<p>This directive specifies the RFC5424 structured-data log format string that
+will be used for all logs resulting from traffic passing through the frontend
+using this line. If the directive is used in a defaults section, all
+subsequent frontends will use the same log format. Please see section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>
+which covers the log format string in depth.</p>
+<p>See https://tools.ietf.org/html/rfc5424#section-6.3 for more information
+about the RFC5424 structured-data part.</p>
+<dl>
+<dt id="log-format-sd-Note"><code>Note :</code></dt>
+<dd>
+<p>This log format string will be used only for loggers that have set
+log format to "rfc5424".</p>
+</dd>
+</dl>
+<p>Example :</p>
+<pre>log-format-sd [exampleSDID@1234\ bytes=\"%B\"\ status=\"%ST\"]</pre>
+<h3 class="keyword" id="log-tag">log-tag &lt;string&gt;</h3>
+<p>Specifies the log tag to use for all outgoing logs</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Sets the tag field in the syslog header to this string. It defaults to the
+log-tag set in the global section, otherwise the program name as launched
+from the command line, which usually is "HAProxy". Sometimes it can be useful
+to differentiate between multiple processes running on the same host, or to
+differentiate customer instances running in the same process. In the backend,
+logs about servers up/down will use this tag. As a hint, it can be convenient
+to set a log-tag related to a hosted customer in a defaults section then put
+all the frontends and backends for that customer, then start another customer
+in a new defaults section. See also the global "<a class="xr" href="#log-tag">log-tag</a>" directive.</p>
+<h3 class="keyword" id="max-keep-alive-queue">max-keep-alive-queue &lt;value&gt;</h3>
+<p>Set the maximum server queue size for maintaining keep-alive connections</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |     no   |   yes  |   yes</pre>
+<p>HTTP keep-alive tries to reuse the same server connection whenever possible,
+but sometimes it can be counter-productive, for example if a server has a lot
+of connections while other ones are idle. This is especially true for static
+servers.</p>
+<p>The purpose of this setting is to set a threshold on the number of queued
+connections at which HAProxy stops trying to reuse the same server and prefers
+to find another one. The default value, -1, means there is no limit. A value
+of zero means that keep-alive requests will never be queued. For very close
+servers which can be reached with a low latency and which are not sensible to
+breaking keep-alive, a low value is recommended (e.g. local static server can
+use a value of 10 or less). For remote servers suffering from a high latency,
+higher values might be needed to cover for the latency and/or the cost of
+picking a different server.</p>
+<p>Note that this has no impact on responses which are maintained to the same
+server consecutively to a 401 response. They will still go to the same server
+even if they have to be queued.</p>
+<dl>
+<dt id="max-keep-alive-queue-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option.html#option-http-server-close">option http-server-close</a>", "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-prefer-last-server">option prefer-last-server</a>", server
+"<a class="xr" href="#maxconn">maxconn</a>" and cookie persistence.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="max-session-srv-conns">max-session-srv-conns &lt;nb&gt;</h3>
+<p>Set the maximum number of outgoing connections we can keep idling for a given
+client session. The default is 5 (it precisely equals MAX_SRV_LIST which is
+defined at build time).</p>
+<h3 class="keyword" id="maxconn">maxconn &lt;conns&gt;</h3>
+<p>Fix the maximum number of concurrent connections on a frontend</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="conns"><code>&lt;conns&gt;</code></dt>
+<dd>
+<p>is the maximum number of concurrent connections the frontend will
+accept to serve. Excess connections will be queued by the system
+in the socket's listen queue and will be served once a connection
+closes.</p>
+</dd>
+</dl>
+<p>If the system supports it, it can be useful on big sites to raise this limit
+very high so that HAProxy manages connection queues, instead of leaving the
+clients with unanswered connection attempts. This value should not exceed the
+global maxconn. Also, keep in mind that a connection contains two buffers
+of tune.bufsize (16kB by default) each, as well as some other data resulting
+in about 33 kB of RAM being consumed per established connection. That means
+that a medium system equipped with 1GB of RAM can withstand around
+20000-25000 concurrent connections if properly tuned.</p>
+<p>Also, when &lt;conns&gt; is set to large values, it is possible that the servers
+are not sized to accept such loads, and for this reason it is generally wise
+to assign them some reasonable connection limits.</p>
+<p>When this value is set to zero, which is the default, the global "<a class="xr" href="#maxconn">maxconn</a>"
+value is used.</p>
+<p>See also : "server", global section's "<a class="xr" href="#maxconn">maxconn</a>", "<a class="xr" href="haproxy-4.2-cookie.html#fullconn">fullconn</a>"</p>
+<h3 class="keyword" id="mode">mode { tcp|http }</h3>
+<p>Set the running mode or protocol of the instance</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="tcp"><code>tcp</code></dt>
+<dd>
+<p>The instance will work in pure TCP mode. A full-duplex connection
+will be established between clients and servers, and no layer 7
+examination will be performed. This is the default mode. It
+should be used for SSL, SSH, SMTP, ...</p>
+</dd>
+</dl>
+<dl>
+<dt id="http"><code>http</code></dt>
+<dd>
+<p>The instance will work in HTTP mode. The client request will be
+analyzed in depth before connecting to any server. Any request
+which is not RFC-compliant will be rejected. Layer 7 filtering,
+processing and switching will be possible. This is the mode which
+brings HAProxy most of its value.</p>
+</dd>
+</dl>
+<p>When doing content switching, it is mandatory that the frontend and the
+backend are in the same mode (generally HTTP), otherwise the configuration
+will be refused.</p>
+<p>Example :</p>
+<pre>defaults http_instances
+    mode http</pre>
+<h3 class="keyword" id="monitor-fail">monitor fail { if | unless } &lt;condition&gt;</h3>
+<p>Add a condition to report a failure to a monitor HTTP request.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="if"><code>if &lt;cond&gt;</code></dt>
+<dd>
+<p>the monitor request will fail if the condition is satisfied,
+and will succeed otherwise. The condition should describe a
+combined test which must induce a failure if all conditions
+are met, for instance a low number of servers both in a
+backend and its backup.</p>
+</dd>
+</dl>
+<dl>
+<dt id="unless"><code>unless &lt;cond&gt;</code></dt>
+<dd>
+<p>the monitor request will succeed only if the condition is
+satisfied, and will fail otherwise. Such a condition may be
+based on a test on the presence of a minimum number of active
+servers in a list of backends.</p>
+</dd>
+</dl>
+<p>This statement adds a condition which can force the response to a monitor
+request to report a failure. By default, when an external component queries
+the URI dedicated to monitoring, a 200 response is returned. When one of the
+conditions above is met, HAProxy will return 503 instead of 200. This is
+very useful to report a site failure to an external component which may base
+routing advertisements between multiple sites on the availability reported by
+HAProxy. In this case, one would rely on an ACL involving the "nbsrv"
+criterion. Note that "<a class="xr" href="#monitor-fail">monitor fail</a>" only works in HTTP mode. Both status
+messages may be tweaked using "errorfile" or "<a class="xr" href="haproxy-4.2-cookie.html#errorloc">errorloc</a>" if needed.</p>
+<p>Example:</p>
+<pre>frontend www
+   mode http
+   acl site_dead nbsrv(dynamic) lt 2
+   acl site_dead nbsrv(static)  lt 2
+   monitor-uri   /site_alive
+   monitor fail  if site_dead</pre>
+<p>See also : "<a class="xr" href="#monitor-uri">monitor-uri</a>", "errorfile", "<a class="xr" href="haproxy-4.2-cookie.html#errorloc">errorloc</a>"</p>
+<h3 class="keyword" id="monitor-uri">monitor-uri &lt;uri&gt;</h3>
+<p>Intercept a URI used by external components' monitor requests</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="uri"><code>&lt;uri&gt;</code></dt>
+<dd>
+<p>is the exact URI which we want to intercept to return HAProxy's
+health status instead of forwarding the request.</p>
+</dd>
+</dl>
+<p>When an HTTP request referencing &lt;uri&gt; will be received on a frontend,
+HAProxy will not forward it nor log it, but instead will return either
+"HTTP/1.0 200 OK" or "HTTP/1.0 503 Service unavailable", depending on failure
+conditions defined with "<a class="xr" href="#monitor-fail">monitor fail</a>". This is normally enough for any
+front-end HTTP probe to detect that the service is UP and running without
+forwarding the request to a backend server. Note that the HTTP method, the
+version and all headers are ignored, but the request must at least be valid
+at the HTTP level. This keyword may only be used with an HTTP-mode frontend.</p>
+<p>Monitor requests are processed very early, just after the request is parsed
+and even before any "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>". The only rulesets applied before are the
+tcp-request ones. They cannot be logged either, and it is the intended
+purpose. Only one URI may be configured for monitoring; when multiple
+"<a class="xr" href="#monitor-uri">monitor-uri</a>" statements are present, the last one will define the URI to
+be used. They are only used to report HAProxy's health to an upper component,
+nothing more. However, it is possible to add any number of conditions using
+"<a class="xr" href="#monitor-fail">monitor fail</a>" and ACLs so that the result can be adjusted to whatever check
+can be imagined (most often the number of available servers in a backend).</p>
+<dl>
+<dt id="monitor-uri-Note"><code>Note:</code></dt>
+<dd>
+<p>if &lt;uri&gt; starts by a slash ('/'), the matching is performed against the
+request's path instead of the request's uri. It is a workaround to let
+the HTTP/2 requests match the monitor-uri. Indeed, in HTTP/2, clients
+are encouraged to send absolute URIs only.</p>
+</dd>
+</dl>
+<p>Example :</p>
+<pre># Use /haproxy_test to report HAProxy's status
+frontend www
+    mode http
+    monitor-uri /haproxy_test</pre>
+<p>See also : "<a class="xr" href="#monitor-fail">monitor fail</a>"</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "http-response" to "monitor-uri" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

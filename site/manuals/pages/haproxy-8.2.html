@@ -1,0 +1,873 @@
+<article class="man-page doc-page" data-page="haproxy-8.2" lang="en">
+<h1 id="8">8. Logging</h1>
+<p>One of HAProxy's strong points certainly lies is its precise logs. It probably
+provides the finest level of information available for such a product, which is
+very important for troubleshooting complex environments. Standard information
+provided in logs include client ports, TCP/HTTP state timers, precise session
+state at termination and precise termination cause, information about decisions
+to direct traffic to a server, and of course the ability to capture arbitrary
+headers.</p>
+<p>In order to improve administrators reactivity, it offers a great transparency
+about encountered problems, both internal and external, and it is possible to
+send logs to different sources at the same time with different level filters :</p>
+<div class="manual-item">
+<p>- global process-level logs (system errors, start/stop, etc..)</p>
+</div>
+<div class="manual-item">
+<p>- per-instance system and internal errors (lack of resource, bugs, ...)</p>
+</div>
+<div class="manual-item">
+<p>- per-instance external troubles (servers up/down, max connections)</p>
+</div>
+<div class="manual-item">
+<p>- per-instance activity (client connections), either at the establishment or
+at the termination.</p>
+</div>
+<div class="manual-item">
+<p>- per-request control of log-level, e.g.
+http-request set-log-level silent if sensitive_request</p>
+</div>
+<p>The ability to distribute different levels of logs to different log servers
+allow several production teams to interact and to fix their problems as soon
+as possible. For example, the system team might monitor system-wide errors,
+while the application team might be monitoring the up/down for their servers in
+real time, and the security team might analyze the activity logs with one hour
+delay.</p>
+<h3 id="8.1">8.1. Log levels</h3>
+<p>TCP and HTTP connections can be logged with information such as the date, time,
+source IP address, destination address, connection duration, response times,
+HTTP request, HTTP return code, number of bytes transmitted, conditions
+in which the session ended, and even exchanged cookies values. For example
+track a particular user's problems. All messages may be sent to up to two
+syslog servers. Check the "log" keyword in section <a class="xr" href="haproxy-4.2-acl.html#4.2">4.2</a> for more information
+about log facilities.</p>
+<h3 id="8.2">8.2. Log formats</h3>
+<p>HAProxy supports 5 log formats. Several fields are common between these formats
+and will be detailed in the following sections. A few of them may vary
+slightly with the configuration, due to indicators specific to certain
+options. The supported formats are as follows :</p>
+<div class="manual-item">
+<p>- the default format, which is very basic and very rarely used. It only
+provides very basic information about the incoming connection at the moment
+it is accepted : source IP:port, destination IP:port, and frontend-name.
+This mode will eventually disappear so it will not be described to great
+extents.</p>
+</div>
+<div class="manual-item">
+<p>- the TCP format, which is more advanced. This format is enabled when "option
+tcplog" is set on the frontend. HAProxy will then usually wait for the
+connection to terminate before logging. This format provides much richer
+information, such as timers, connection counts, queue size, etc... This
+format is recommended for pure TCP proxies.</p>
+</div>
+<div class="manual-item">
+<p>- the HTTP format, which is the most advanced for HTTP proxying. This format
+is enabled when "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httplog">option httplog</a>" is set on the frontend. It provides the
+same information as the TCP format with some HTTP-specific fields such as
+the request, the status code, and captures of headers and cookies. This
+format is recommended for HTTP proxies.</p>
+</div>
+<div class="manual-item">
+<p>- the CLF HTTP format, which is equivalent to the HTTP format, but with the
+fields arranged in the same order as the CLF format. In this mode, all
+timers, captures, flags, etc... appear one per field after the end of the
+common fields, in the same order they appear in the standard HTTP format.</p>
+</div>
+<div class="manual-item">
+<p>- the custom log format, allows you to make your own log line.</p>
+</div>
+<p>Next sections will go deeper into details for each of these formats. Format
+specification will be performed on a "<a class="xr" href="haproxy-7.3.1.html#field">field</a>" basis. Unless stated otherwise, a
+field is a portion of text delimited by any number of spaces. Since syslog
+servers are susceptible of inserting fields at the beginning of a line, it is
+always assumed that the first field is the one containing the process name and
+identifier.</p>
+<dl>
+<dt id="Note"><code>Note :</code></dt>
+<dd>
+<p>Since log lines may be quite long, the log examples in sections below
+might be broken into multiple lines. The example log lines will be
+prefixed with 3 closing angle brackets ('&gt;&gt;&gt;') and each time a log is
+broken into multiple lines, each non-final line will end with a
+backslash ('\') and the next line will start indented by two characters.</p>
+</dd>
+</dl>
+<h3 id="8.2.1">8.2.1. Default log format</h3>
+<p>This format is used when no specific option is set. The log is emitted as soon
+as the connection is accepted. One should note that this currently is the only
+format which logs the request's destination IP and ports.</p>
+<p>Example :</p>
+<pre>listen www
+    mode http
+    log global
+    server srv1 127.0.0.1:8000</pre>
+<pre>&gt;&gt;&gt; Feb  6 12:12:09 localhost \
+      haproxy[14385]: Connect from 10.0.1.2:33312 to 10.0.3.31:8012 \
+      (www/HTTP)</pre>
+<pre>Field   Format                                Extract from the example above
+    1   process_name '[' pid ']:'                            haproxy[14385]:
+    2   'Connect from'                                          Connect from
+    3   source_ip ':' source_port                             10.0.1.2:33312
+    4   'to'                                                              to
+    5   destination_ip ':' destination_port                   10.0.3.31:8012
+    6   '(' frontend_name '/' mode ')'                            (www/HTTP)</pre>
+<p>Detailed fields description :</p>
+<div class="manual-item">
+<p>- "source_ip" is the IP address of the client which initiated the connection.</p>
+</div>
+<div class="manual-item">
+<p>- "source_port" is the TCP port of the client which initiated the connection.</p>
+</div>
+<div class="manual-item">
+<p>- "destination_ip" is the IP address the client connected to.</p>
+</div>
+<div class="manual-item">
+<p>- "destination_port" is the TCP port the client connected to.</p>
+</div>
+<div class="manual-item">
+<p>- "frontend_name" is the name of the frontend (or listener) which received
+and processed the connection.</p>
+</div>
+<div class="manual-item">
+<p>- "mode is the mode the frontend is operating (TCP or HTTP).</p>
+</div>
+<p>In case of a UNIX socket, the source and destination addresses are marked as
+"unix:" and the ports reflect the internal ID of the socket which accepted the
+connection (the same ID as reported in the stats).</p>
+<p>It is advised not to use this deprecated format for newer installations as it
+will eventually disappear.</p>
+<h3 id="8.2.2">8.2.2. TCP log format</h3>
+<p>The TCP format is used when "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcplog">option tcplog</a>" is specified in the frontend, and
+is the recommended format for pure TCP proxies. It provides a lot of precious
+information for troubleshooting. Since this format includes timers and byte
+counts, the log is normally emitted at the end of the session. It can be
+emitted earlier if "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" is specified, which makes sense in most
+environments with long sessions such as remote terminals. Sessions which match
+the "monitor" rules are never logged. It is also possible not to emit logs for
+sessions for which no data were exchanged between the client and the server, by
+specifying "<a class="xr" href="haproxy-4.2-option.html#option-dontlognull">option dontlognull</a>" in the frontend. Successful connections will
+not be logged if "<a class="xr" href="haproxy-4.2-option.html#option-dontlog-normal">option dontlog-normal</a>" is specified in the frontend.</p>
+<p>The TCP log format is internally declared as a custom log format based on the
+exact following string, which may also be used as a basis to extend the format
+if required. Refer to section <a class="xr" href="#8.2.6">8.2.6</a> "Custom log format" to see how to use this:</p>
+<pre># strict equivalent of "option tcplog"
+log-format "%ci:%cp [%t] %ft %b/%s %Tw/%Tc/%Tt %B %ts \
+            %ac/%fc/%bc/%sc/%rc %sq/%bq"</pre>
+<p>A few fields may slightly vary depending on some configuration options, those
+are marked with a star ('*') after the field name below.</p>
+<p>Example :</p>
+<pre>frontend fnt
+    mode tcp
+    option tcplog
+    log global
+    default_backend bck
+
+backend bck
+    server srv1 127.0.0.1:8000</pre>
+<pre>&gt;&gt;&gt; Feb  6 12:12:56 localhost \
+      haproxy[14387]: 10.0.1.2:33313 [06/Feb/2009:12:12:51.443] fnt \
+      bck/srv1 0/0/5007 212 -- 0/0/0/0/3 0/0</pre>
+<pre>Field   Format                                Extract from the example above
+    1   process_name '[' pid ']:'                            haproxy[14387]:
+    2   client_ip ':' client_port                             10.0.1.2:33313
+    3   '[' accept_date ']'                       [06/Feb/2009:12:12:51.443]
+    4   frontend_name                                                    fnt
+    5   backend_name '/' server_name                                bck/srv1
+    6   Tw '/' Tc '/' Tt*                                           0/0/5007
+    7   bytes_read*                                                      212
+    8   termination_state                                                 --
+    9   actconn '/' feconn '/' beconn '/' srv_conn '/' retries*    0/0/0/0/3
+   10   srv_queue '/' backend_queue                                      0/0</pre>
+<p>Detailed fields description :</p>
+<div class="manual-item">
+<p>- "client_ip" is the IP address of the client which initiated the TCP
+connection to HAProxy. If the connection was accepted on a UNIX socket
+instead, the IP address would be replaced with the word "unix". Note that
+when the connection is accepted on a socket configured with "<a class="xr" href="haproxy-5.1.html#accept-proxy">accept-proxy</a>"
+and the PROXY protocol is correctly used, or with a "<a class="xr" href="haproxy-5.1.html#accept-netscaler-cip">accept-netscaler-cip</a>"
+and the NetScaler Client IP insertion protocol is correctly used, then the
+logs will reflect the forwarded connection's information.</p>
+</div>
+<div class="manual-item">
+<p>- "client_port" is the TCP port of the client which initiated the connection.
+If the connection was accepted on a UNIX socket instead, the port would be
+replaced with the ID of the accepting socket, which is also reported in the
+stats interface.</p>
+</div>
+<div class="manual-item">
+<p>- "accept_date" is the exact date when the connection was received by HAProxy
+(which might be very slightly different from the date observed on the
+network if there was some queuing in the system's backlog). This is usually
+the same date which may appear in any upstream firewall's log. When used in
+HTTP mode, the accept_date field will be reset to the first moment the
+connection is ready to receive a new request (end of previous response for
+HTTP/1, immediately after previous request for HTTP/2).</p>
+</div>
+<div class="manual-item">
+<p>- "frontend_name" is the name of the frontend (or listener) which received
+and processed the connection.</p>
+</div>
+<div class="manual-item">
+<p>- "backend_name" is the name of the backend (or listener) which was selected
+to manage the connection to the server. This will be the same as the
+frontend if no switching rule has been applied, which is common for TCP
+applications.</p>
+</div>
+<div class="manual-item">
+<p>- "server_name" is the name of the last server to which the connection was
+sent, which might differ from the first one if there were connection errors
+and a redispatch occurred. Note that this server belongs to the backend
+which processed the request. If the connection was aborted before reaching
+a server, "&lt;NOSRV&gt;" is indicated instead of a server name.</p>
+</div>
+<div class="manual-item">
+<p>- "Tw" is the total time in milliseconds spent waiting in the various queues.
+It can be "-1" if the connection was aborted before reaching the queue.
+See "Timers" below for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "Tc" is the total time in milliseconds spent waiting for the connection to
+establish to the final server, including retries. It can be "-1" if the
+connection was aborted before a connection could be established. See
+"Timers" below for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "Tt" is the total time in milliseconds elapsed between the accept and the
+last close. It covers all possible processing. There is one exception, if
+"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" was specified, then the time counting stops at the moment
+the log is emitted. In this case, a '+' sign is prepended before the value,
+indicating that the final one will be larger. See "Timers" below for more
+details.</p>
+</div>
+<div class="manual-item">
+<p>- "bytes_read" is the total number of bytes transmitted from the server to
+the client when the log is emitted. If "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" is specified, the
+this value will be prefixed with a '+' sign indicating that the final one
+may be larger. Please note that this value is a 64-bit counter, so log
+analysis tools must be able to handle it without overflowing.</p>
+</div>
+<div class="manual-item">
+<p>- "termination_state" is the condition the session was in when the session
+ended. This indicates the session state, which side caused the end of
+session to happen, and for what reason (timeout, error, ...). The normal
+flags should be "--", indicating the session was closed by either end with
+no data remaining in buffers. See below "Session state at disconnection"
+for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "actconn" is the total number of concurrent connections on the process when
+the session was logged. It is useful to detect when some per-process system
+limits have been reached. For instance, if actconn is close to 512 when
+multiple connection errors occur, chances are high that the system limits
+the process to use a maximum of 1024 file descriptors and that all of them
+are used. See section <a class="xr" href="haproxy-3.1.html#3">3</a> "Global parameters" to find how to tune the system.</p>
+</div>
+<div class="manual-item">
+<p>- "feconn" is the total number of concurrent connections on the frontend when
+the session was logged. It is useful to estimate the amount of resource
+required to sustain high loads, and to detect when the frontend's "maxconn"
+has been reached. Most often when this value increases by huge jumps, it is
+because there is congestion on the backend servers, but sometimes it can be
+caused by a denial of service attack.</p>
+</div>
+<div class="manual-item">
+<p>- "beconn" is the total number of concurrent connections handled by the
+backend when the session was logged. It includes the total number of
+concurrent connections active on servers as well as the number of
+connections pending in queues. It is useful to estimate the amount of
+additional servers needed to support high loads for a given application.
+Most often when this value increases by huge jumps, it is because there is
+congestion on the backend servers, but sometimes it can be caused by a
+denial of service attack.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.2.html#srv_conn">srv_conn</a>" is the total number of concurrent connections still active on
+the server when the session was logged. It can never exceed the server's
+configured "maxconn" parameter. If this value is very often close or equal
+to the server's "maxconn", it means that traffic regulation is involved a
+lot, meaning that either the server's maxconn value is too low, or that
+there aren't enough servers to process the load with an optimal response
+time. When only one of the server's "<a class="xr" href="haproxy-7.3.2.html#srv_conn">srv_conn</a>" is high, it usually means
+that this server has some trouble causing the connections to take longer to
+be processed than on other servers.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-4.2-server.html#retries">retries</a>" is the number of connection retries experienced by this session
+when trying to connect to the server. It must normally be zero, unless a
+server is being stopped at the same moment the connection was attempted.
+Frequent retries generally indicate either a network problem between
+HAProxy and the server, or a misconfigured system backlog on the server
+preventing new connections from being queued. This field may optionally be
+prefixed with a '+' sign, indicating that the session has experienced a
+redispatch after the maximal retry count has been reached on the initial
+server. In this case, the server name appearing in the log is the one the
+connection was redispatched to, and not the first one, though both may
+sometimes be the same in case of hashing for instance. So as a general rule
+of thumb, when a '+' is present in front of the retry count, this count
+should not be attributed to the logged server.</p>
+</div>
+<div class="manual-item">
+<p>- "srv_queue" is the total number of requests which were processed before
+this one in the server queue. It is zero when the request has not gone
+through the server queue. It makes it possible to estimate the approximate
+server's response time by dividing the time spent in queue by the number of
+requests in the queue. It is worth noting that if a session experiences a
+redispatch and passes through two server queues, their positions will be
+cumulative. A request should not pass through both the server queue and the
+backend queue unless a redispatch occurs.</p>
+</div>
+<div class="manual-item">
+<p>- "backend_queue" is the total number of requests which were processed before
+this one in the backend's global queue. It is zero when the request has not
+gone through the global queue. It makes it possible to estimate the average
+queue length, which easily translates into a number of missing servers when
+divided by a server's "maxconn" parameter. It is worth noting that if a
+session experiences a redispatch, it may pass twice in the backend's queue,
+and then both positions will be cumulative. A request should not pass
+through both the server queue and the backend queue unless a redispatch
+occurs.</p>
+</div>
+<h3 id="8.2.3">8.2.3. HTTP log format</h3>
+<p>The HTTP format is the most complete and the best suited for HTTP proxies. It
+is enabled by when "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httplog">option httplog</a>" is specified in the frontend. It provides
+the same level of information as the TCP format with additional features which
+are specific to the HTTP protocol. Just like the TCP format, the log is usually
+emitted at the end of the session, unless "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" is specified, which
+generally only makes sense for download sites. A session which matches the
+"monitor" rules will never logged. It is also possible not to log sessions for
+which no data were sent by the client by specifying "<a class="xr" href="haproxy-4.2-option.html#option-dontlognull">option dontlognull</a>" in the
+frontend. Successful connections will not be logged if "<a class="xr" href="haproxy-4.2-option.html#option-dontlog-normal">option dontlog-normal</a>"
+is specified in the frontend.</p>
+<p>The HTTP log format is internally declared as a custom log format based on the
+exact following string, which may also be used as a basis to extend the format
+if required. Refer to section <a class="xr" href="#8.2.6">8.2.6</a> "Custom log format" to see how to use this:</p>
+<pre># strict equivalent of "option httplog"
+log-format "%ci:%cp [%tr] %ft %b/%s %TR/%Tw/%Tc/%Tr/%Ta %ST %B %CC \
+            %CS %tsc %ac/%fc/%bc/%sc/%rc %sq/%bq %hr %hs %{+Q}r"</pre>
+<p>And the CLF log format is internally declared as a custom log format based on
+this exact string:</p>
+<pre># strict equivalent of "option httplog clf"
+log-format "%{+Q}o %{-Q}ci - - [%trg] %r %ST %B \"\" \"\" %cp \
+            %ms %ft %b %s %TR %Tw %Tc %Tr %Ta %tsc %ac %fc \
+            %bc %sc %rc %sq %bq %CC %CS %hrl %hsl"</pre>
+<p>Most fields are shared with the TCP log, some being different. A few fields may
+slightly vary depending on some configuration options. Those ones are marked
+with a star ('*') after the field name below.</p>
+<p>Example :</p>
+<pre>frontend http-in
+    mode http
+    option httplog
+    log global
+    default_backend bck
+
+backend static
+    server srv1 127.0.0.1:8000</pre>
+<pre>&gt;&gt;&gt; Feb  6 12:14:14 localhost \
+      haproxy[14389]: 10.0.1.2:33317 [06/Feb/2009:12:14:14.655] http-in \
+      static/srv1 10/0/30/69/109 200 2750 - - ---- 1/1/1/1/0 0/0 {1wt.eu} \
+      {} "GET /index.html HTTP/1.1"</pre>
+<pre>Field   Format                                Extract from the example above
+    1   process_name '[' pid ']:'                            haproxy[14389]:
+    2   client_ip ':' client_port                             10.0.1.2:33317
+    3   '[' request_date ']'                      [06/Feb/2009:12:14:14.655]
+    4   frontend_name                                                http-in
+    5   backend_name '/' server_name                             static/srv1
+    6   TR '/' Tw '/' Tc '/' Tr '/' Ta*                       10/0/30/69/109
+    7   status_code                                                      200
+    8   bytes_read*                                                     2750
+    9   captured_request_cookie                                            -
+   10   captured_response_cookie                                           -
+   11   termination_state                                               ----
+   12   actconn '/' feconn '/' beconn '/' srv_conn '/' retries*    1/1/1/1/0
+   13   srv_queue '/' backend_queue                                      0/0
+   14   '{' captured_request_headers* '}'                   {haproxy.1wt.eu}
+   15   '{' captured_response_headers* '}'                                {}
+   16   '"' http_request '"'                      "GET /index.html HTTP/1.1"</pre>
+<p>Detailed fields description :</p>
+<div class="manual-item">
+<p>- "client_ip" is the IP address of the client which initiated the TCP
+connection to HAProxy. If the connection was accepted on a UNIX socket
+instead, the IP address would be replaced with the word "unix". Note that
+when the connection is accepted on a socket configured with "<a class="xr" href="haproxy-5.1.html#accept-proxy">accept-proxy</a>"
+and the PROXY protocol is correctly used, or with a "<a class="xr" href="haproxy-5.1.html#accept-netscaler-cip">accept-netscaler-cip</a>"
+and the NetScaler Client IP insertion protocol is correctly used, then the
+logs will reflect the forwarded connection's information.</p>
+</div>
+<div class="manual-item">
+<p>- "client_port" is the TCP port of the client which initiated the connection.
+If the connection was accepted on a UNIX socket instead, the port would be
+replaced with the ID of the accepting socket, which is also reported in the
+stats interface.</p>
+</div>
+<div class="manual-item">
+<p>- "request_date" is the exact date when the first byte of the HTTP request
+was received by HAProxy (log field %tr).</p>
+</div>
+<div class="manual-item">
+<p>- "frontend_name" is the name of the frontend (or listener) which received
+and processed the connection.</p>
+</div>
+<div class="manual-item">
+<p>- "backend_name" is the name of the backend (or listener) which was selected
+to manage the connection to the server. This will be the same as the
+frontend if no switching rule has been applied.</p>
+</div>
+<div class="manual-item">
+<p>- "server_name" is the name of the last server to which the connection was
+sent, which might differ from the first one if there were connection errors
+and a redispatch occurred. Note that this server belongs to the backend
+which processed the request. If the request was aborted before reaching a
+server, "&lt;NOSRV&gt;" is indicated instead of a server name. If the request was
+intercepted by the stats subsystem, "&lt;STATS&gt;" is indicated instead.</p>
+</div>
+<div class="manual-item">
+<p>- "TR" is the total time in milliseconds spent waiting for a full HTTP
+request from the client (not counting body) after the first byte was
+received. It can be "-1" if the connection was aborted before a complete
+request could be received or a bad request was received. It should
+always be very small because a request generally fits in one single packet.
+Large times here generally indicate network issues between the client and
+HAProxy or requests being typed by hand. See section <a class="xr" href="haproxy-8.5.html#8.4">8.4</a> "Timing Events"
+for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "Tw" is the total time in milliseconds spent waiting in the various queues.
+It can be "-1" if the connection was aborted before reaching the queue.
+See section <a class="xr" href="haproxy-8.5.html#8.4">8.4</a> "Timing Events" for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "Tc" is the total time in milliseconds spent waiting for the connection to
+establish to the final server, including retries. It can be "-1" if the
+request was aborted before a connection could be established. See section
+<a class="xr" href="haproxy-8.5.html#8.4">8.4</a> "Timing Events" for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "Tr" is the total time in milliseconds spent waiting for the server to send
+a full HTTP response, not counting data. It can be "-1" if the request was
+aborted before a complete response could be received. It generally matches
+the server's processing time for the request, though it may be altered by
+the amount of data sent by the client to the server. Large times here on
+"GET" requests generally indicate an overloaded server. See section <a class="xr" href="haproxy-8.5.html#8.4">8.4</a>
+"Timing Events" for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "Ta" is the time the request remained active in HAProxy, which is the total
+time in milliseconds elapsed between the first byte of the request was
+received and the last byte of response was sent. It covers all possible
+processing except the handshake (see Th) and idle time (see Ti). There is
+one exception, if "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" was specified, then the time counting
+stops at the moment the log is emitted. In this case, a '+' sign is
+prepended before the value, indicating that the final one will be larger.
+See section <a class="xr" href="haproxy-8.5.html#8.4">8.4</a> "Timing Events" for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "status_code" is the HTTP status code returned to the client. This status
+is generally set by the server, but it might also be set by HAProxy when
+the server cannot be reached or when its response is blocked by HAProxy.</p>
+</div>
+<div class="manual-item">
+<p>- "bytes_read" is the total number of bytes transmitted to the client when
+the log is emitted. This does include HTTP headers. If "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" is
+specified, this value will be prefixed with a '+' sign indicating that
+the final one may be larger. Please note that this value is a 64-bit
+counter, so log analysis tools must be able to handle it without
+overflowing.</p>
+</div>
+<div class="manual-item">
+<p>- "captured_request_cookie" is an optional "name=value" entry indicating that
+the client had this cookie in the request. The cookie name and its maximum
+length are defined by the "<a class="xr" href="haproxy-4.2-acl.html#capture-cookie">capture cookie</a>" statement in the frontend
+configuration. The field is a single dash ('-') when the option is not
+set. Only one cookie may be captured, it is generally used to track session
+ID exchanges between a client and a server to detect session crossing
+between clients due to application bugs. For more details, please consult
+the section "Capturing HTTP headers and cookies" below.</p>
+</div>
+<div class="manual-item">
+<p>- "captured_response_cookie" is an optional "name=value" entry indicating
+that the server has returned a cookie with its response. The cookie name
+and its maximum length are defined by the "<a class="xr" href="haproxy-4.2-acl.html#capture-cookie">capture cookie</a>" statement in the
+frontend configuration. The field is a single dash ('-') when the option is
+not set. Only one cookie may be captured, it is generally used to track
+session ID exchanges between a client and a server to detect session
+crossing between clients due to application bugs. For more details, please
+consult the section "Capturing HTTP headers and cookies" below.</p>
+</div>
+<div class="manual-item">
+<p>- "termination_state" is the condition the session was in when the session
+ended. This indicates the session state, which side caused the end of
+session to happen, for what reason (timeout, error, ...), just like in TCP
+logs, and information about persistence operations on cookies in the last
+two characters. The normal flags should begin with "--", indicating the
+session was closed by either end with no data remaining in buffers. See
+below "Session state at disconnection" for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "actconn" is the total number of concurrent connections on the process when
+the session was logged. It is useful to detect when some per-process system
+limits have been reached. For instance, if actconn is close to 512 or 1024
+when multiple connection errors occur, chances are high that the system
+limits the process to use a maximum of 1024 file descriptors and that all
+of them are used. See section <a class="xr" href="haproxy-3.1.html#3">3</a> "Global parameters" to find how to tune the
+system.</p>
+</div>
+<div class="manual-item">
+<p>- "feconn" is the total number of concurrent connections on the frontend when
+the session was logged. It is useful to estimate the amount of resource
+required to sustain high loads, and to detect when the frontend's "maxconn"
+has been reached. Most often when this value increases by huge jumps, it is
+because there is congestion on the backend servers, but sometimes it can be
+caused by a denial of service attack.</p>
+</div>
+<div class="manual-item">
+<p>- "beconn" is the total number of concurrent connections handled by the
+backend when the session was logged. It includes the total number of
+concurrent connections active on servers as well as the number of
+connections pending in queues. It is useful to estimate the amount of
+additional servers needed to support high loads for a given application.
+Most often when this value increases by huge jumps, it is because there is
+congestion on the backend servers, but sometimes it can be caused by a
+denial of service attack.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.2.html#srv_conn">srv_conn</a>" is the total number of concurrent connections still active on
+the server when the session was logged. It can never exceed the server's
+configured "maxconn" parameter. If this value is very often close or equal
+to the server's "maxconn", it means that traffic regulation is involved a
+lot, meaning that either the server's maxconn value is too low, or that
+there aren't enough servers to process the load with an optimal response
+time. When only one of the server's "<a class="xr" href="haproxy-7.3.2.html#srv_conn">srv_conn</a>" is high, it usually means
+that this server has some trouble causing the requests to take longer to be
+processed than on other servers.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-4.2-server.html#retries">retries</a>" is the number of connection retries experienced by this session
+when trying to connect to the server. It must normally be zero, unless a
+server is being stopped at the same moment the connection was attempted.
+Frequent retries generally indicate either a network problem between
+HAProxy and the server, or a misconfigured system backlog on the server
+preventing new connections from being queued. This field may optionally be
+prefixed with a '+' sign, indicating that the session has experienced a
+redispatch after the maximal retry count has been reached on the initial
+server. In this case, the server name appearing in the log is the one the
+connection was redispatched to, and not the first one, though both may
+sometimes be the same in case of hashing for instance. So as a general rule
+of thumb, when a '+' is present in front of the retry count, this count
+should not be attributed to the logged server.</p>
+</div>
+<div class="manual-item">
+<p>- "srv_queue" is the total number of requests which were processed before
+this one in the server queue. It is zero when the request has not gone
+through the server queue. It makes it possible to estimate the approximate
+server's response time by dividing the time spent in queue by the number of
+requests in the queue. It is worth noting that if a session experiences a
+redispatch and passes through two server queues, their positions will be
+cumulative. A request should not pass through both the server queue and the
+backend queue unless a redispatch occurs.</p>
+</div>
+<div class="manual-item">
+<p>- "backend_queue" is the total number of requests which were processed before
+this one in the backend's global queue. It is zero when the request has not
+gone through the global queue. It makes it possible to estimate the average
+queue length, which easily translates into a number of missing servers when
+divided by a server's "maxconn" parameter. It is worth noting that if a
+session experiences a redispatch, it may pass twice in the backend's queue,
+and then both positions will be cumulative. A request should not pass
+through both the server queue and the backend queue unless a redispatch
+occurs.</p>
+</div>
+<div class="manual-item">
+<p>- "captured_request_headers" is a list of headers captured in the request due
+to the presence of the "<a class="xr" href="haproxy-4.2-acl.html#capture-request-header">capture request header</a>" statement in the frontend.
+Multiple headers can be captured, they will be delimited by a vertical bar
+('|'). When no capture is enabled, the braces do not appear, causing a
+shift of remaining fields. It is important to note that this field may
+contain spaces, and that using it requires a smarter log parser than when
+it's not used. Please consult the section "Capturing HTTP headers and
+cookies" below for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "captured_response_headers" is a list of headers captured in the response
+due to the presence of the "<a class="xr" href="haproxy-4.2-acl.html#capture-response-header">capture response header</a>" statement in the
+frontend. Multiple headers can be captured, they will be delimited by a
+vertical bar ('|'). When no capture is enabled, the braces do not appear,
+causing a shift of remaining fields. It is important to note that this
+field may contain spaces, and that using it requires a smarter log parser
+than when it's not used. Please consult the section "Capturing HTTP headers
+and cookies" below for more details.</p>
+</div>
+<div class="manual-item">
+<p>- "http_request" is the complete HTTP request line, including the method,
+request and HTTP version string. Non-printable characters are encoded (see
+below the section "Non-printable characters"). This is always the last
+field, and it is always delimited by quotes and is the only one which can
+contain quotes. If new fields are added to the log format, they will be
+added before this field. This field might be truncated if the request is
+huge and does not fit in the standard syslog buffer (1024 characters). This
+is the reason why this field must always remain the last one.</p>
+</div>
+<h3 id="8.2.4">8.2.4. HTTPS log format</h3>
+<p>The HTTPS format is the best suited for HTTP over SSL connections. It is an
+extension of the HTTP format (see section <a class="xr" href="#8.2.3">8.2.3</a>) to which SSL related
+information are added. It is enabled when "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpslog">option httpslog</a>" is specified in the
+frontend. Just like the TCP and HTTP formats, the log is usually emitted at the
+end of the session, unless "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-logasap">option logasap</a>" is specified. A session which
+matches the "monitor" rules will never logged. It is also possible not to log
+sessions for which no data were sent by the client by specifying "option
+dontlognull" in the frontend. Successful connections will not be logged if
+"<a class="xr" href="haproxy-4.2-option.html#option-dontlog-normal">option dontlog-normal</a>" is specified in the frontend.</p>
+<p>The HTTPS log format is internally declared as a custom log format based on the
+exact following string, which may also be used as a basis to extend the format
+if required. Refer to section <a class="xr" href="#8.2.6">8.2.6</a> "Custom log format" to see how to use this:</p>
+<pre># strict equivalent of "option httpslog"
+log-format "%ci:%cp [%tr] %ft %b/%s %TR/%Tw/%Tc/%Tr/%Ta %ST %B %CC \
+           %CS %tsc %ac/%fc/%bc/%sc/%rc %sq/%bq %hr %hs %{+Q}r \
+           %[fc_err]/%[ssl_fc_err,hex]/%[ssl_c_err]/\
+           %[ssl_c_ca_err]/%[ssl_fc_is_resumed] %[ssl_fc_sni]/%sslv/%sslc"</pre>
+<p>This format is basically the HTTP one (see section <a class="xr" href="#8.2.3">8.2.3</a>) with new fields
+appended to it. The new fields (lines 17 and 18) will be detailed here. For the
+HTTP ones, refer to the HTTP section.</p>
+<p>Example :</p>
+<pre>frontend https-in
+    mode http
+    option httpslog
+    log global
+    bind *:443 ssl crt mycerts/srv.pem ...
+    default_backend bck
+
+backend static
+    server srv1 127.0.0.1:8000 ssl crt mycerts/clt.pem ...</pre>
+<pre>&gt;&gt;&gt; Feb  6 12:14:14 localhost \
+      haproxy[14389]: 10.0.1.2:33317 [06/Feb/2009:12:14:14.655] https-in \
+      static/srv1 10/0/30/69/109 200 2750 - - ---- 1/1/1/1/0 0/0 {1wt.eu} \
+      {} "GET /index.html HTTP/1.1" 0/0/0/0/0 \
+      1wt.eu/TLSv1.3/TLS_AES_256_GCM_SHA384</pre>
+<pre>Field   Format                                  Extract from the example above
+    1   process_name '[' pid ']:'                              haproxy[14389]:
+    2   client_ip ':' client_port                               10.0.1.2:33317
+    3   '[' request_date ']'                        [06/Feb/2009:12:14:14.655]
+    4   frontend_name                                                 https-in
+    5   backend_name '/' server_name                               static/srv1
+    6   TR '/' Tw '/' Tc '/' Tr '/' Ta*                         10/0/30/69/109
+    7   status_code                                                        200
+    8   bytes_read*                                                       2750
+    9   captured_request_cookie                                              -
+   10   captured_response_cookie                                             -
+   11   termination_state                                                 ----
+   12   actconn '/' feconn '/' beconn '/' srv_conn '/' retries*      1/1/1/1/0
+   13   srv_queue '/' backend_queue                                        0/0
+   14   '{' captured_request_headers* '}'                     {haproxy.1wt.eu}
+   15   '{' captured_response_headers* '}'                                  {}
+   16   '"' http_request '"'                        "GET /index.html HTTP/1.1"
+   17   fc_err '/' ssl_fc_err '/' ssl_c_err
+        '/' ssl_c_ca_err '/' ssl_fc_is_resumed                       0/0/0/0/0
+   18   ssl_fc_sni '/' ssl_version
+        '/' ssl_ciphers                  1wt.eu/TLSv1.3/TLS_AES_256_GCM_SHA384</pre>
+<p>Detailed fields description :</p>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.3.html#fc_err">fc_err</a>" is the status of the connection on the frontend's side. It
+corresponds to the "<a class="xr" href="haproxy-7.3.3.html#fc_err">fc_err</a>" sample fetch. See the "<a class="xr" href="haproxy-7.3.3.html#fc_err">fc_err</a>" and "<a class="xr" href="haproxy-7.3.3.html#fc_err_str">fc_err_str</a>"
+sample fetch functions for more information.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.4.html#ssl_fc_err">ssl_fc_err</a>" is the last error of the first SSL error stack that was
+raised on the connection from the frontend's perspective. It might be used
+to detect SSL handshake errors for instance. It will be 0 if everything
+went well. See the "<a class="xr" href="haproxy-7.3.4.html#ssl_fc_err">ssl_fc_err</a>" sample fetch's description for more
+information.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.4.html#ssl_c_err">ssl_c_err</a>" is the status of the client's certificate verification process.
+The handshake might be successful while having a non-null verification
+error code if it is an ignored one. See the "<a class="xr" href="haproxy-7.3.4.html#ssl_c_err">ssl_c_err</a>" sample fetch and
+the "<a class="xr" href="haproxy-5.1.html#crt-ignore-err">crt-ignore-err</a>" option.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.4.html#ssl_c_ca_err">ssl_c_ca_err</a>" is the status of the client's certificate chain verification
+process.  The handshake might be successful while having a non-null
+verification error code if it is an ignored one. See the "<a class="xr" href="haproxy-7.3.4.html#ssl_c_ca_err">ssl_c_ca_err</a>"
+sample fetch and the "<a class="xr" href="haproxy-5.1.html#ca-ignore-err">ca-ignore-err</a>" option.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.4.html#ssl_fc_is_resumed">ssl_fc_is_resumed</a>" is true if the incoming TLS session was resumed with
+the stateful cache or a stateless ticket. Don't forgot that a TLS session
+can be shared by multiple requests.</p>
+</div>
+<div class="manual-item">
+<p>- "<a class="xr" href="haproxy-7.3.4.html#ssl_fc_sni">ssl_fc_sni</a>" is the SNI (Server Name Indication) presented by the client
+to select the certificate to be used. It usually matches the host name for
+the first request of a connection. An absence of this field may indicate
+that the SNI was not sent by the client, and will lead haproxy to use the
+default certificate, or to reject the connection in case of strict-sni.</p>
+</div>
+<div class="manual-item">
+<p>- "ssl_version" is the SSL version of the frontend.</p>
+</div>
+<div class="manual-item">
+<p>- "ssl_ciphers" is the SSL cipher used for the connection.</p>
+</div>
+<h3 id="8.2.5">8.2.5. Error log format</h3>
+<p>When an incoming connection fails due to an SSL handshake or an invalid PROXY
+protocol header, HAProxy will log the event using a shorter, fixed line format,
+unless a dedicated error log format is defined through an "<a class="xr" href="haproxy-4.2-cookie.html#error-log-format">error-log-format</a>"
+line. By default, logs are emitted at the LOG_INFO level, unless the option
+"log-separate-errors" is set in the backend, in which case the LOG_ERR level
+will be used. Connections on which no data are exchanged (e.g. probes) are not
+logged if the "dontlognull" option is set.</p>
+<p>The default format looks like this :</p>
+<pre>&gt;&gt;&gt; Dec  3 18:27:14 localhost \
+      haproxy[6103]: 127.0.0.1:56059 [03/Dec/2012:17:35:10.380] frt/f1: \
+      Connection error during SSL handshake</pre>
+<pre>Field   Format                                Extract from the example above
+    1   process_name '[' pid ']:'                             haproxy[6103]:
+    2   client_ip ':' client_port                            127.0.0.1:56059
+    3   '[' accept_date ']'                       [03/Dec/2012:17:35:10.380]
+    4   frontend_name "/" bind_name ":"                              frt/f1:
+    5   message                        Connection error during SSL handshake</pre>
+<p>These fields just provide minimal information to help debugging connection
+failures.</p>
+<p>By using the "<a class="xr" href="haproxy-4.2-cookie.html#error-log-format">error-log-format</a>" directive, the legacy log format described
+above will not be used anymore, and all error log lines will follow the
+defined format.</p>
+<p>An example of reasonably complete error-log-format follows, it will report the
+source address and port, the connection accept() date, the frontend name, the
+number of active connections on the process and on thit frontend, haproxy's
+internal error identifier on the front connection, the hexadecimal OpenSSL
+error number (that can be copy-pasted to "openssl errstr" for full decoding),
+the client certificate extraction status (0 indicates no error), the client
+certificate validation status using the CA (0 indicates no error), a boolean
+indicating if the connection is new or was resumed, the optional server name
+indication (SNI) provided by the client, the SSL version name and the SSL
+ciphers used on the connection, if any. Note that backend connection errors
+are never reported here since in order for a backend connection to fail, it
+would have passed through a successful stream, hence will be available as
+regular traffic log (see option httplog or option httpslog).</p>
+<pre># detailed frontend connection error log
+error-log-format "%ci:%cp [%tr] %ft %ac/%fc %[fc_err]/\
+      %[ssl_fc_err,hex]/%[ssl_c_err]/%[ssl_c_ca_err]/%[ssl_fc_is_resumed] \
+      %[ssl_fc_sni]/%sslv/%sslc"</pre>
+<h3 id="8.2.6">8.2.6. Custom log format</h3>
+<p>When the default log formats are not sufficient, it is possible to define new
+ones in very fine details. As creating a log-format from scratch is not always
+a trivial task, it is strongly recommended to first have a look at the existing
+formats ("<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcplog">option tcplog</a>", "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httplog">option httplog</a>", "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpslog">option httpslog</a>"), pick the one
+looking the closest to the expectation, copy its "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" equivalent string
+and adjust it.</p>
+<p>HAProxy understands some log format variables. % precedes log format variables.
+Variables can take arguments using braces ('{}'), and multiple arguments are
+separated by commas within the braces. Flags may be added or removed by
+prefixing them with a '+' or '-' sign.</p>
+<p>Special variable "%o" may be used to propagate its flags to all other
+variables on the same format string. This is particularly handy with quoted
+("Q") and escaped ("E") string formats.</p>
+<p>If a variable is named between square brackets ('[' .. ']') then it is used
+as a sample expression rule (see section <a class="xr" href="haproxy-7.3.1.html#7.3">7.3</a>). This it useful to add some
+less common information such as the client's SSL certificate's DN, or to log
+the key that would be used to store an entry into a stick table.</p>
+<p>Note: spaces must be escaped. In configuration directives "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>",
+"<a class="xr" href="haproxy-4.2-http-response.html#log-format-sd">log-format-sd</a>" and "<a class="xr" href="haproxy-4.2-timeout.html#unique-id-format">unique-id-format</a>", spaces are considered as
+delimiters and are merged. In order to emit a verbatim '%', it must be
+preceded by another '%' resulting in '%%'.</p>
+<p>Note: when using the RFC5424 syslog message format, the characters '"',
+'\' and ']' inside PARAM-VALUE should be escaped with '\' as prefix (see
+https://tools.ietf.org/html/rfc5424#section-6.3.3 for more details). In
+such cases, the use of the flag "E" should be considered.</p>
+<p>Flags are :</p>
+<div class="manual-item">
+<p>* Q: quote a string</p>
+</div>
+<div class="manual-item">
+<p>* X: hexadecimal representation (IPs, Ports, %Ts, %rt, %pid)</p>
+</div>
+<div class="manual-item">
+<p>* E: escape characters '"', '\' and ']' in a string with '\' as prefix
+(intended purpose is for the RFC5424 structured-data log formats)</p>
+</div>
+<p>Example:</p>
+<pre>log-format %T\ %t\ Some\ Text
+log-format %{+Q}o\ %t\ %s\ %{-Q}r
+
+log-format-sd %{+Q,+E}o\ [exampleSDID@1234\ header=%[capture.req.hdr(0)]]</pre>
+<p>Please refer to the table below for currently defined variables :</p>
+<pre>+---+------+-----------------------------------------------+-------------+
+| R | var  | field name (8.2.2 and 8.2.3 for description)  | type        |
++---+------+-----------------------------------------------+-------------+
+|   | %o   | special variable, apply flags on all next var |             |
++---+------+-----------------------------------------------+-------------+
+|   | %B   | bytes_read           (from server to client)  | numeric     |
+| H | %CC  | captured_request_cookie                       | string      |
+| H | %CS  | captured_response_cookie                      | string      |
+|   | %H   | hostname                                      | string      |
+| H | %HM  | HTTP method (ex: POST)                        | string      |
+| H | %HP  | HTTP request URI without query string         | string      |
+| H | %HPO | HTTP path only (without host nor query string)| string      |
+| H | %HQ  | HTTP request URI query string (ex: ?bar=baz)  | string      |
+| H | %HU  | HTTP request URI (ex: /foo?bar=baz)           | string      |
+| H | %HV  | HTTP version (ex: HTTP/1.0)                   | string      |
+|   | %ID  | unique-id                                     | string      |
+|   | %ST  | status_code                                   | numeric     |
+|   | %T   | gmt_date_time                                 | date        |
+| H | %Ta  | Active time of the request (from TR to end)   | numeric     |
+|   | %Tc  | Tc                                            | numeric     |
+|   | %Td  | Td = Tt - (Tq + Tw + Tc + Tr)                 | numeric     |
+|   | %Tl  | local_date_time                               | date        |
+|   | %Th  | connection handshake time (SSL, PROXY proto)  | numeric     |
+| H | %Ti  | idle time before the HTTP request             | numeric     |
+| H | %Tq  | Th + Ti + TR                                  | numeric     |
+| H | %TR  | time to receive the full request from 1st byte| numeric     |
+| H | %Tr  | Tr (response time)                            | numeric     |
+|   | %Ts  | timestamp                                     | numeric     |
+|   | %Tt  | Tt                                            | numeric     |
+|   | %Tu  | Tu                                            | numeric     |
+|   | %Tw  | Tw                                            | numeric     |
+|   | %U   | bytes_uploaded       (from client to server)  | numeric     |
+|   | %ac  | actconn                                       | numeric     |
+|   | %b   | backend_name                                  | string      |
+|   | %bc  | beconn      (backend concurrent connections)  | numeric     |
+|   | %bi  | backend_source_ip       (connecting address)  | IP          |
+|   | %bp  | backend_source_port     (connecting address)  | numeric     |
+|   | %bq  | backend_queue                                 | numeric     |
+|   | %ci  | client_ip                 (accepted address)  | IP          |
+|   | %cp  | client_port               (accepted address)  | numeric     |
+|   | %f   | frontend_name                                 | string      |
+|   | %fc  | feconn     (frontend concurrent connections)  | numeric     |
+|   | %fi  | frontend_ip              (accepting address)  | IP          |
+|   | %fp  | frontend_port            (accepting address)  | numeric     |
+|   | %ft  | frontend_name_transport ('~' suffix for SSL)  | string      |
+|   | %lc  | frontend_log_counter                          | numeric     |
+|   | %hr  | captured_request_headers default style        | string      |
+|   | %hrl | captured_request_headers CLF style            | string list |
+|   | %hs  | captured_response_headers default style       | string      |
+|   | %hsl | captured_response_headers CLF style           | string list |
+|   | %ms  | accept date milliseconds (left-padded with 0) | numeric     |
+|   | %pid | PID                                           | numeric     |
+| H | %r   | http_request                                  | string      |
+|   | %rc  | retries                                       | numeric     |
+|   | %rt  | request_counter (HTTP req or TCP session)     | numeric     |
+|   | %s   | server_name                                   | string      |
+|   | %sc  | srv_conn     (server concurrent connections)  | numeric     |
+|   | %si  | server_IP                   (target address)  | IP          |
+|   | %sp  | server_port                 (target address)  | numeric     |
+|   | %sq  | srv_queue                                     | numeric     |
+| S | %sslc| ssl_ciphers (ex: AES-SHA)                     | string      |
+| S | %sslv| ssl_version (ex: TLSv1)                       | string      |
+|   | %t   | date_time      (with millisecond resolution)  | date        |
+| H | %tr  | date_time of HTTP request                     | date        |
+| H | %trg | gmt_date_time of start of HTTP request        | date        |
+| H | %trl | local_date_time of start of HTTP request      | date        |
+|   | %ts  | termination_state                             | string      |
+| H | %tsc | termination_state with cookie status          | string      |
++---+------+-----------------------------------------------+-------------+</pre>
+<pre>R = Restrictions : H = mode http only ; S = SSL only</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 8 to 8.2 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

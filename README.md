@@ -5,8 +5,9 @@ A course on load balancing with real HAProxy, nginx and Linux, in the browser, o
 
 - [`docs/course-plan.md`](docs/course-plan.md): every chapter and lesson
 - [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is made and tested
+- [`docs/manuals.md`](docs/manuals.md): the manuals that the course ships, their licences, and how they are built
 - `chapters/`: one folder for each chapter. `site/`: the parts that all lessons share. `guest/`: the Linux machine, and how it is built
-- `build.py` makes the pages. Nothing generated is committed
+- `build.py` makes the pages. Nothing generated is committed, except the manual set in `site/manuals/`
 
 It follows the rules of [course-and-lab-shared](https://github.com/snowch-labs/course-and-lab-shared), and began with the lessons and the machine of
 [Network Lab](https://github.com/snowch-labs/network-lab).
@@ -15,4 +16,5 @@ It follows the rules of [course-and-lab-shared](https://github.com/snowch-labs/c
 tests/setup.sh && python3 -B build.py --check && node tests/lesson.mjs 6
 ```
 
-MIT licence. The software in the machine keeps its own licences: see [`site/machine/NOTICE.txt`](site/machine/NOTICE.txt).
+MIT licence. The software in the machine keeps its own licences: see [`site/machine/NOTICE.txt`](site/machine/NOTICE.txt). So does each manual: see
+[`site/manuals/LICENCES.md`](site/manuals/LICENCES.md).

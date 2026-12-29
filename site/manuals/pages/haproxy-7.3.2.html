@@ -1,0 +1,412 @@
+<article class="man-page doc-page" data-page="haproxy-7.3.2" lang="en">
+<h3 id="7.3.2">7.3.2. Fetching samples from internal states</h3>
+<p>A first set of sample fetch methods applies to internal information which does
+not even relate to any client information. These ones are sometimes used with
+"monitor-fail" directives to report an internal status to external watchers.
+The sample fetch methods described in this section are usable anywhere.</p>
+<h3 class="keyword" id="always_false">always_false : boolean</h3>
+<p>Always returns the boolean "false" value. It may be used with ACLs as a
+temporary replacement for another one when adjusting configurations.</p>
+<h3 class="keyword" id="always_true">always_true : boolean</h3>
+<p>Always returns the boolean "true" value. It may be used with ACLs as a
+temporary replacement for another one when adjusting configurations.</p>
+<h3 class="keyword" id="avg_queue">avg_queue([&lt;backend&gt;]) : integer</h3>
+<p>Returns the total number of queued connections of the designated backend
+divided by the number of active servers. The current backend is used if no
+backend is specified. This is very similar to "<a class="xr" href="#queue">queue</a>" except that the size of
+the farm is considered, in order to give a more accurate measurement of the
+time it may take for a new connection to be processed. The main usage is with
+ACL to return a sorry page to new users when it becomes certain they will get
+a degraded service, or to pass to the backend servers in a header so that
+they decide to work in degraded mode or to disable some functions to speed up
+the processing a bit. Note that in the event there would not be any active
+server anymore, twice the number of queued connections would be considered as
+the measured value. This is a fair estimate, as we expect one server to get
+back soon anyway, but we still prefer to send new traffic to another backend
+if in better shape. See also the "<a class="xr" href="#queue">queue</a>", "<a class="xr" href="#be_conn">be_conn</a>", and "<a class="xr" href="#be_sess_rate">be_sess_rate</a>"
+sample fetches.</p>
+<h3 class="keyword" id="be_conn">be_conn([&lt;backend&gt;]) : integer</h3>
+<p>Applies to the number of currently established connections on the backend,
+possibly including the connection being evaluated. If no backend name is
+specified, the current one is used. But it is also possible to check another
+backend. It can be used to use a specific farm when the nominal one is full.
+See also the "<a class="xr" href="#fe_conn">fe_conn</a>", "<a class="xr" href="#queue">queue</a>", "<a class="xr" href="#be_conn_free">be_conn_free</a>", and "<a class="xr" href="#be_sess_rate">be_sess_rate</a>" criteria.</p>
+<h3 class="keyword" id="be_conn_free">be_conn_free([&lt;backend&gt;]) : integer</h3>
+<p>Returns an integer value corresponding to the number of available connections
+across available servers in the backend. Queue slots are not included. Backup
+servers are also not included, unless all other servers are down. If no
+backend name is specified, the current one is used. But it is also possible
+to check another backend. It can be used to use a specific farm when the
+nominal one is full. See also the "<a class="xr" href="#be_conn">be_conn</a>", "<a class="xr" href="#connslots">connslots</a>", and "<a class="xr" href="#srv_conn_free">srv_conn_free</a>"
+criteria.</p>
+<p>OTHER CAVEATS AND NOTES: if any of the server maxconn, or maxqueue is 0
+(meaning unlimited), then this fetch clearly does not make sense, in which
+case the value returned will be -1.</p>
+<h3 class="keyword" id="be_sess_rate">be_sess_rate([&lt;backend&gt;]) : integer</h3>
+<p>Returns an integer value corresponding to the sessions creation rate on the
+backend, in number of new sessions per second. This is used with ACLs to
+switch to an alternate backend when an expensive or fragile one reaches too
+high a session rate, or to limit abuse of service (e.g. prevent sucking of an
+online dictionary). It can also be useful to add this element to logs using a
+log-format directive.</p>
+<p>Example :</p>
+<pre># Redirect to an error page if the dictionary is requested too often
+backend dynamic
+    mode http
+    acl being_scanned be_sess_rate gt 100
+    redirect location /denied.html if being_scanned</pre>
+<h3 class="keyword" id="bin">bin(&lt;hex&gt;) : bin</h3>
+<p>Returns a binary chain. The input is the hexadecimal representation
+of the string.</p>
+<h3 class="keyword" id="bool">bool(&lt;bool&gt;) : bool</h3>
+<p>Returns a boolean value. &lt;bool&gt; can be 'true', 'false', '1' or '0'.
+'false' and '0' are the same. 'true' and '1' are the same.</p>
+<h3 class="keyword" id="connslots">connslots([&lt;backend&gt;]) : integer</h3>
+<p>Returns an integer value corresponding to the number of connection slots
+still available in the backend, by totaling the maximum amount of
+connections on all servers and the maximum queue size. This is probably only
+used with ACLs.</p>
+<p>The basic idea here is to be able to measure the number of connection "slots"
+still available (connection + queue), so that anything beyond that (intended
+usage; see "<a class="xr" href="haproxy-4.2-timeout.html#use_backend">use_backend</a>" keyword) can be redirected to a different backend.</p>
+<p>'connslots' = number of available server connection slots, + number of
+available server queue slots.</p>
+<p>Note that while "<a class="xr" href="#fe_conn">fe_conn</a>" may be used, "<a class="xr" href="#connslots">connslots</a>" comes in especially
+useful when you have a case of traffic going to one single ip, splitting into
+multiple backends (perhaps using ACLs to do name-based load balancing) and
+you want to be able to differentiate between different backends, and their
+available "<a class="xr" href="#connslots">connslots</a>". Also, whereas "<a class="xr" href="#nbsrv">nbsrv</a>" only measures servers that are
+actually *down*, this fetch is more fine-grained and looks into the number of
+available connection slots as well. See also "<a class="xr" href="#queue">queue</a>" and "<a class="xr" href="#avg_queue">avg_queue</a>".</p>
+<p>OTHER CAVEATS AND NOTES: at this point in time, the code does not take care
+of dynamic connections. Also, if any of the server maxconn, or maxqueue is 0,
+then this fetch clearly does not make sense, in which case the value returned
+will be -1.</p>
+<h3 class="keyword" id="cpu_calls">cpu_calls : integer</h3>
+<p>Returns the number of calls to the task processing the stream or current
+request since it was allocated. This number is reset for each new request on
+the same connections in case of HTTP keep-alive. This value should usually be
+low and stable (around 2 calls for a typically simple request) but may become
+high if some processing (compression, caching or analysis) is performed. This
+is purely for performance monitoring purposes.</p>
+<h3 class="keyword" id="cpu_ns_avg">cpu_ns_avg : integer</h3>
+<p>Returns the average number of nanoseconds spent in each call to the task
+processing the stream or current request. This number is reset for each new
+request on the same connections in case of HTTP keep-alive. This value
+indicates the overall cost of processing the request or the connection for
+each call. There is no good nor bad value but the time spent in a call
+automatically causes latency for other processing (see lat_ns_avg below),
+and may affect other connection's apparent response time. Certain operations
+like compression, complex regex matching or heavy Lua operations may directly
+affect this value, and having it in the logs will make it easier to spot the
+faulty processing that needs to be fixed to recover decent performance.
+Note: this value is exactly cpu_ns_tot divided by cpu_calls.</p>
+<h3 class="keyword" id="cpu_ns_tot">cpu_ns_tot : integer</h3>
+<p>Returns the total number of nanoseconds spent in each call to the task
+processing the stream or current request. This number is reset for each new
+request on the same connections in case of HTTP keep-alive. This value
+indicates the overall cost of processing the request or the connection for
+each call. There is no good nor bad value but the time spent in a call
+automatically causes latency for other processing (see lat_ns_avg below),
+induces CPU costs on the machine, and may affect other connection's apparent
+response time. Certain operations like compression, complex regex matching or
+heavy Lua operations may directly affect this value, and having it in the
+logs will make it easier to spot the faulty processing that needs to be fixed
+to recover decent performance. The value may be artificially high due to a
+high cpu_calls count, for example when processing many HTTP chunks, and for
+this reason it is often preferred to log cpu_ns_avg instead.</p>
+<h3 class="keyword" id="date">date([&lt;offset&gt;],[&lt;unit&gt;]) : integer</h3>
+<p>Returns the current date as the epoch (number of seconds since 01/01/1970).</p>
+<p>If an offset value is specified, then it is added to the current date before
+returning the value. This is particularly useful to compute relative dates,
+as both positive and negative offsets are allowed.
+It is useful combined with the http_date converter.</p>
+<p>&lt;unit&gt; is facultative, and can be set to "s" for seconds (default behavior),
+"ms" for  milliseconds or "us" for microseconds.
+If unit is set, return value is an integer reflecting either seconds,
+milliseconds or microseconds since epoch, plus offset.
+It is useful when a time resolution of less than a second is needed.</p>
+<p>Example :</p>
+<pre># set an expires header to now+1 hour in every response
+http-response set-header Expires %[date(3600),http_date]
+
+# set an expires header to now+1 hour in every response, with
+# millisecond granularity
+http-response set-header Expires %[date(3600000,ms),http_date(0,ms)]</pre>
+<h3 class="keyword" id="date_us">date_us : integer</h3>
+<p>Return the microseconds part of the date (the "second" part is returned by
+date sample). This sample is coherent with the date sample as it is comes
+from the same timeval structure.</p>
+<h3 class="keyword" id="env">env(&lt;name&gt;) : string</h3>
+<p>Returns a string containing the value of environment variable &lt;name&gt;. As a
+reminder, environment variables are per-process and are sampled when the
+process starts. This can be useful to pass some information to a next hop
+server, or with ACLs to take specific action when the process is started a
+certain way.</p>
+<p>Examples :</p>
+<pre># Pass the Via header to next hop with the local hostname in it
+http-request add-header Via 1.1\ %[env(HOSTNAME)]
+
+# reject cookie-less requests when the STOP environment variable is set
+http-request deny if !{ req.cook(SESSIONID) -m found } { env(STOP) -m found }</pre>
+<h3 class="keyword" id="fe_conn">fe_conn([&lt;frontend&gt;]) : integer</h3>
+<p>Returns the number of currently established connections on the frontend,
+possibly including the connection being evaluated. If no frontend name is
+specified, the current one is used. But it is also possible to check another
+frontend. It can be used to return a sorry page before hard-blocking, or to
+use a specific backend to drain new requests when the farm is considered
+full. This is mostly used with ACLs but can also be used to pass some
+statistics to servers in HTTP headers. See also the "<a class="xr" href="haproxy-7.3.3.html#dst_conn">dst_conn</a>", "<a class="xr" href="#be_conn">be_conn</a>",
+"<a class="xr" href="#fe_sess_rate">fe_sess_rate</a>" fetches.</p>
+<h3 class="keyword" id="fe_req_rate">fe_req_rate([&lt;frontend&gt;]) : integer</h3>
+<p>Returns an integer value corresponding to the number of HTTP requests per
+second sent to a frontend. This number can differ from "<a class="xr" href="#fe_sess_rate">fe_sess_rate</a>" in
+situations where client-side keep-alive is enabled.</p>
+<h3 class="keyword" id="fe_sess_rate">fe_sess_rate([&lt;frontend&gt;]) : integer</h3>
+<p>Returns an integer value corresponding to the sessions creation rate on the
+frontend, in number of new sessions per second. This is used with ACLs to
+limit the incoming session rate to an acceptable range in order to prevent
+abuse of service at the earliest moment, for example when combined with other
+layer 4 ACLs in order to force the clients to wait a bit for the rate to go
+down below the limit. It can also be useful to add this element to logs using
+a log-format directive. See also the "<a class="xr" href="haproxy-4.2-server.html#rate-limit-sessions">rate-limit sessions</a>" directive for use
+in frontends.</p>
+<p>Example :</p>
+<pre># This frontend limits incoming mails to 10/s with a max of 100
+# concurrent connections. We accept any connection below 10/s, and
+# force excess clients to wait for 100 ms. Since clients are limited to
+# 100 max, there cannot be more than 10 incoming mails per second.
+frontend mail
+    bind :25
+    mode tcp
+    maxconn 100
+    acl too_fast fe_sess_rate ge 10
+    tcp-request inspect-delay 100ms
+    tcp-request content accept if ! too_fast
+    tcp-request content accept if WAIT_END</pre>
+<h3 class="keyword" id="hostname">hostname : string</h3>
+<p>Returns the system hostname.</p>
+<h3 class="keyword" id="int">int(&lt;integer&gt;) : signed integer</h3>
+<p>Returns a signed integer.</p>
+<h3 class="keyword" id="ipv4">ipv4(&lt;ipv4&gt;) : ipv4</h3>
+<p>Returns an ipv4.</p>
+<h3 class="keyword" id="ipv6">ipv6(&lt;ipv6&gt;) : ipv6</h3>
+<p>Returns an ipv6.</p>
+<h3 class="keyword" id="last_rule_file">last_rule_file : string</h3>
+<p>This returns the name of the configuration file containing the last final
+rule that was matched during stream analysis. A final rule is one that
+terminates the evaluation of the rule set (like an "accept", "deny" or
+"<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>"). This works for TCP request and response rules acting on the
+"content" rulesets, and on HTTP rules from "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>", "<a class="xr" href="haproxy-4.2-http-response.html#http-response">http-response</a>"
+and "<a class="xr" href="haproxy-4.2-http-check.html#http-after-response">http-after-response</a>" rule sets. The legacy "<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>" rulesets are not
+supported (such information is not stored there), and neither "tcp-request
+connection" nor "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-session">tcp-request session</a>" rulesets are supported because the
+information is stored at the stream level and streams do not exist during
+these rules. The main purpose of this function is to be able to report in
+logs where was the rule that gave the final verdict, in order to help
+figure why a request was denied for example. See also "<a class="xr" href="#last_rule_line">last_rule_line</a>".</p>
+<h3 class="keyword" id="last_rule_line">last_rule_line : integer</h3>
+<p>This returns the line number in the configuration file where is located the
+last final rule that was matched during stream analysis. A final rule is one
+that terminates the evaluation of the rule set (like an "accept", "deny" or
+"<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>"). This works for TCP request and response rules acting on the
+"content" rulesets, and on HTTP rules from "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>", "<a class="xr" href="haproxy-4.2-http-response.html#http-response">http-response</a>"
+and "<a class="xr" href="haproxy-4.2-http-check.html#http-after-response">http-after-response</a>" rule sets. The legacy "<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>" rulesets are not
+supported (such information is not stored there), and neither "tcp-request
+connection" nor "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-session">tcp-request session</a>" rulesets are supported because the
+information is stored at the stream level and streams do not exist during
+these rules. The main purpose of this function is to be able to report in
+logs where was the rule that gave the final verdict, in order to help
+figure why a request was denied for example. See also "<a class="xr" href="#last_rule_file">last_rule_file</a>".</p>
+<h3 class="keyword" id="lat_ns_avg">lat_ns_avg : integer</h3>
+<p>Returns the average number of nanoseconds spent between the moment the task
+handling the stream is woken up and the moment it is effectively called. This
+number is reset for each new request on the same connections in case of HTTP
+keep-alive. This value indicates the overall latency inflicted to the current
+request by all other requests being processed in parallel, and is a direct
+indicator of perceived performance due to noisy neighbours. In order to keep
+the value low, it is possible to reduce the scheduler's run queue depth using
+"<a class="xr" href="haproxy-3.2.html#tune.runqueue-depth">tune.runqueue-depth</a>", to reduce the number of concurrent events processed at
+once using "<a class="xr" href="haproxy-3.2.html#tune.maxpollevents">tune.maxpollevents</a>", to decrease the stream's nice value using
+the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" option on the "bind" lines or in the frontend, to enable low
+latency scheduling using "<a class="xr" href="haproxy-3.2.html#tune.sched.low-latency">tune.sched.low-latency</a>", or to look for other heavy
+requests in logs (those exhibiting large values of "<a class="xr" href="#cpu_ns_avg">cpu_ns_avg</a>"), whose
+processing needs to be adjusted or fixed. Compression of large buffers could
+be a culprit, like heavy regex or long lists of regex. Note: this value is
+exactly lat_ns_tot divided by cpu_calls.</p>
+<h3 class="keyword" id="lat_ns_tot">lat_ns_tot : integer</h3>
+<p>Returns the total number of nanoseconds spent between the moment the task
+handling the stream is woken up and the moment it is effectively called. This
+number is reset for each new request on the same connections in case of HTTP
+keep-alive. This value indicates the overall latency inflicted to the current
+request by all other requests being processed in parallel, and is a direct
+indicator of perceived performance due to noisy neighbours. In order to keep
+the value low, it is possible to reduce the scheduler's run queue depth using
+"<a class="xr" href="haproxy-3.2.html#tune.runqueue-depth">tune.runqueue-depth</a>", to reduce the number of concurrent events processed at
+once using "<a class="xr" href="haproxy-3.2.html#tune.maxpollevents">tune.maxpollevents</a>", to decrease the stream's nice value using
+the "<a class="xr" href="haproxy-5.1.html#nice">nice</a>" option on the "bind" lines or in the frontend, to enable low
+latency scheduling using "<a class="xr" href="haproxy-3.2.html#tune.sched.low-latency">tune.sched.low-latency</a>", or to look for other heavy
+requests in logs (those exhibiting large values of "<a class="xr" href="#cpu_ns_avg">cpu_ns_avg</a>"), whose
+processing needs to be adjusted or fixed. Compression of large buffers could
+be a culprit, like heavy regex or long lists of regex. Note: while it
+may intuitively seem that the total latency adds to a transfer time, it is
+almost never true because while a task waits for the CPU, network buffers
+continue to fill up and the next call will process more at once. The value
+may be artificially high due to a high cpu_calls count, for example when
+processing many HTTP chunks, and for this reason it is often preferred to log
+lat_ns_avg instead, which is a more relevant performance indicator.</p>
+<h3 class="keyword" id="meth">meth(&lt;method&gt;) : method</h3>
+<p>Returns a method.</p>
+<h3 class="keyword" id="nbsrv">nbsrv([&lt;backend&gt;]) : integer</h3>
+<p>Returns an integer value corresponding to the number of usable servers of
+either the current backend or the named backend. This is mostly used with
+ACLs but can also be useful when added to logs. This is normally used to
+switch to an alternate backend when the number of servers is too low to
+to handle some load. It is useful to report a failure when combined with
+"<a class="xr" href="haproxy-4.2-http-response.html#monitor-fail">monitor fail</a>".</p>
+<h3 class="keyword" id="prio_class">prio_class : integer</h3>
+<p>Returns the priority class of the current session for http mode or connection
+for tcp mode. The value will be that set by the last call to "http-request
+set-priority-class" or "<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-content-set-priority-class">tcp-request content set-priority-class</a>".</p>
+<h3 class="keyword" id="prio_offset">prio_offset : integer</h3>
+<p>Returns the priority offset of the current session for http mode or
+connection for tcp mode. The value will be that set by the last call to
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-set-priority-offset">http-request set-priority-offset</a>" or "tcp-request content
+set-priority-offset".</p>
+<h3 class="keyword" id="proc">proc : integer</h3>
+<p>Always returns value 1 (historically it would return the calling process
+number).</p>
+<h3 class="keyword" id="queue">queue([&lt;backend&gt;]) : integer</h3>
+<p>Returns the total number of queued connections of the designated backend,
+including all the connections in server queues. If no backend name is
+specified, the current one is used, but it is also possible to check another
+one. This is useful with ACLs or to pass statistics to backend servers. This
+can be used to take actions when queuing goes above a known level, generally
+indicating a surge of traffic or a massive slowdown on the servers. One
+possible action could be to reject new users but still accept old ones. See
+also the "<a class="xr" href="#avg_queue">avg_queue</a>", "<a class="xr" href="#be_conn">be_conn</a>", and "<a class="xr" href="#be_sess_rate">be_sess_rate</a>" fetches.</p>
+<h3 class="keyword" id="rand">rand([&lt;range&gt;]) : integer</h3>
+<p>Returns a random integer value within a range of &lt;range&gt; possible values,
+starting at zero. If the range is not specified, it defaults to 2^32, which
+gives numbers between 0 and 4294967295. It can be useful to pass some values
+needed to take some routing decisions for example, or just for debugging
+purposes. This random must not be used for security purposes.</p>
+<h3 class="keyword" id="srv_conn">srv_conn([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer value corresponding to the number of currently established
+connections on the designated server, possibly including the connection being
+evaluated. If &lt;backend&gt; is omitted, then the server is looked up in the
+current backend. It can be used to use a specific farm when one server is
+full, or to inform the server about our view of the number of active
+connections with it. See also the "<a class="xr" href="#fe_conn">fe_conn</a>", "<a class="xr" href="#be_conn">be_conn</a>", "<a class="xr" href="#queue">queue</a>", and
+"<a class="xr" href="#srv_conn_free">srv_conn_free</a>" fetch methods.</p>
+<h3 class="keyword" id="srv_conn_free">srv_conn_free([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer value corresponding to the number of available connections
+on the designated server, possibly including the connection being evaluated.
+The value does not include queue slots. If &lt;backend&gt; is omitted, then the
+server is looked up in the current backend. It can be used to use a specific
+farm when one server is full, or to inform the server about our view of the
+number of active connections with it. See also the "<a class="xr" href="#be_conn_free">be_conn_free</a>" and
+"<a class="xr" href="#srv_conn">srv_conn</a>" fetch methods.</p>
+<p>OTHER CAVEATS AND NOTES: If the server maxconn is 0, then this fetch clearly
+does not make sense, in which case the value returned will be -1.</p>
+<h3 class="keyword" id="srv_is_up">srv_is_up([&lt;backend&gt;/]&lt;server&gt;) : boolean</h3>
+<p>Returns true when the designated server is UP, and false when it is either
+DOWN or in maintenance mode. If &lt;backend&gt; is omitted, then the server is
+looked up in the current backend. It is mainly used to take action based on
+an external status reported via a health check (e.g. a geographical site's
+availability). Another possible use which is more of a hack consists in
+using dummy servers as boolean variables that can be enabled or disabled from
+the CLI, so that rules depending on those ACLs can be tweaked in realtime.</p>
+<h3 class="keyword" id="srv_queue">srv_queue([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer value corresponding to the number of connections currently
+pending in the designated server's queue. If &lt;backend&gt; is omitted, then the
+server is looked up in the current backend. It can sometimes be used together
+with the "<a class="xr" href="haproxy-4.2-timeout.html#use-server">use-server</a>" directive to force to use a known faster server when it
+is not much loaded. See also the "<a class="xr" href="#srv_conn">srv_conn</a>", "<a class="xr" href="#avg_queue">avg_queue</a>" and "<a class="xr" href="#queue">queue</a>" sample
+fetch methods.</p>
+<h3 class="keyword" id="srv_sess_rate">srv_sess_rate([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer corresponding to the sessions creation rate on the
+designated server, in number of new sessions per second. If &lt;backend&gt; is
+omitted, then the server is looked up in the current backend. This is mostly
+used with ACLs but can make sense with logs too. This is used to switch to an
+alternate backend when an expensive or fragile one reaches too high a session
+rate, or to limit abuse of service (e.g. prevent latent requests from
+overloading servers).</p>
+<p>Example :</p>
+<pre># Redirect to a separate back
+acl srv1_full srv_sess_rate(be1/srv1) gt 50
+acl srv2_full srv_sess_rate(be1/srv2) gt 50
+use_backend be2 if srv1_full or srv2_full</pre>
+<h3 class="keyword" id="srv_iweight">srv_iweight([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer corresponding to the server's initial weight. If &lt;backend&gt;
+is omitted, then the server is looked up in the current backend. See also
+"<a class="xr" href="#srv_weight">srv_weight</a>" and "<a class="xr" href="#srv_uweight">srv_uweight</a>".</p>
+<h3 class="keyword" id="srv_uweight">srv_uweight([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer corresponding to the user visible server's weight. If
+&lt;backend&gt; is omitted, then the server is looked up in the current
+backend. See also "<a class="xr" href="#srv_weight">srv_weight</a>" and "<a class="xr" href="#srv_iweight">srv_iweight</a>".</p>
+<h3 class="keyword" id="srv_weight">srv_weight([&lt;backend&gt;/]&lt;server&gt;) : integer</h3>
+<p>Returns an integer corresponding to the current (or effective) server's
+weight. If &lt;backend&gt; is omitted, then the server is looked up in the current
+backend. See also "<a class="xr" href="#srv_iweight">srv_iweight</a>" and "<a class="xr" href="#srv_uweight">srv_uweight</a>".</p>
+<h3 class="keyword" id="stopping">stopping : boolean</h3>
+<p>Returns TRUE if the process calling the function is currently stopping. This
+can be useful for logging, or for relaxing certain checks or helping close
+certain connections upon graceful shutdown.</p>
+<h3 class="keyword" id="str">str(&lt;string&gt;) : string</h3>
+<pre>Returns a string.</pre>
+<h3 class="keyword" id="table_avl">table_avl([&lt;table&gt;]) : integer</h3>
+<p>Returns the total number of available entries in the current proxy's
+stick-table or in the designated stick-table. See also table_cnt.</p>
+<h3 class="keyword" id="table_cnt">table_cnt([&lt;table&gt;]) : integer</h3>
+<p>Returns the total number of entries currently in use in the current proxy's
+stick-table or in the designated stick-table. See also src_conn_cnt and
+table_avl for other entry counting methods.</p>
+<h3 class="keyword" id="thread">thread : integer</h3>
+<p>Returns an integer value corresponding to the position of the thread calling
+the function, between 0 and (global.nbthread-1). This is useful for logging
+and debugging purposes.</p>
+<h3 class="keyword" id="uuid">uuid([&lt;version&gt;]) : string</h3>
+<p>Returns a UUID following the RFC4122 standard. If the version is not
+specified, a UUID version 4 (fully random) is returned.
+Currently, only version 4 is supported.</p>
+<h3 class="keyword" id="var">var(&lt;var-name&gt;[,&lt;default&gt;]) : undefined</h3>
+<p>Returns a variable with the stored type. If the variable is not set, the
+sample fetch fails, unless a default value is provided, in which case it will
+return it as a string. Empty strings are permitted. The name of the variable
+starts with an indication about its scope. The scopes allowed are:</p>
+<dl>
+<dt id="var-proc"><code>"proc" : the variable is shared with the whole process</code></dt>
+<dt id="sess"><code>"sess" : the variable is shared with the whole session</code></dt>
+<dt id="txn"><code>"txn"  :</code></dt>
+<dd>
+<p>the variable is shared with the transaction (request and
+response),</p>
+</dd>
+</dl>
+<dl>
+<dt id="req"><code>"req"  :</code></dt>
+<dd>
+<p>the variable is shared only during request processing,</p>
+</dd>
+</dl>
+<dl>
+<dt id="res"><code>"res"  :</code></dt>
+<dd>
+<p>the variable is shared only during response processing.</p>
+</dd>
+</dl>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 7.3.2 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>
