@@ -1,0 +1,17 @@
+=== intro
+<p>The shop has the address 10.0.9.1, which no machine has. A rule on lb sends its visitors to the web servers in turn. Three things happened this morning: the web server on web2 was stopped for a repair, web1 was set up again, and visitors began to complain.</p>
+
+=== fix picture
+{"alt": "Visitors ask 10.0.9.1. Their connections come to lb, where a rule sends each one to web1, web2 or web3. The web server on web2 is off.", "caption": "The web server on web2 is off", "off": ["web2"], "middle": [["lb", "the rule"]]}
+
+=== fix
+<p><strong>Only every third visitor gets a page.</strong> There are two faults, in different places. The time that a visitor waits can tell you which fault they met.</p>
+<p><strong>Should work:</strong> every visitor gets a page, and web1 and web3 both answer. The web server on web2 stays off.</p>
+<p class="step-how">Use the file for a fault in the rule, and the terminals for a fault on a server. Then choose <strong>Check</strong>.</p>
+
+=== question
+<p>A rule that counts gives a visitor another server each time. The shop now wants the opposite: the same visitor should always come to the same server. For that, the number must be calculated from the visitor's address.</p>
+<p>Open the <a href="https://manpages.debian.org/bookworm/nftables/nft.8.en.html">manual of nft</a>, and search it for <code>numgen</code> and what follows it. Which word takes the place of <code>numgen</code> in such a rule?</p>
+
+=== manuals
+[{"tool": "nft", "version": "1.0.6", "docs": "https://manpages.debian.org/bookworm/nftables/nft.8.en.html"}]
