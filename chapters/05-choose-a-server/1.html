@@ -1,0 +1,58 @@
+=== intro
+<p>A balancer that sends visitors to its servers in turn gives each of them the same amount of work. But web1 is a new machine, and it can do three times as much as web2 or web3.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3. web1 has the weight 3, the others have 1.", "right": [["web1", "weight 3"], ["web2", "weight 1"], ["web3", "weight 1"]]}
+
+=== read
+<p>So each server's line in the balancer's file now ends with a <strong>weight</strong>: 3 for web1, and 1 for the others.</p>
+<pre class="code-block">  balance roundrobin
+  server web1 10.0.2.11:80 check weight 3
+  server web2 10.0.2.12:80 check weight 1
+  server web3 10.0.2.13:80 check weight 1</pre>
+
+=== question
+Ten visitors come, one after another. How many of them go to web1?
+
+=== choice A
+3
+=== choice B
+6
+=== choice C
+10
+
+=== feedback A
+A weight is not a number of visitors. It is a share: web1 gets 3 of every 5 visitors, because the weights add up to 5.
+=== feedback B
+The weights add up to 5, so web1 gets 3 of every 5 visitors. That is 6 of 10.
+=== feedback C
+The small servers are not only a reserve. They get their share all the time: one of every five visitors each.
+
+=== run
+<p>This command asks for ten pages, and counts how many came from each server. In the address, <code>[1-10]</code> makes curl ask ten times, with a number from 1 to 10 in that place.</p>
+=== command
+visitor: curl -s 'http://shop.example/?[1-10]' | sort | uniq -c
+
+=== why
+<ol>
+<li><strong>The balancer adds up the weights.</strong> 3 and 1 and 1 make 5.</li>
+<li><strong>Each server gets its part of every five visitors.</strong> web1 gets three, web2 one and web3 one. For ten visitors that is 6, 2 and 2.</li>
+<li><strong>The visitors are mixed.</strong> With <code>roundrobin</code>, the small servers do not have to wait until web1 has had all of its visitors.</li>
+</ol>
+<p>Only the relation between the weights counts. The weights 30, 10 and 10 share the visitors in the same way. A server without a weight in its line has the weight 1.</p>
+<p>You choose the weights. The balancer does not measure how large a server is.</p>
+<p class="takeaway"><strong>Remember:</strong> a server's share is its own weight, divided by the sum of all the weights.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On lb, the second command gives web1 the weight 1 until the next reload. Then ask for ten pages again.</p>
+
+=== fix picture
+{"alt": "The same network. Now web3 is the small server.", "caption": "Now web3 is the small one", "right": [["web1", "large"], ["web2", "large"], ["web3", "small"]]}
+
+=== fix
+<p><strong>Another shop has two large servers and a small one.</strong> web1 and web2 can each do twice as much as web3. But web3 gets half of all the visitors.</p>
+<p><strong>Should work:</strong> for each visitor who goes to web3, two go to web1 and two go to web2.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: weight", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-weight"}, {"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}]

@@ -1,0 +1,59 @@
+=== intro
+<p>A balancer can also choose by chance. It draws servers as you would draw cards from a pack, without looking at all of them.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3. web1 is slow.", "right": [["web1", "slow"], "web2", "web3"]}
+
+=== read
+<p>With this line it draws <strong>two</strong> servers for each request. The request goes to the one of these two that has fewer open connections:</p>
+<pre class="code-block">  balance random(2)</pre>
+<p>web1 is slow: it needs almost a second for each page. Six visitors use the shop at the same time.</p>
+
+=== question
+Of sixty requests, how many go to the slow web1?
+
+=== choice A
+About twenty, because chance treats all servers alike.
+=== choice B
+Some, but clearly fewer than twenty.
+=== choice C
+None, because one of the other two is always less busy.
+
+=== feedback A
+Chance only chooses the two. After that the balancer compares them, and web1 is often the busier one.
+=== feedback B
+web1 was drawn as often as chance wanted, but it was often the busier of the two. Then the other one got the request.
+=== feedback C
+web1 still gets a request when it is not the busier of the two, for example when nobody is waiting there.
+
+=== run
+<p>This command asks for sixty pages, six at a time, and counts how many came from each server. The option <code>-Z</code> lets curl ask for several pages at once, and <code>--parallel-max</code> says how many. The option <code>--no-progress-meter</code> hides curl's table of progress.</p>
+=== command
+visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-60]' | sort | uniq -c
+
+=== why
+<ol>
+<li><strong>The balancer drew two servers for each request.</strong></li>
+<li><strong>It compared only these two.</strong> A slow server has visitors who wait, so it often lost the comparison.</li>
+</ol>
+<p>The number in brackets says how many servers are drawn. With <code>random(1)</code> there is nothing to compare, and a slow server gets as much as chance gives it.</p>
+<p>web2 and web3 did not get the same number either. Draws by chance do not share evenly, and here they favour web3 a little.</p>
+<p>With three servers, the balancer could just as well compare all of them. Two are useful when there are many servers and several balancers. If every balancer sent its next visitor to the one server that is least busy, they could all choose the same one, and it would suddenly be full. Balancers that draw choose different servers.</p>
+<p class="takeaway"><strong>Remember:</strong> draw two servers and take the less busy one. That is enough to keep most visitors away from a slow server.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Run the command a few times: each run gives other numbers.</p>
+
+=== visitors
+Six visitors at the same time. The newest page is on the right.
+
+=== fix picture
+{"alt": "The same network. Now web3 is slow.", "caption": "Now web3 is slow", "right": ["web1", "web2", ["web3", "slow"]]}
+
+=== fix
+<p><strong>This balancer also chooses by chance, and web3 is slow.</strong> But web3 gets as many visitors as if it were fast, and often the most of all.</p>
+<p><strong>Should work:</strong> the balancer still chooses by chance, and the slow web3 gets clearly fewer visitors.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}]
