@@ -55,7 +55,7 @@ const scenes = [
   {files: Object.fromEntries([[FILE, files[1]], conf('web3', nginx.pages), conf('web2', nginx.broken)]), setup: [load('web2'), ['web3', 'nginx -s stop'], startLog], ready: ready[1]},
   {files: Object.fromEntries([[FILE, files[2]], conf('web1', nginx.noPhotos), conf('web2', nginx.noPhotos), conf('web3', nginx.photos)]), setup: [load('web1'), load('web2'), load('web3'), startLog], ready: ready[2]},
   {files: Object.fromEntries([[FILE, files[3]], conf('web1', nginx.noPhotos), conf('web2', nginx.both), conf('web3', nginx.photos)]), setup: [load('web1'), load('web2'), load('web3'), startLog, slow],
-    after: [crowd], ready: ready[3], visitors: {gap: 0.3}},
+    after: [crowd], ready: ready[3]},
 ];
 
 // What HAProxy says of each server: its backend, its name, the web host at its address, its state, its weight, how often it
@@ -212,6 +212,8 @@ mountProject({
         const bad = photos.filter(one => one.code !== '200');
         if (bad.length) return `<p>${bad.length} of ${photos.length} photos got an error: ${and([...new Set(bad.map(one => one.code))])}. Ask for a photo yourself on visitor, and read what comes back.</p>`;
         const from = new Set(photos.map(one => one.server));
+        const photoBackend = now.find(row => row.host === 'web3')?.backend, web2Down = now.find(row => row.backend === photoBackend && row.host === 'web2' && /DOWN/.test(row.status));
+        if (!from.has('web2') && web2Down) return `<p>The photos come, but all of them from web3. web2 is in the backend <code>${photoBackend}</code>, but the balancer says <code>DOWN</code> for it there: its check gets no answer at that address and port.</p>`;
         if (!from.has('web2')) return '<p>The photos come, but all of them from web3. web2 has a copy of the photos now: put it in the backend of the photos too.</p>';
         const split = ['a', 'b', 'c', 'd'].filter(name => new Set(photos.filter(one => one.path === `/photos/${name}.jpg`).map(one => one.server)).size > 1);
         if (split.length) return wrong ? '<p>The same photo still comes from both servers. What can choose the server, so that it is the same each time? <a href="../../lessons/5-4/">Lesson 5.4</a> shows it.</p>'
@@ -230,11 +232,13 @@ mountProject({
         if (all < 120) return `<p>Only ${all} of 120 pages came. Ask for a page yourself on visitor, and read what comes back.</p>`;
         const slowName = pages.find(row => row.host === 'web1').name, grew = name => (to[name] ?? 0) - (start[name] ?? 0);
         const web1 = grew(slowName), sum = Object.keys(to).reduce((total, name) => total + grew(name), 0);
+        if (!web1 || web1 < 0.03 * sum) return '<p>The balancer sent no pages to web1. It still works: it should get fewer pages, not none. What chooses the server now?</p>';
+        if (web1 === sum) return '<p>The balancer sent every page to web1, and none to the other server. What chooses the server now?</p>';
         if (web1 > 0.4 * sum) return `<p>While the check asked for 120 pages, six at a time, the balancer sent ${web1} of ${sum} pages to the slow web1. ` + (wrong ? 'Look at the line that begins with <code>balance</code> in the backend of the pages. Which way of choosing looks at how busy each server is?</p>' : 'It does not look at how busy a server is.</p>');
         return null;
       },
-      answer: '<p>The log shows that web1 takes almost two seconds for each page. In the backend of the pages, the balancer should look at how busy each server is:</p><pre class="code-block">  balance leastconn</pre><p>In the backend of the photos, the address of the photo chooses the server, and web2 comes in:</p><pre class="code-block">backend photos\n  balance uri\n  hash-type consistent\n  server web2 10.0.2.12:80 check\n  server web3 10.0.2.13:8080 check</pre><p>Choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>',
-      passed: 'The slow web1 gets few pages, and it would be the same for any other slow server. Each photo comes from one server, so web2 and web3 each keep about half of them in memory.',
+      answer: '<p>The log shows that web1 needs about 0.8 s to connect and 0.8 s more to answer, so a visit there takes about 1.6 s. In the backend of the pages, the balancer should look at how busy each server is:</p><pre class="code-block">  balance leastconn</pre><p>In the backend of the photos, the address of the photo chooses the server, and web2 comes in:</p><pre class="code-block">backend photos\n  balance uri\n  hash-type consistent\n  server web2 10.0.2.12:80 check\n  server web3 10.0.2.13:8080 check</pre><p>Choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>',
+      passed: 'The slow web1 gets few pages, and it would be the same for any other slow server. Each photo comes from one server, so web2 and web3 each keep about half of them in memory. With two servers the usual hash would do too; the answer has <code>hash-type consistent</code>, so that when the shop gets a third server for photos, only the photos of a server that stops move.',
     },
   ],
 });

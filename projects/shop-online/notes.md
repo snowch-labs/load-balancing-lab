@@ -72,7 +72,11 @@ answer at that address and port"); photos from another server; web2 not on any l
 
 ### Step 4: Share the work
 
-Begin: web2 answers pages and photos (port 80), `tc netem delay 800ms` on web1, five more visitors (gap 0.3 s).
+Begin: web2 answers pages and photos (port 80), `tc netem delay 800ms` on web1, five more visitors (gap 0.3 s); the row's own visitor keeps its gap of 0.4 s, in the scene too.
+A log line of web1 then reads `servers/web1 43/0/805/808/1656 200`: about 0.8 s to connect, 0.8 s to the answer, 1.6 s in all; web2's `42/0/7/5/54`.
+
+The pages check also fails when web1 gets under 3 % of the pages or all of them: `balance uri` sends every page `/` to one server (web2 in the guest).
+A web2 line in the backend of the photos that is DOWN (the port of web3, 8080, copied) gets its own hint.
 
 Check: 24 photos on one connection (a, b, c, d three times each, and 1 to 12): all 200; web2 among them; no photo from two servers
 (first: names the photo; later: links lesson 5.4); then the backend that holds web1: web1 still there and not in maintenance, all weights

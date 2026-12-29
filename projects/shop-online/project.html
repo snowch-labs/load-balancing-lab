@@ -8,7 +8,7 @@
 
 === step 1
 <p>The balancer runs, but its file lists only web1. web2 and web3 are new. They have the same pages, and you were told that they are ready. Add them to the balancer, and watch the visitors.</p>
-<p>Not everything on the new servers is as you were told. Find out what is wrong from the errors, and make it work. Do not change the pages on the servers.</p>
+<p>Not everything on the new servers is as you were told. Find out what is wrong from the errors, and make it work. Change only the balancer's file, and start what is stopped.</p>
 <p><strong>Done when:</strong> every visitor gets a page, and web1, web2 and web3 all send pages.</p>
 
 === hint 1.1
@@ -87,7 +87,7 @@
 === step 4
 <p>It is a busy day: six visitors at a time. Two things are not good enough any more.</p>
 <ul>
-<li>Visitors say that some pages take almost two seconds. One server is slow today, and tomorrow it may be another one. The balancer should send fewer visitors to a server that is slow, without being told which one it is. Keep every server in the shop.</li>
+<li>Visitors say that some pages take more than one and a half seconds. One server is slow today, and tomorrow it may be another one. The balancer should send fewer visitors to a server that is slow, without being told which one it is. Keep every server in the shop.</li>
 <li>web3 cannot keep all the photos in its memory. web2 now has a copy of them too, at its usual port. Share the photos between web2 and web3, so that each server keeps about half of them: each photo should always come from the same server.</li>
 </ul>
 <p><strong>Done when:</strong> while 120 pages are asked for six at a time, the balancer sends at most two in five of all its pages to the slow server, the servers of the pages have the same weight, and web2 and web3 both send photos, each photo always from the same server.</p>
@@ -96,7 +96,7 @@
 Six visitors at the same time, all for the front page. The newest page is on the right.
 
 === hint 4.1
-<p>The log says which server is slow: in each line, the fourth of the five times says how long the server took to begin its answer (<a href="../../lessons/2-3/">lesson 2.3</a>).</p>
+<p>The log says which server is slow: in each line, the third of the five times says how long it took to connect to the server, and the fourth how long the server then took to begin its answer (<a href="../../lessons/2-3/">lesson 2.3</a>).</p>
 
 === hint 4.2
 <p>Each backend has its own line that begins with <code>balance</code>, so the pages and the photos can be shared in different ways. For the pages, choose a way that looks at how busy each server is (<a href="../../lessons/5-2/">lesson 5.2</a>).</p>
@@ -106,7 +106,7 @@ Six visitors at the same time, all for the front page. The newest page is on the
 
 === outline 4
 <ol>
-<li>Read the log, and find the server that takes almost two seconds.</li>
+<li>Read the log, and find the server that is slow.</li>
 <li>In the backend of the pages, change how the balancer chooses, so that it looks at open connections.</li>
 <li>Put web2 into the backend of the photos, and let the address choose the server there.</li>
 <li>Choose Reload. Ask for many pages six at a time, and for some photos twice, on visitor.</li>
@@ -116,8 +116,11 @@ Six visitors at the same time, all for the front page. The newest page is on the
 [{"tool": "HAProxy: server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-server", "page": "haproxy-4.2-server", "anchor": "server"},
  {"tool": "HAProxy: option httplog", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20httplog", "page": "haproxy-4.2-option-httpchk", "anchor": "option-httplog"},
  {"tool": "HAProxy: stats uri", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-stats%20uri", "page": "haproxy-4.2-server", "anchor": "stats-uri"},
+ {"tool": "HAProxy: acl", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#7.1", "page": "haproxy-7.1", "anchor": "7.1"},
  {"tool": "HAProxy: use_backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-use_backend", "page": "haproxy-4.2-timeout", "anchor": "use_backend"},
  {"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance", "page": "haproxy-4.2-acl", "anchor": "balance"},
+ {"tool": "HAProxy: hash-type", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-hash-type", "page": "haproxy-4.2-cookie", "anchor": "hash-type"},
+ {"tool": "nginx: start and stop", "version": "1.22.1", "docs": "https://nginx.org/en/docs/beginners_guide.html", "page": "nginx.8", "anchor": "s", "command": "nginx -h"},
  {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "page": "curl.1", "command": "curl --help"},
  {"tool": "ss", "version": "iproute2 6.1", "docs": "https://man7.org/linux/man-pages/man8/ss.8.html", "page": "ss.8", "command": "ss --help"}]
 
