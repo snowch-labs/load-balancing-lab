@@ -48,6 +48,7 @@ Parts begin with a line `=== name`:
 |---|---|
 | `intro` | One or two short paragraphs above the steps |
 | `picture` | JSON for the picture of the shop, or a whole `<svg>`. `left`, `middle`, `right`: lists of hosts (default: visitor; lb; web1, web2, web3), each a name or `["name", "text under it"]`. `off`: hosts that are off. `alt` is required, `caption` optional |
+| `visitors` | Optional: the line above the row of visitors, when a mark is not one visitor after another |
 | `read` | Text between the picture and the guess |
 | `question`, `choice A`, `feedback A`, … | The guess |
 | `run`, `command` | Text above the command, and the command as `host: command`, the same as in the `.mjs` file |
