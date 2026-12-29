@@ -36,14 +36,15 @@ export async function inPlaces(on) {
   const lines = (await on('lb', places)).text.trim().split('\n').map(line => line.split(','));
   return Object.fromEntries(lines.filter(([, , at]) => /^\d/.test(at ?? '')).map(([, state, at]) => [at.replace(/:\d+$/, ''), state]));
 }
-// How long, in seconds, the balancer still uses server n: it asks until the server is gone, or the limit has passed. It asks the balancer
-// and not the visitors: on a slow device they are too few to tell 5 s from 10 s.
-export async function stays({on, pause}, n, limit) {
-  const from = performance.now();
-  for (let last = 0; ;) {
-    const asked = (performance.now() - from) / 1000;
-    if (!(await inPlaces(on))[address(n)]?.startsWith('UP')) return last;
-    last = asked;
+// Runs a command that takes server n off the list, and gives the seconds until the balancer no longer uses it, or more than limit. It
+// asks the balancer and not the visitors, who are too few on a slow device. The clock starts before the command, which can take 1.6 s there.
+export async function stays({on, pause}, n, limit, host, command) {
+  const from = performance.now(), seconds = () => (performance.now() - from) / 1000;
+  await on(host, command);
+  for (let last = 0, silent = 0; ;) {
+    const asked = seconds(), now = await inPlaces(on);
+    if (now[address(n)]?.startsWith('UP')) last = asked;
+    else if (Object.keys(now).length || ++silent > 3) return last;
     if (last > limit) return last;
     await pause(200);
   }
