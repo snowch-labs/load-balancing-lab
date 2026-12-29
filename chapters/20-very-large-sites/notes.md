@@ -15,6 +15,9 @@ Tried in the guest on 2026-12-28 and 29, at full speed unless it says otherwise.
 - **20.4** A visitor every 0.7 s, about a second for each page, one page at a time for each server: with one server in south, about a quarter
   got 503 after a second in the queue. With two servers, nobody did, once those who came first had been served.
 
+- With the address on `eth0` of web3 for a moment, inside keeps web3's hardware address for it, also after a reset, and the right fix then failed 6 of 6 times.
+  So the scenes and the checks of 20.1, 20.2 and the task empty inside's neighbour table; after that 6 of 6 passed.
+
 ## What differs from the plan
 
 - 20.1 was "Answers that skip the balancer" and 20.2 "The same choice on every balancer". Both titles gave the answer to the guess away.

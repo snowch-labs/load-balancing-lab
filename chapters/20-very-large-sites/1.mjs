@@ -1,7 +1,7 @@
 // 20.1 The way back. IPVS on lb with direct routing. The visitors are on `inside`, because direct routing needs no router then.
 // The photo is large, so that the answers are much more than the requests. The kernel updates these numbers every 2 s.
 import { mountLesson } from '../../lesson.mjs';
-import { SHARED, quiet, table, tableOf, addressHint } from './shared.mjs';
+import { SHARED, FORGET, quiet, table, tableOf, addressHint } from './shared.mjs';
 
 const NGINX = `user www-data;
 worker_processes 1;
@@ -32,7 +32,7 @@ const servers = ['web1', 'web2', 'web3'], RUN = 'ipvsadm -Ln --stats | tr -s " "
 const scene = lost => ({
   balancer: false, visitors: null,
   files: {...Object.fromEntries(servers.map(name => [`${name}:/etc/nginx/nginx.conf`, NGINX])), 'inside:/etc/lab/come': {text: COME, mode: '755'}},
-  setup: [...servers.map(name => [name, 'head -c 100000 /dev/urandom > /srv/photo; nginx -s reload']), ...servers.map(name => quiet(name, name === lost ? '' : SHARED)),
+  setup: [FORGET, ...servers.map(name => [name, 'head -c 100000 /dev/urandom > /srv/photo; nginx -s reload']), ...servers.map(name => quiet(name, name === lost ? '' : SHARED)),
     ['lb', `ip addr add ${SHARED}/32 dev eth1`], table('lb', 'rr', ['10.0.2.11', '10.0.2.12', '10.0.2.13'])],
   after: [['inside', 'setsid /etc/lab/come </dev/null >/dev/null 2>&1 &']],
 });
@@ -62,6 +62,7 @@ mountLesson({
       if (!listed.length) return '<p>lb has no servers in its table now. Choose <strong>Reset</strong>, and leave lb as it is.</p>';
       for (const n of [1, 2, 3]) if (!listed.includes(`10.0.2.1${n}`)) return `<p>web${n} gets no visitors now, because lb's table no longer has it. All three servers should work. Choose <strong>Reset</strong>, and leave lb as it is.</p>`;
       for (const name of ['web3', 'web1', 'web2']) { const hint = await addressHint(on, name); if (hint) return hint; }
+      await on(...FORGET);
       // A visitor may still be waiting for web3, so the first two do not count.
       const list = (await visitors(11, 40000)).slice(2);
       if (list.length < 9 || list.some(v => v.code !== '200')) return '<p>Some visitors still get no photo. Look at the row of the server that gives none, and compare its addresses with those of another server.</p>';

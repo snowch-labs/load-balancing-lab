@@ -6,6 +6,10 @@ export const SHARED = '10.0.2.100';
 const QUIET = 'sysctl -qw net.ipv4.conf.all.arp_ignore=1 net.ipv4.conf.all.arp_announce=2';
 export const quiet = (host, address = SHARED) => [host, address ? `${QUIET}; ip addr add ${address}/32 dev lo` : QUIET];
 
+// After a try with the address on eth0 of a server, inside goes on sending everything to that server, also after the address was taken
+// away there and after a reset. So the scenes and the checks make it ask the network anew.
+export const FORGET = ['inside', 'ip neigh flush all'];
+
 // One host's table: how it chooses, and its servers.
 export const table = (host, how, servers, address = SHARED) => [host, `ipvsadm -A -t ${address}:80 -s ${how}` +
   servers.map(server => `; ipvsadm -a -t ${address}:80 -r ${server} -g`).join('')];
@@ -51,7 +55,7 @@ export const pair = (...setup) => ({
   balancer: false, visitors: null,
   files: {'lb:/etc/keepalived/keepalived.conf': keepalived(150), 'lb2:/etc/keepalived/keepalived.conf': keepalived(100),
     'inside:/etc/lab/keep': {text: KEEP, mode: '755'}},
-  setup: [...['lb', 'lb2'].map(host => [host, 'sysctl -qw net.ipv4.vs.sloppy_tcp=1']), ...setup,
+  setup: [FORGET, ...['lb', 'lb2'].map(host => [host, 'sysctl -qw net.ipv4.vs.sloppy_tcp=1']), ...setup,
     ['inside', VISITORS.map(n => `ip addr add 10.0.2.${n}/24 dev eth0`).join('; ')]],
   after: [
     ['lb', `keepalived; i=0; until ip addr show dev eth1 | grep -q ${SHARED}; do i=$((i + 1)); [ $i -gt 60 ] && break; sleep 0.2; done`],
@@ -77,6 +81,7 @@ export async function addressHint(on, host) {
 const holds = async (on, host) => (await on(host, 'ip addr show dev eth1')).text.includes(` ${SHARED}/`);
 // Cuts lb off, looks what happens to the open connections, and puts lb back. How many errors there were, or a hint.
 export async function takeOver({on, visitors, pause}) {
+  await on(...FORGET);
   await on('lb', 'ip link set eth1 up');
   for (let i = 0; i < 60 && !(await holds(on, 'lb')); i++) await pause(250);
   if (!(await holds(on, 'lb'))) return '<p>lb does not have the shared address, so the check cannot begin. Choose <strong>Reset</strong>, and try again.</p>';
