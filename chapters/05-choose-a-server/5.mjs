@@ -1,7 +1,7 @@
 // 5.5 One page that everybody wants. All servers are a little slow, so that six requests are really there at the same time.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { counted, crowdFor, rush, samePages, show, slow, stripTitle, threeServers } from './shared.mjs';
+import { counted, crowdFor, rush, samePages, show, slow, threeServers } from './shared.mjs';
 
 const setup = ['web1', 'web2', 'web3'].map(name => slow(name, 300)), hash = 'hash-type consistent';
 
@@ -41,4 +41,3 @@ mountLesson({
     passed: 'The limit now works: when web1 has too many requests for the popular page, another server helps. A page that few people want still comes from one server.',
   },
 });
-stripTitle('Six visitors at the same time, all for /sale. The newest page is on the right.');

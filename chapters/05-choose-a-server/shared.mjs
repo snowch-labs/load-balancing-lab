@@ -4,7 +4,6 @@
 export const slow = (host, ms) => [host, `tc qdisc replace dev eth0 root netem delay ${ms}ms`];
 // The scene's own visitor is one after another. Methods that look at busy servers need several at once: these are five more.
 export const crowdFor = (path, gap) => ['visitor', `for i in 1 2 3 4 5; do setsid visitors 80 ${gap} ${path} </dev/null >/dev/null 2>&1 & done`];
-export const stripTitle = text => { const title = document.querySelector('[data-strip=fix] .strip-title'); if (title) title.textContent = text; };
 
 // The command that asks for n pages, six at a time, and counts the answers of each server.
 export const rush = (path = '/', n = 60) => `curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example${path}?[1-${n}]' | sort | uniq -c`;

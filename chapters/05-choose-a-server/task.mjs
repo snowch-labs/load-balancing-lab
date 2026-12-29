@@ -1,7 +1,7 @@
 // The task of chapter 5: a consistent hash of the address, and a weight.
 import { mountTask } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { answers, samePages, show, stripTitle, threeServers, withoutWeb2 } from './shared.mjs';
+import { answers, samePages, show, threeServers, withoutWeb2 } from './shared.mjs';
 
 mountTask({
   fix: {
@@ -36,4 +36,3 @@ mountTask({
     right: 'Right. With this line, the hash uses only the address up to the first folder:<pre class="code-block">  balance uri depth 1</pre>',
   },
 });
-stripTitle('Visitors who all ask for the same photo, one after another. The newest is on the right.');
