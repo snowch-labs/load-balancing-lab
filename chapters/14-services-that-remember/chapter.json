@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know how a balancer shares visitors between servers, and what a health check does.",
+ "lessons": [
+  {"title": "Keep a visitor on one server", "objective": "See a basket get lost between three servers, and use a cookie to bring each visitor back to the same one."},
+  {"title": "Many visitors behind one address", "objective": "See where a whole office goes when the balancer looks at addresses, and share its visitors between the servers."},
+  {"title": "Keep the memory elsewhere", "objective": "Keep the baskets outside the web servers, so that any server can answer any visitor."}
+ ],
+ "task": {"title": "Baskets for a whole office", "objective": "Move a shop from addresses to cookies, and find in the manual how a cookie gets too old."}
+}
