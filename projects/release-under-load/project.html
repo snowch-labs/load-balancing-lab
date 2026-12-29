@@ -105,7 +105,7 @@ Visitors of the shop. The newest is on the right.
 </ol>
 
 === picture 5
-{"alt": "The balancer, lb, sends visitors to web1, web2 and web3. For the cart, each web server asks the host inside for the prices, which is slow.", "caption": "The cart needs the prices from inside", "right": ["web1", "web2", "web3", ["inside", "prices, slow"]]}
+{"alt": "Visitors come to 10.0.1.100 on lb, which passes them to web1, web2 and web3. lb2 waits. For a cart, each web server asks the host inside for the prices, and inside is slow.", "caption": "For a cart, each web server asks the host inside, which is slow now", "middle": [["lb", "10.0.1.100"], ["lb2", "spare"]], "right": [["web1", "asks inside"], ["web2", "asks inside"], ["web3", "asks inside"]]}
 
 === step 5
 <p>Version 2 has a cart, at <code>/cart</code>. For each cart, the web server asks the price service on the host inside. Now the price service has become slow: it needs about four seconds. Many visitors keep asking for the cart.</p>

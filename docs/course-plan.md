@@ -66,7 +66,7 @@ Optional project: **Put a shop online**.
 
 Notice failures, cope with too much work, and change things while visitors keep coming.
 
-Optional project: **A release under load**.
+Optional project: **A release under load**. The shop prepares for a sale, puts a new version on its servers one at a time without losing a visitor, makes its spare balancer ready, and keeps a slow price service from holding up the whole shop.
 
 ### 6. Who is healthy?
 
