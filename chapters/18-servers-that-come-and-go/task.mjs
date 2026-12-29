@@ -3,7 +3,7 @@
 import { mountTask } from '../../lesson.mjs';
 import { found, readyShop, untilUp, inPlaces, stays, places, LIST, address } from './shared.mjs';
 
-const ENOUGH = 8;       // seconds: the five that are asked for, and time for the list keeper, the name server and the balancer
+const ENOUGH = 9;       // seconds: the five that are asked for, and time for the list keeper, the name server and the balancer
 
 mountTask({
   fix: {
@@ -20,8 +20,7 @@ mountTask({
       if (!used()) return '<p>The balancer has found no server at all. It needs the address of the name server, 10.0.1.53, and the name of the servers.</p>';
       if (used() < 3) return `<p>All three servers are ready and on the list, but the balancer uses only ${used()} of them. Look at what the balancer has in its places: where could one more server go?</p>`;
       await visitors(3, 10000);
-      await on('web2', 'rm -f /srv/ready');
-      const last = await stays({on, pause}, 2, ENOUGH);
+      const last = await stays({on, pause}, 2, ENOUGH, 'web2', 'rm -f /srv/ready');
       const list = last > ENOUGH ? [] : (await visitors(8, 30000)).slice(2);         // the first two may have been on the way
       await on('web2', 'touch /srv/ready');
       if (last > ENOUGH) return `<p>All three servers get visitors. But ${Math.floor(last)} seconds after web2 said that it was not ready, the balancer still sent visitors to it, and they got errors. web2 was off the list by then: why did the balancer keep it?</p>`;
