@@ -1,0 +1,57 @@
+=== intro
+<p>Three <strong>name servers</strong> run on web1, web2 and web3. Visitors ask lb for the address of a name, and lb passes each question to one of the three, in turn. The part of Linux that does this is called <strong>IPVS</strong>.</p>
+
+=== picture
+{"alt": "Visitors ask lb, which passes each question to web1, web2 or web3.", "caption": "Three name servers behind lb"}
+
+=== read
+<p>The shop's chat moves to another machine. Its name, <code>chat.example</code>, has to change from 10.0.1.20 to 10.0.1.21. Each name server keeps its own list of names in a file, and somebody changes the file on web1.</p>
+
+=== question
+Visitors keep asking for <code>chat.example</code>. Which address do the next ones get?
+
+=== choice A
+All get the new address.
+=== choice B
+One in three gets the new address. The others get the old one.
+=== choice C
+All get the old address, because lb remembers the answer.
+
+=== feedback A
+Only web1 has the new address. The questions also went to web2 and web3, and they still have the old one.
+=== feedback B
+Only web1 has the new address, and it gets every third question.
+=== feedback C
+This balancer does not keep answers. It passes on each question, and web1 answered with the new address.
+
+=== run
+<p>This puts the new address in web1's file, and tells the name server there to read it again:</p>
+=== command
+web1: echo "10.0.1.21 chat.example" > /etc/lab/names; kill -HUP $(cat /run/dnsmasq.pid)
+
+=== why
+<ol>
+<li><strong>Each question went to the next server.</strong> web1 gave the new address, web2 and web3 the old one.</li>
+<li><strong>No visitor got an error.</strong> The balancer only passes packets on. It does not notice that the answers differ.</li>
+</ol>
+<p>To find the server with the old answer, go past the balancer and ask each one directly. lb can reach them all. This asks web1; the last word is the server to ask:</p>
+<pre class="code-block">nslookup -type=a chat.example 10.0.2.11</pre>
+<p>The name server here is <strong>dnsmasq</strong>. It reads its file when it starts, and answers from memory after that. When the file has changed, this command, on the same host, makes it read the file again:</p>
+<pre class="code-block">kill -HUP $(cat /run/dnsmasq.pid)</pre>
+<p>The name <code>kill</code> is misleading: it sends a signal to a program. <code>HUP</code> is the signal, and the file in the brackets holds the number of the running program.</p>
+<p>IPVS sends packets from the same address and port to the same server for five minutes. <code>nslookup</code> uses a new port for each question, so its questions take turns. A program that keeps its port stays with one server.</p>
+<p class="takeaway"><strong>Remember:</strong> behind a balancer, any server can get the question, so all of them need the same answers.</p>
+
+=== try
+<p>Choose lb and ask each name server. Then change web2 and web3 as well, and watch the visitors.</p>
+
+=== fix picture
+{"alt": "The same network, with three name servers behind lb.", "caption": "Now the till has moved"}
+
+=== fix
+<p><strong>Now the shop's till has moved</strong>, and <code>pay.example</code> has to change from 10.0.1.30 to 10.0.1.31. The new address is already in the file on all three name servers. Still, one visitor in three gets the old one.</p>
+<p><strong>Should work:</strong> every visitor gets 10.0.1.31, and all three name servers answer.</p>
+<p class="step-how">Find the server with the old answer, and mend it there. Choose a host, and type the commands or tap one. Watch the visitors, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "dnsmasq", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"}, {"tool": "ipvsadm", "version": "1.31", "docs": "https://manpages.debian.org/bookworm/ipvsadm/ipvsadm.8.en.html"}]
