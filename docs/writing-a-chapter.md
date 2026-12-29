@@ -86,6 +86,8 @@ mountLesson({
   visitor since the command. `before(list)` says when the command may start, `note` is written in the row of visitors, `limit` is the
   longest time in ms. `fresh: true` sets the scene up again before the first run too, when the run depends on how long ago it began.
 
+`then: [['lb', 'ip addr'], …]` runs these commands after the run, on any host, and shows their output on the page.
+
 `after({text, list, on, stat})` may return `{text}`, a sentence about this run ("In your run, …"), and `{odd}` when the run was unusual.
 
 **The fix.** `file: {}` gives the learner the editor with HAProxy's file on lb. `file: {path: '/etc/nginx/nginx.conf', host: 'web1'}` gives
