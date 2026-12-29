@@ -5,7 +5,7 @@
 {"middle": [["lb", "nginx"]], "right": [["web1", "store"], ["web2", "new store"]], "alt": "The visitor's requests go to nginx on lb, which passes them to a store on web1 or on web2."}
 
 === fix
-<p><strong>No photo gets into the store.</strong> A visitor signs a photo of 2 MB, sends it, and then asks for it four times. This command, on the visitor, does all of that and prints the status of each answer:</p>
+<p><strong>No photo gets into the store.</strong> A visitor signs a photo of 2 MB, sends it, and then asks for it twice. This command, on the visitor, does all of that and prints the status of each answer:</p>
 <pre class="code-block">sh /etc/lab/send</pre>
 <p>In nginx's file, <code>upstream</code> is a list of servers, which nginx uses in turn.</p>
 <p><strong>Should work:</strong> the photo gets to the store on web1, and it comes back each time.</p>
