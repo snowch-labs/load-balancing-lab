@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know that a balancer passes each visitor to one of several servers, and that HAProxy's file has a frontend for the visitors and a backend for the servers.",
+ "lessons": [
+  {"title": "A queue", "objective": "See what a visitor gets when every server is busy."},
+  {"title": "A limit for each visitor", "objective": "Limit how often one address may ask."},
+  {"title": "Visitors who are slow on purpose", "objective": "Keep unfinished requests from taking every place in the balancer."}
+ ],
+ "task": {"title": "The day of the sale", "objective": "Keep the shop open for buyers while a robot and a slow visitor are there too."}
+}

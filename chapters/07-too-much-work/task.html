@@ -1,0 +1,22 @@
+=== intro
+<p>The sale begins today. This morning three kinds of visitors came, and the shop did badly with all of them.</p>
+
+=== fix picture
+{"alt": "Buyers, a robot and a slow visitor all come to the balancer, lb, which stands in front of web1, web2 and web3.", "left": [["buyers", "10.0.1.10"], ["robot", "10.0.1.66"], ["slow", "never ends"]]}
+
+=== fix
+<p><strong>Should work:</strong></p>
+<ul>
+<li><strong>Buyers:</strong> nine of them ask for the sale page at the same moment, and all nine get it. A server needs a little more than two seconds for this page. It can make only one at a time, and gives a second visitor an error.</li>
+<li><strong>A robot</strong> asks for 40 other pages as fast as it can. It gets no more than 20.</li>
+<li><strong>A slow visitor</strong> sends one letter a second and never finishes. The balancer sends it away within six seconds.</li>
+</ul>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>: it sends all three, and takes about ten seconds. To send them yourself, open <strong>Terminals</strong> and tap the command there.</p>
+
+=== question
+<p>The limit for a whole request, <em>timeout http-request</em>, has a gap. A visitor who fills in a form sends the lines of the request first, and then the text of the form. That text is called the <strong>body</strong>. The limit covers only the lines, so a visitor can still send the body as slowly as they like.</p>
+<p>One option makes the same limit cover the body too. Find its name in HAProxy's manual, in the section about <em>timeout http-request</em>:</p>
+<p><a href="https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20http-request">HAProxy 2.6 configuration manual: timeout http-request</a></p>
+
+=== manuals
+[{"tool": "HAProxy: timeout http-request", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20http-request"}]
