@@ -2,7 +2,7 @@
 // requests hold at any speed; how long the sixty take does not (notes.md), so the text does not promise a gain in time.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { counted, crowdFor, rush, sameWeights, show, slow, stripTitle, threeServers } from './shared.mjs';
+import { counted, crowdFor, rush, sameWeights, show, slow, threeServers } from './shared.mjs';
 
 mountLesson({
   right: 'B',
@@ -35,4 +35,3 @@ mountLesson({
     passed: 'The balancer now looks at how busy its servers are, so the slow web2 gets clearly fewer visitors. If another server becomes slow, nobody has to change the file.',
   },
 });
-stripTitle('Six visitors at the same time. The newest page is on the right.');

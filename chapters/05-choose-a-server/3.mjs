@@ -2,7 +2,7 @@
 // from, about 45 of 100 (notes.md). So the slow server is web1 in the example, and web3 in the fix, where the change shows best.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { counted, crowdFor, rush, sameWeights, show, slow, stripTitle, threeServers } from './shared.mjs';
+import { counted, crowdFor, rush, sameWeights, show, slow, threeServers } from './shared.mjs';
 
 mountLesson({
   right: 'B',
@@ -36,4 +36,3 @@ mountLesson({
     passed: 'The balancer now draws more than one server and takes the less busy one. So the slow web3 gets clearly fewer visitors.',
   },
 });
-stripTitle('Six visitors at the same time. The newest page is on the right.');
