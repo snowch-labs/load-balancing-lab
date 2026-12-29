@@ -91,8 +91,11 @@ for `hash-type consistent`; the answer has it, and `balance uri` alone is one of
   The statistics frontend answered 200 at /stats and 503 at /.
 - Step 4, sixty pages six at a time with the crowd running, web1 slow and two page servers: roundrobin gave web1 32 and 31; leastconn 4,
   2 and 5; random(2) 7, 9 and 16. Hence the limit of 20.
-- `node tests/lesson.mjs p1`: see the pull request for the runs.
+- `node tests/lesson.mjs p1` (phone and wide) passed four times, twice after the engine's last change, and `node tests/lesson.mjs p1 phone slow`
+  passed once. At half speed, roundrobin still gave the slow web1 27 of 60.
 
 ## Not sure
+
+- The line above the row of visitors is one for the whole project ("one after another"); in step 4 six visitors come at a time.
 
 - random(2) gave 16 once, close to the limit of 20. leastconn stays far below it.
