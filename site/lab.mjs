@@ -67,8 +67,7 @@ export function createLab({base, status, noun = 'servers'}) {
           const [, code, server, ms] = frame.split(' ');
           frame = null;
           // A connection that was cut off has no status: the script then sends another word in its place.
-          // A lesson's own words for an error are joined with no-break spaces (\240), and stay as they are.
-          if (ms) dispatchEvent(new CustomEvent('visitor', {detail: {code: /^\d{3}$|\u00a0/.test(code) ? code : '000', server, ms: +ms}}));
+          if (ms) dispatchEvent(new CustomEvent('visitor', {detail: {code: /^\d{3}$/.test(code) ? code : '000', server, ms: +ms}}));
         // A frame that was cut off, by Ctrl+C for example: what follows is the terminal's.
         } else if (byte < 0x20 || frame.length > 60) { frame = null; print(byte); } else frame += String.fromCharCode(byte);
       });
