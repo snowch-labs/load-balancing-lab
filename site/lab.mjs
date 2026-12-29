@@ -14,7 +14,7 @@ const PATIENCE = 5000;
 const esc = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export function createLab({base, status, noun = 'servers'}) {
-  let fresh = true, emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = null, seq = 0;
+  let fresh = true, leave = '', emulator = null, serial = '', booted = false, failed = false, active = 0, busy = Promise.resolve(), turn = Promise.resolve(), current = null, seq = 0;
   const listeners = new Set(), waiting = new Set();
   const url = name => new URL(name, base).href;
 
@@ -66,7 +66,8 @@ export function createLab({base, status, noun = 'servers'}) {
         else if (byte === 0x1f) {
           const [, code, server, ms] = frame.split(' ');
           frame = null;
-          if (ms) dispatchEvent(new CustomEvent('visitor', {detail: {code, server, ms: +ms}}));
+          // A connection that was cut off has no status: the script then sends another word in its place.
+          if (ms) dispatchEvent(new CustomEvent('visitor', {detail: {code: /^\d{3}$/.test(code) ? code : '000', server, ms: +ms}}));
         // A frame that was cut off, by Ctrl+C for example: what follows is the terminal's.
         } else if (byte < 0x20 || frame.length > 60) { frame = null; print(byte); } else frame += String.fromCharCode(byte);
       });
@@ -191,8 +192,9 @@ export function createLab({base, status, noun = 'servers'}) {
     // The script comes in pieces, because the guest's terminal takes no long lines.
     const parts = btoa(String.fromCharCode(...new TextEncoder().encode(scene.script))).match(/.{1,900}/g);
     for (const [i, part] of parts.entries()) await shell(`echo ${part} ${i ? '>>' : '>'} /tmp/.scene`);
-    const result = await shell(`base64 -d < /tmp/.scene > /tmp/.scene.sh; ${fresh ? '' : 'lab-reset >/dev/null 2>&1; '}sh /tmp/.scene.sh; rm -f /tmp/.scene /tmp/.scene.sh`);
+    const result = await shell(`base64 -d < /tmp/.scene > /tmp/.scene.sh; ${fresh ? '' : leave + 'lab-reset >/dev/null 2>&1; '}sh /tmp/.scene.sh; rm -f /tmp/.scene /tmp/.scene.sh`);
     fresh = false;
+    leave = scene.leave ?? '';
     if (!/SCENE-READY/.test(result.text)) {
       console.warn('scene', scene.id, result.text);
       status('The servers could not be set up. Choose Reset to try again.', null);

@@ -5,10 +5,13 @@
 //    balancer: 'lb' | ['lb', 'lb2'] | false,         where HAProxy starts, after files and setup. Default: 'lb'
 //    after: [['web3', 'nginx -s stop']],             commands after HAProxy has started
 //    visitors: {port, gap, path, to} | false,        one visitor after another (guest/bin/visitors). Default: port 80
-//    ready: ['lb', 'command']}                       waits, up to 30 s, until this command succeeds
+//    ready: ['lb', 'command'],                       waits, up to 30 s, until this command succeeds
+//    leave: [['visitor', 'umount -f -l /srv/files']]} commands before the reset that ends this scene, while its servers still run
 // Anything that a command prints is lost. A command that goes on has to go to the background itself.
 const b64 = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 const quote = text => `'${text.replace(/'/g, `'\\''`)}'`;
+// The commands of `leave`, as one line for lab.mjs.
+export const leaveLine = ({leave = []} = {}) => leave.map(([host, command]) => `timeout -s KILL 10 on ${host} ${quote(command)} >/dev/null 2>&1; `).join('');
 const START = 'haproxy -D -f /etc/haproxy/haproxy.cfg -p /run/haproxy.pid';
 
 export function sceneScript({files = {}, setup = [], balancer = 'lb', after = [], visitors = {}, ready} = {}) {

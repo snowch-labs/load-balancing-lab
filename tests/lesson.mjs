@@ -40,7 +40,7 @@ async function go(name, size) {
   const check = async () => { await settled(); await $('[data-check]').click(); await page.waitForFunction(() => /\S/.test(document.querySelector('[data-fix-feedback]').innerText) && !/^Checking/.test(document.querySelector('[data-fix-feedback]').innerText), null, {timeout: ms(90000)}); return text('[data-fix-feedback]'); };
   async function type(host, command) {
     if (!await $('#term-fix form').isVisible()) await $('[data-fix-terminals] summary').click();
-    await page.locator('#term-fix .term-tabs button').filter({hasText: new RegExp(`^${host}`)}).click();
+    await page.locator('#term-fix .term-tabs button').filter({hasText: new RegExp(`^${host}(?!\\w)`)}).click();
     await page.waitForFunction(() => !document.querySelector('#term-fix [data-term-run]').disabled, null, {timeout: ms(60000)});
     await $('#term-fix .term-input').fill(command);
     await $('#term-fix [data-term-run]').click();
