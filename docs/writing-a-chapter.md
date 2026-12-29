@@ -153,6 +153,9 @@ visitor 10.0.1.10   dns 10.0.1.53   ---- front ----   lb 10.0.1.1 | 10.0.2.1    
 printf '\035V %s %s %s\037' "$code" "$server" "$ms" > /dev/ttyS0
 ```
 
+`$code` is an HTTP status. An error that has none can have words of your own, joined with no-break spaces: `code=$'with\240the\240certificate'`
+shows "error with the certificate". Any other word counts as no answer (`000`).
+
 `example.scene.visitors: false` hides the row of visitors. When the rows are kinds of visitors and not servers (`rows: ['buyer', 'robot']`),
 `ownErrors: true` beside `rows` puts each error in the row of the visitor that got it. The script then names the visitor in every line, also with an error.
 
