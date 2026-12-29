@@ -1,0 +1,73 @@
+=== intro
+<p>A shop has two load balancers, lb and lb2. In DNS its name, <code>www.shop.example</code>, has the addresses of both. The name server puts the other address first in each answer, so the visitors reach lb and lb2 in turn.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="Visitors ask the host dns for an address, and then connect to lb or to lb2.">
+<line class="net-wire" x1="92" y1="112" x2="276" y2="36"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="112"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="188"/>
+<rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">visitors</text><text class="net-addr" x="50" y="150" text-anchor="middle">10.0.1.10</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">dns</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.1.53</text>
+<rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">lb</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.1.1</text>
+<rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.1.2</text>
+</svg>
+
+=== read
+<p>Now lb2 loses its connection to the network, as if someone had pulled out its cable. Visitors keep coming, one after another. Each one asks the name server first.</p>
+
+=== question
+What do the next visitors get?
+
+=== choice A
+Every second visitor gets an error.
+=== choice B
+All reach lb as fast as before, because the name server leaves out the address of lb2.
+=== choice C
+All get a page, but every second visitor waits some seconds for it.
+
+=== feedback A
+Every second visitor did try lb2 first. But the answer also had the address of lb, and the visitor's program tried that one next.
+=== feedback B
+The name server does not know that lb2 is gone. It went on giving both addresses.
+=== feedback C
+The name server went on giving both addresses. Every second visitor tried lb2 first, waited in vain, and then tried lb.
+
+=== run
+<p>This command switches off lb2's network card, which is called <code>eth0</code>:</p>
+=== command
+lb2: ip link set eth0 down
+
+=== why
+<ol>
+<li><strong>The name server did not notice.</strong> It gives the addresses that are in its file. It does not try whether something answers there.</li>
+<li><strong>Every second visitor tried lb2 first.</strong> No answer came, not even a refusal, so the visitor could only wait.</li>
+<li><strong>Then the visitor tried lb.</strong> This program, <code>curl</code>, tries the next address when the first gives no answer. Here it was told to spend at most five seconds on connecting, so it left lb2 about half way.</li>
+</ol>
+<p>How long the wait is depends on the visitor's program. Many wait longer. A program that tries only the first address gets an error.</p>
+<p class="takeaway"><strong>Remember:</strong> DNS gives out an address even when nothing answers there.</p>
+
+=== try
+<p>To connect lb2 again, run this on lb2:</p>
+<pre class="code-block">ip link set eth0 up</pre>
+<p>Then stop only the balancer's program on lb2, and leave the machine on:</p>
+<pre class="code-block">kill $(cat /run/haproxy.pid)</pre>
+<p>Now nobody waits. The machine refuses the connection at once, and <code>curl</code> goes on to lb.</p>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="The same network: visitors, the name server dns, and the balancers lb and lb2.">
+<line class="net-wire" x1="92" y1="112" x2="276" y2="36"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="112"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="188"/>
+<rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">visitors</text><text class="net-addr" x="50" y="150" text-anchor="middle">10.0.1.10</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">dns</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.1.53</text>
+<rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">lb</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.1.1</text>
+<rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.1.2</text>
+</svg>
+
+=== fix
+<p><strong>One of the two balancers was taken away for a repair,</strong> and nobody wrote down which one. Every second visitor waits.</p>
+<p><strong>Should work:</strong> every visitor gets a page without the wait, while that balancer is away.</p>
+<p class="step-how">Find out which balancer still answers: watch the visitors, or ask each address in the terminals. Then correct the name server's file, choose <strong>Reload</strong>, and choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "dnsmasq: host-record", "version": "2.90", "docs": "https://manpages.debian.org/bookworm/dnsmasq-base/dnsmasq.8.en.html"}, {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]
