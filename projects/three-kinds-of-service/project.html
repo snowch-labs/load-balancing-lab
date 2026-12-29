@@ -1,0 +1,134 @@
+=== intro
+<p>A small tea shop has one balancer, lb, and three servers behind it, web1, web2 and web3. In this project the balancer takes on three kinds of service: the shop's web pages by HTTPS, baskets that must not get lost, and Redis, which is not HTTP and keeps its connections open.</p>
+<p>You need what chapters 12 to 17 taught, and Parts 1 and 2 before them. This time you choose what to change and how. There are five steps on the same shop, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The shop itself lives in this tab only. When you come back later, the page builds it again as it is at the start of your step.</p>
+
+=== picture 1
+{"alt": "Visitors come to the balancer, lb, by HTTPS. lb passes each request to web1, web2 or web3. The staff's computer, dns, comes to lb too.", "caption": "The shop", "left": ["visitor", ["dns", "the staff"]]}
+
+=== step 1
+<p>The shop wants every visitor to come by HTTPS from today, at <code>https://shop.example/</code>. Its certificate and the private key are on lb, in <code>/etc/lab</code>. The balancer still listens for plain HTTP only.</p>
+<p>The web servers speak plain HTTP on port 80, and they want to know who is asking:</p>
+<ul>
+<li>The first page names the visitor's address.</li>
+<li>The page <code>/staff</code> is only for the staff's computer, 10.0.1.53. In the terminals it is the host <code>dns</code>.</li>
+<li>The web servers read the visitor's address in the header <code>X-Real-IP</code>. They do not look for it anywhere else.</li>
+</ul>
+<p><strong>Done when:</strong> every visitor gets the shop by HTTPS, and its first page names the address that the visitor really has, even when the visitor writes an <code>X-Real-IP</code> header himself. The staff get their page from dns.</p>
+
+=== hint 1.1
+<p>Two things are needed: the balancer ends HTTPS (<a href="../../lessons/12-1/">lesson 12.1</a>), and it writes the visitor's address into each request (<a href="../../lessons/12-3/">lesson 12.3</a>).</p>
+
+=== hint 1.2
+<p>HAProxy wants the certificate and its key in one file. Look at what is in <code>/etc/lab</code> on lb.</p>
+
+=== hint 1.3
+<p>A visitor can send any header he likes. The balancer must not add its own beside his, but replace his.</p>
+
+=== outline 1
+<ol>
+<li>On lb, make one file from the certificate and the key.</li>
+<li>Let the frontend listen on port 443 with HTTPS, and name that file.</li>
+<li>Write the visitor's address into <code>X-Real-IP</code>, so that it replaces any header of that name.</li>
+<li>Reload, and look at the first page as a visitor, with and without a header of your own.</li>
+</ol>
+
+=== step 2
+<p>The shop opens its baskets. Now each visitor puts tea in a basket, then pays. Each web server keeps the baskets on its own disk, in <code>/srv</code>, so a visitor who pays on another server has nothing to pay for.</p>
+<p>All visitors in the row come from one address, 10.0.1.10, as if they were in one office.</p>
+<p><strong>Done when:</strong> every visitor can pay, and all three web servers take money.</p>
+
+=== hint 2.1
+<p>A visitor has to come back to the server that has the basket. <a href="../../lessons/14-1/">Lesson 14.1</a> and <a href="../../lessons/14-2/">lesson 14.2</a> show two ways. Which one works for visitors who share one address?</p>
+
+=== hint 2.2
+<p>A cookie from the balancer is in the request, and the request is encrypted. Since step 1, the balancer can read it.</p>
+
+=== outline 2
+<ol>
+<li>Let the balancer add a cookie with the name of the server.</li>
+<li>Give each server a value of its own.</li>
+<li>Reload, and watch which servers take money.</li>
+</ol>
+
+=== picture 3
+{"alt": "The web servers web1, web2 and web3 ask lb for Redis on port 6379. lb passes the connection to Redis on web1, the primary, or on web2 and web3, its copies.", "caption": "Baskets in Redis", "left": [["shop", "web1 to web3"]], "middle": [["lb", "10.0.2.1:6379"]], "right": [["web1", "primary"], ["web2", "copy"], ["web3", "copy"]]}
+
+=== step 3
+<p>When a web server stops, its baskets are gone. So the shop now keeps every basket in Redis. Redis runs on web1, web2 and web3: web1 takes the writes, and web2 and web3 are its copies.</p>
+<p>The web servers have already been changed. They ask for Redis at the balancer, at <code>10.0.2.1</code>, port 6379. The balancer does not offer that yet, so no basket can be saved.</p>
+<p><strong>Done when:</strong> a basket that was put in on one web server can be paid on another, every visitor can pay, and the balancer uses only the server that takes writes. Tomorrow that may be another server, so keep all three in the list, and let the balancer find out.</p>
+
+=== hint 3.1
+<p>Redis does not speak HTTP. <a href="../../lessons/4-1/">Lesson 4.1</a> says what a balancer has to do then. The rest of the balancer's file stays as it is.</p>
+
+=== hint 3.2
+<p>web2 and web3 refuse writes. <a href="../../lessons/15-4/">Lesson 15.4</a> shows a check that asks each server for its role.</p>
+
+=== outline 3
+<ol>
+<li>Add a part of its own for Redis at the end of the balancer's file, on port 6379.</li>
+<li>Let it pass on bytes, not read requests.</li>
+<li>Name the three servers, on Redis's port.</li>
+<li>Give it a check that passes only for the server that takes writes.</li>
+<li>Reload, and compare what the balancer says of the three servers with what each one says of its role.</li>
+</ol>
+
+=== picture 4
+{"alt": "Two packers on inside connect to lb on port 6379, and lb passes their connections to Redis on web1.", "caption": "The packers", "left": [["inside", "two packers"]], "middle": [["lb", "10.0.2.1:6379"]], "right": [["web1", "primary"], ["web2", "copy"], ["web3", "copy"]]}
+
+=== step 4
+<p>Each payment now leaves an order in a list in Redis, called <code>orders</code>. Two <strong>packers</strong> on the host <code>inside</code> take them out. Each packer keeps one connection to Redis, through the balancer. Every 10 seconds it asks for new orders, and in between it says nothing.</p>
+<p>The packers' log, <code>/var/log/packer.log</code>, says that they lose their connection again and again. After that, a packer waits 10 seconds before it connects again.</p>
+<p><strong>Done when:</strong> the balancer lets a connection to Redis be quiet for a minute or more. The shop's web pages work as before.</p>
+
+=== hint 4.1
+<p>Try it yourself on inside: connect to Redis through the balancer with a command that waits, and see how long it takes until the connection is cut.</p>
+
+=== hint 4.2
+<p><a href="../../lessons/15-3/">Lesson 15.3</a> has the two limits that end a quiet connection. <a href="../../lessons/13-3/">Lesson 13.3</a> gives one part a limit of its own, so that the others keep theirs.</p>
+
+=== outline 4
+<ol>
+<li>Find which time limits the part for Redis uses now.</li>
+<li>Give that part its own limits for both sides, longer than a minute.</li>
+<li>Reload, and read the packers' log again.</li>
+</ol>
+
+=== step 5
+<p>Tonight the administrator made web2 the primary: web2 takes the writes now, and web1 and web3 are its copies. The balancer's check found this by itself, and the visitors can pay again. But the orders pile up in the list on web2, and no packer takes them.</p>
+<p>The packers start again by themselves when their connection ends.</p>
+<p><strong>Done when:</strong> the packers take the orders again. Then Check makes another server the primary once more, and a program that is connected to Redis has to follow it within some seconds.</p>
+
+=== hint 5.1
+<p>Read the packers' log, and look on lb at where their connections go. The last button lists them.</p>
+
+=== hint 5.2
+<p>The check marks web1 as down, but that does not end the connections that are open. <a href="../../lessons/15-2/">Lesson 15.2</a> ends them by hand. Section 5.2 of HAProxy's manual has a setting that does it each time a server is marked as down.</p>
+
+=== hint 5.3
+<p>A reload keeps the connections that are open with the old HAProxy (<a href="../../lessons/8-3/">lesson 8.3</a>). The old one goes on with the old file.</p>
+
+=== outline 5
+<ol>
+<li>Find out which server the packers' connections go to, and what that server answers them.</li>
+<li>Let the balancer end a server's connections when its check marks it as down.</li>
+<li>Reload.</li>
+<li>Make sure that the packers connect again, to the new HAProxy.</li>
+</ol>
+
+=== visitors
+Visitors of the shop, one after another. The newest is on the right.
+
+=== manuals
+[{"tool": "HAProxy: crt", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1-crt", "page": "haproxy-5.1", "anchor": "crt"},
+ {"tool": "HAProxy: http-request set-header", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-http-request%20set-header", "page": "haproxy-4.2-http-request", "anchor": "http-request-set-header"},
+ {"tool": "HAProxy: cookie, in a backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-cookie", "page": "haproxy-4.2-cookie", "anchor": "cookie"},
+ {"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-mode", "page": "haproxy-4.2-http-response", "anchor": "mode"},
+ {"tool": "HAProxy: tcp-check expect", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-tcp-check%20expect", "page": "haproxy-4.2-stick-table", "anchor": "tcp-check-expect"},
+ {"tool": "HAProxy: timeout client", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20client", "page": "haproxy-4.2-timeout", "anchor": "timeout-client"},
+ {"tool": "HAProxy: timeout server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20server", "page": "haproxy-4.2-timeout", "anchor": "timeout-server"},
+ {"tool": "HAProxy: server options", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2", "page": "haproxy-5.2", "anchor": "5.2"}]
+
+=== done
+You have put three kinds of service behind one balancer. The contents page now shows the project as done.
