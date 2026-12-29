@@ -35,6 +35,7 @@ row stands at the end of its part on the contents page.
 | `hint N.1`, `hint N.2`, … | Closed hints of step N, from the gentlest. They may link to a lesson (`../../lessons/5-2/`) |
 | `outline N` | Optional: an `<ol>` of what to do, without the commands |
 | `visitors` | Optional: the line above the row of visitors |
+| `visitors N` | Optional: that line in step N, when it differs there |
 | `manuals`, `done` | As in a lesson |
 
 ## What it does: project.mjs
