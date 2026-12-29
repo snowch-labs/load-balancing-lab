@@ -97,9 +97,10 @@ With an upgrade that took 3 s, no visitor lost anything even without a drain (th
 **Begin:** keepalived on both; lb2's HAProxy starts with the old file (no limits), then lb's file is copied over it; a firewall on
 lb2 drops VRRP; the visitors move to 10.0.1.100.
 
-**Check:** only lb holds the address (three times in a row, up to 8 s). Then lb's `eth0` goes down; lb2 must hold it within 12 s;
-twelve buyers through 10.0.1.100 must all get the page; `eth0` comes up again in every case (`finally`); lb must hold it again
-within 15 s.
+**Check:** only lb holds the address, unchanged for 8 s (it waits up to 25 s: right after a start, lb2 needs some seconds before
+it takes the address that it does not hear lb hold). Then lb's `eth0` goes down; lb2 must hold it within 20 s; twelve buyers through
+10.0.1.100 must all get the page; `eth0` comes up again in every case (`finally`); lb must hold it alone again, for 4 s, within 30 s.
+The first version looked for three equal answers in a row, and on a busy computer it saw lb alone before lb2 had taken the address.
 
 **Measured:** at the start both held the address. After `nft flush ruleset` on lb2, only lb within 5 s. With lb cut off, lb2 had
 the address after 2.5 s. With the old file on lb2: 7 of 12 buyers, 5 times 500. After the reload with `-sf`: 12 of 12. lb took the
@@ -107,9 +108,12 @@ address back within 6 s.
 
 ## Step 5: A slow part spreads
 
-**Begin:** nginx on inside, `tc qdisc add dev eth0 root netem delay 2s` there (a cart takes 4.1 s), and twelve cart visitors.
+**Begin:** lb2 goes away (keepalived and HAProxy stop there), nginx on inside, `tc qdisc add dev eth0 root netem delay 2s` there
+(a cart takes 4.1 s), and twelve cart visitors. With both balancers, keepalived on a busy computer sometimes moved the address
+during the check, and visitors got no answer: lb alone keeps it still.
 
-**Check:** six requests for the home page, each within a second and 200; no sale visitor in the error log meanwhile; then it
+**Check:** waits until lb holds the address, for the old HAProxy of a reload to end, and four seconds for the carts to fill the
+places. Then ten requests for the home page, each within a second and 200; no sale visitor in the error log meanwhile; then it
 removes the delay, and the cart must answer 200 within six tries. When that fails, the delay comes back.
 
 **Measured** (twelve cart visitors, one home and one sale visitor; six home pages, then twelve buyers):
@@ -122,7 +126,9 @@ removes the delay, and the cart must answer 200 within six tries. When that fail
 | `timeout server 3s` for all | 1.9 to 2.8 s | 12, after 8.7 s |
 
 So a second backend passes with or without limits: the limits of a server count in each backend by itself. A shorter time limit for
-all does not help enough. A file that refuses the cart passes the first part and fails when the prices are quick again.
+all helps only a little: in another try the home page took 2.7 to 3.5 s with it, but in one run of the test all its home pages
+came within a second, so the page can accept it. A file that refuses the cart passes the first part and fails when the prices are
+quick again.
 
 ## Changed from the owner's idea
 
@@ -134,6 +140,8 @@ all does not help enough. A file that refuses the cart passes the first part and
 
 - Step 3: a learner who adds `option redispatch` and does not drain passes when no buyer happens to be on the server that stops.
   With three sale visitors that is about one try in seven. The outcome then meets the goal, so the page accepts it.
+- keepalived in this guest is slow to settle when the computer is very busy (four tests at once on four processors). The checks of
+  step 4 wait for a state that lasts; a learner may still see a slow move.
 - Step 4 can be solved only in the terminal: the project's editor holds lb's file. The commands are those of lessons 9.3 and 8.3.
 - The check of step 5 measures the home page with curl on a busy guest. With the fix it took at most 0.06 s, so a second leaves room.
 - Only headless Chromium was used, not a real phone.
