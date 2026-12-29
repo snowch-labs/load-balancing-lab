@@ -196,6 +196,9 @@ export function mountProject({file: fileSpec, rows = SERVERS, said, ownErrors, s
   function place() {
     const step = steps[at];
     list.body(String(at + 1)).append(bench);
+    // The line above the visitors: the step's own (a part `visitors N`), or the project's.
+    const line = stripBox?.querySelector('.strip-title'), own = list.body(String(at + 1)).querySelector('template[data-visitors-line]');
+    if (line) { line.dataset.usual ??= line.innerHTML; line.innerHTML = own ? own.innerHTML : line.dataset.usual; }
     terminal = mountTerminal($('[data-terminal=fix]'), {lab, hosts: step.hosts, network: scenes[at], chips: step.chips ?? [], label: `Terminal output, step ${at + 1}`});
     tellState();
     show();
