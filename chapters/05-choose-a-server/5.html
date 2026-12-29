@@ -28,7 +28,7 @@ The hash does not look at how busy a server is. It gave the same server for all 
 The same address gives the same hash, and the hash does not look at how busy a server is. So the other two had nothing to do.
 
 === run
-<p>This command asks for the page sixty times, six at a time, and counts how many answers came from each server. <code>-Z</code> lets curl ask several times at once, and <code>--parallel-max</code> says how many. <code>--no-progress-meter</code> hides curl's table of progress. The balancer leaves out the question mark and what follows it when it works out the hash.</p>
+<p>This command asks for the page sixty times, six at a time, and counts how many answers came from each server. The option <code>-Z</code> lets curl ask several times at once, and <code>--parallel-max</code> says how many. The option <code>--no-progress-meter</code> hides curl's table of progress. The balancer leaves out the question mark and what follows it when it works out the hash.</p>
 === command
 visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/sale?[1-60]' | sort | uniq -c
 

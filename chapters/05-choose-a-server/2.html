@@ -26,7 +26,7 @@ In turn means in turn. The balancer does not look whether a server is still busy
 The health check only finds servers that do not work. web3 works, but slowly, so the balancer went on sending it a third of the requests.
 
 === run
-<p>This command asks for sixty pages, six at a time, and counts how many came from each server. <code>-Z</code> lets curl ask for several pages at once, and <code>--parallel-max</code> says how many. <code>--no-progress-meter</code> hides curl's table of progress.</p>
+<p>This command asks for sixty pages, six at a time, and counts how many came from each server. The option <code>-Z</code> lets curl ask for several pages at once, and <code>--parallel-max</code> says how many. The option <code>--no-progress-meter</code> hides curl's table of progress.</p>
 === command
 visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-60]' | sort | uniq -c
 
