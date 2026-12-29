@@ -1,7 +1,10 @@
 // Visitors who come at a set pace, also while those before them still wait: guest/bin/visitors sends one after another, so
 // there a slow shop would get fewer visitors. The time of each visitor is counted from the start, so a slow device keeps the pace.
+// They begin after two seconds, when the servers have settled.
 export const crowd = `#!/bin/bash
 # crowd GAP: a new visitor every GAP milliseconds, also when those before are still waiting.
+# Without the trap, a visitor who writes to a connection that was just cut would be lost, and not counted as an error.
+trap '' PIPE
 visit() {
   local code=000 who=- a=\${EPOCHREALTIME/./} b line
   if exec 3<>/dev/tcp/10.0.1.1/80; then
@@ -14,6 +17,7 @@ visit() {
   b=\${EPOCHREALTIME/./}
   printf '\\035V %s %s %s\\037' "\${code:-000}" "\${who:--}" $(((b - a) / 1000)) > /dev/ttyS0
 }
+sleep 2
 mkfifo /tmp/.crowd.$$; exec 9<>/tmp/.crowd.$$
 next=\${EPOCHREALTIME/./}
 while :; do

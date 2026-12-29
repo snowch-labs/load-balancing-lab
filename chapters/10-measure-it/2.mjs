@@ -3,7 +3,7 @@
 // rounds, not 12. In the part to fix a server makes four pages at once, half a second each, and answers 503 to a fifth request.
 import { mountLesson } from '../../lesson.mjs';
 import { shop } from '../../configs.mjs';
-import { slow, read, used, noBalancer } from './shared.mjs';
+import { slow, read, asked, used, noBalancer } from './shared.mjs';
 
 const servers = ['web1', 'web2', 'web3'], CAN = 4;
 const file = shop(Object.fromEntries(servers.map(name => [name, 'maxconn 1 check'])), {defaults: ['timeout queue 20s']});
@@ -32,8 +32,8 @@ mountLesson({
     hosts: ['lb', 'visitor', 'web1', 'web2', 'web3'],
     chips: [2, 3, 6].map(measure),
     file: {},
-    async check({stat, on, wrong}) {
-      const now = await used(stat);
+    async check({on, wrong}) {
+      const now = used(await asked(on));
       if (!Object.keys(now).length) return noBalancer;
       if (![11, 12, 13].every(n => now[n])) return '<p>All three servers belong in the list. Choose <strong>Undo all changes</strong>, and change only the numbers.</p>';
       const limits = Object.values(now).map(server => server.limit);
