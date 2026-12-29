@@ -26,7 +26,7 @@ The limit is for a time without any data. The third line came after 4 seconds, a
 The balancer cannot know that the server is still working. It saw 5 seconds without any data and ended the call.
 
 === run
-<p>The program <code>curl</code> makes the call over HTTP/2. The option <code>-N</code> shows each line as soon as it comes. As usual here, <code>-s</code> hides the progress and <code>-k</code> accepts the certificate that was made here. The text after <code>-w</code> is written at the end.</p>
+<p>The program <code>curl</code> makes the call over HTTP/2. The option <code>-N</code> shows each line as soon as it comes. The option <code>-s</code> hides the progress, and <code>-k</code> accepts the certificate that was made here. The text after <code>-w</code> is written at the end.</p>
 === command
 visitor: curl -skN -w 'the call ended after %{time_total} seconds\n' https://shop.example/orders
 
