@@ -20,10 +20,8 @@
 - 1.2: the fix page has a friendly text and status 404, so the text alone does not show the fault.
 - 1.4: "retries" was a candidate, but its entry in the manual does not give the default. `mode` and `stats uri` do.
 - 1.4: `shared-manual.mjs` has a few entries of HAProxy's manual, word for word, with their licence (GPL 2 or later). They are on lb as a file, so that the
-  lesson has something to search in the guest, also without a connection. When the Manuals panel has the whole manual, the text of 1.4 should say so.
+  lesson has something to search in the guest, also without a connection. The whole manual is under Manuals.
 
 ## Not sure
 
-- Part 2 of the task needs the manual of curl on the web. There is no copy in the course yet.
-- The manual on curl.se is for the newest version, not 7.88.1.
 - docs.haproxy.org could not be opened from where this was written. The address of the entry `mode` follows the anchors in Debian's package haproxy-doc.

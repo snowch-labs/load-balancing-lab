@@ -54,5 +54,5 @@ dns: sed -i s/10.0.2.11/10.0.2.13/ /etc/lab/servers; pkill -HUP dnsmasq
 <p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. A reload begins with a new list, so web1 goes at once, whatever the file says. So <strong>Check</strong> puts web1 on the list again, takes it off, and watches the visitors.</p>
 
 === manuals
-[{"tool": "HAProxy: resolvers and hold", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.3.2"},
- {"tool": "dnsmasq, the name server", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html"}]
+[{"tool": "HAProxy: resolvers and hold", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.3.2", "page": "haproxy-5.3", "anchor": "5.3.2"},
+ {"tool": "dnsmasq, the name server", "version": "2.90", "docs": "https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html", "page": "dnsmasq.8"}]

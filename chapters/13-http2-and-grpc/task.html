@@ -17,9 +17,9 @@
 === question
 <p>A real gRPC server has to be asked in HTTP/2. Inside a network it often listens without encryption. Then the server and the balancer cannot agree on a version while they set up the encryption, and HAProxy asks in HTTP/1.1.</p>
 <p>Which two words at the end of a server's line make HAProxy use HTTP/2 to that server, without encryption?</p>
-<p>Open the <a href="https://docs.haproxy.org/2.6/configuration.html#5.2">HAProxy 2.6 manual</a>, section 5.2, "Server and default-server options". Look for the setting that forces a protocol.</p>
+<p>Open the <a href="?manual=haproxy-5.2&manual-at=5.2" data-manual-page="haproxy-5.2" data-manual-anchor="5.2">HAProxy 2.6 manual</a>, section 5.2, "Server and default-server options". Look for the setting that forces a protocol.</p>
 
 === manuals
-[{"tool": "HAProxy: options of a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2"}, {"tool": "HAProxy: options of a bind line", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1"}]
+[{"tool": "HAProxy: options of a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2", "page": "haproxy-5.2", "anchor": "5.2"}, {"tool": "HAProxy: options of a bind line", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1", "page": "haproxy-5.1", "anchor": "5.1"}]
 === done
 You can now balance services that send many requests on one connection.

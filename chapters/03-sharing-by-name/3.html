@@ -74,4 +74,4 @@ dns: sed -i 's/10.0.1.1,/10.0.1.2,/' /etc/lab/dnsmasq.conf; /etc/lab/restart
 <p class="step-how">Prepare the name server's file for the move, but do not change the address yet. Choose <strong>Reload</strong>, and then <strong>Check</strong>. The check waits until the cache has dropped the old answer. Then it moves the name to lb2 as a test, and back again. This can take a minute.</p>
 
 === manuals
-[{"tool": "dnsmasq: host-record", "version": "2.90", "docs": "https://manpages.debian.org/bookworm/dnsmasq-base/dnsmasq.8.en.html"}, {"tool": "tcpdump", "version": "4.99.3", "docs": "https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html"}]
+[{"tool": "dnsmasq: host-record", "version": "2.90", "docs": "https://manpages.debian.org/bookworm/dnsmasq-base/dnsmasq.8.en.html", "page": "dnsmasq.8", "anchor": "host-record"}, {"tool": "tcpdump", "version": "4.99.3", "docs": "https://manpages.debian.org/bookworm/tcpdump/tcpdump.8.en.html", "page": "tcpdump.8"}]

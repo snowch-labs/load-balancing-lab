@@ -350,6 +350,9 @@ def manual_links(text):
     entries = re.search(r'<script type="application/json" data-lesson-manuals>(.*?)</script>', text, re.S)
     named = [(e['page'], e.get('anchor')) for e in json.loads(entries[1]) if e.get('page')] if entries else []
     problems = [f'the manual "{e["tool"]}" has an anchor and no page' for e in (json.loads(entries[1]) if entries else []) if e.get('anchor') and not e.get('page')]
+    # The panel leaves out the whole list of a lesson when one entry has an empty field.
+    problems += [f'the manual "{e.get("tool")}" needs a tool, a version and an https link in docs' for e in (json.loads(entries[1]) if entries else [])
+                 if not e.get('tool') or not e.get('version') or not e.get('docs', '').startswith('https://')]
     for tag in re.findall(r'<a\s[^>]*(?:data-manual-page|[?&;]manual=)[^>]*>', text):
         value = {name: html.unescape(v) for name, v in re.findall(r'([\w-]+)="([^"]*)"', tag)}
         name, anchor = value.get('data-manual-page'), value.get('data-manual-anchor')
