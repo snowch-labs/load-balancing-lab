@@ -33,7 +33,8 @@ if [ "$baskets" = files ]; then
   empty() { rm -f /srv/$1; }
   order() { :; }
 else
-  redis() { out=$(redis-cli -h $baskets "$@" 2>&1); [[ $out != *ERR* && $out != *READONLY* && $out != *rror* ]] && echo "$out"; }
+  # redis-cli ends well also when Redis refuses a command, so its answer says whether it worked.
+  redis() { out=$(redis-cli -h $baskets "$@" 2>&1) && [[ $out != *ERR* && $out != *READONLY* && $out != *rror* && $out != Could* ]] && echo "$out"; }
   add() { redis rpush $1 "$2"; }
   list() { redis lrange $1 0 -1; }
   empty() { redis del $1; }
@@ -295,7 +296,8 @@ mountProject({
             : '<p>Something answers on port 6379, but not as Redis would. Ask it yourself on web1 with <code>redis-cli -h 10.0.2.1 ping</code>.</p>';
           if (!Object.keys(now).length) return '<p>The balancer answers on port 6379, but has no servers on port 6379 behind it.</p>';
         }
-        if (Object.keys(now).length && WEBS.some(web => !now[web])) return `<p>${WEBS.filter(web => !now[web]).join(' and ')} ${WEBS.filter(web => !now[web]).length > 1 ? 'are' : 'is'} not in the part for Redis. Tomorrow another server may take the writes. Keep all three, and let the check find out which one it is.</p>`;
+        if (!Object.keys(now).length) return '<p>The balancer has no servers on port 6379, the port of Redis.</p>';
+        if (WEBS.some(web => !now[web])) return `<p>${WEBS.filter(web => !now[web]).join(' and ')} ${WEBS.filter(web => !now[web]).length > 1 ? 'are' : 'is'} not in the part for Redis. Tomorrow another server may take the writes. Keep all three, and let the check find out which one it is.</p>`;
         if (saved < 3 || paid < saved) {
           if (now.web2 === 'UP' || now.web3 === 'UP') return wrong
             ? '<p>Some baskets are not saved. web2 and web3 are copies: they refuse writes, and the balancer still sends writes to them. Lesson 15.4 shows a check that asks a server for its role.</p>'
@@ -334,7 +336,7 @@ mountProject({
           const seen = await shopping(tools);
           return shopTrouble(seen) || (seen.good ? null : '<p>The packers keep their connections now, but some visitors cannot pay. Look at the newest visitors below the file.</p>');
         }
-        return `<p>The balancer still ends a quiet connection to Redis after about ${least} seconds, and a packer is quiet for 10 s at a time.</p>` + (wrong
+        return `<p>The balancer still ends a quiet connection to Redis ${least < 10 ? 'after a few seconds' : 'in less than a minute'}, and a packer is quiet for 10 s at a time.</p>` + (wrong
           ? `<p>It has a limit for each side, and the one that is too short now is for the <strong>${client < server ? 'client' : 'server'}</strong>. Lesson 15.3 has both, and lesson 13.3 shows a limit that holds for one part only.</p>`
           : '<p>Which limits does the part for Redis use, and where are they written?</p>');
       },
@@ -358,7 +360,7 @@ mountProject({
         await pause(2500);
         await guest(promote(next)[1]);
         let followed = false;
-        for (let i = 0; i < 30 && !followed; i++) {
+        for (let i = 0; i < 25 && !followed; i++) {
           await pause(1000);
           followed = i > 3 && !/READONLY/.test((await on('inside', 'tail -n 4 /tmp/lab-check')).text) && primaryOnly(next)(await redisState(tools, primaryOnly(next)));
         }
@@ -368,7 +370,7 @@ mountProject({
           : '<p>Lesson 15.2 shows how to end the connections of one server by hand. What would end them every time, when the check marks a server as down?</p>');
         const order = `check-${Date.now() % 1e6}: test`;
         await on('inside', `redis-cli -h 10.0.2.1 rpush orders '${order}'`);
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 25; i++) {
           await pause(1000);
           if ((await on('inside', `grep -c '${order}' /var/log/packer.log`)).text.trim() !== '0') return null;
         }
