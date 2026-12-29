@@ -1,6 +1,7 @@
 // Goes through lessons in headless Chromium as a learner does, with each lesson's N.test.mjs (docs/writing-a-chapter.md).
 //   node tests/lesson.mjs 6               every page of chapter 6, at 390 px, light, and at 1200 px, dark
 //   node tests/lesson.mjs 6-1 phone       one page, one size. More words: wide, light, dark, slow (half speed, about a phone)
+//   node tests/lesson.mjs p2              the project of part 2, with projects/FOLDER/project.test.mjs (docs/writing-a-project.md)
 // Pictures of each step go to shots/. Needs `python3 build.py` first.
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -17,7 +18,8 @@ const server = http.createServer((request, response) => {
   fs.createReadStream(file).pipe(response);
 }).listen(0);
 const base = `http://localhost:${server.address().port}/load-balancing-lab/`;
-const [chapter, one] = what.split('-'), folder = fs.readdirSync(root + 'chapters').find(name => +name.slice(0, 2) === +chapter);
+const project = /^p(\d)$/.exec(what) && JSON.parse(fs.readFileSync(root + 'plan.json')).parts[+what.slice(1) - 1].project;
+const [chapter, one] = project ? [what, 'project'] : what.split('-'), folder = project ? null : fs.readdirSync(root + 'chapters').find(name => +name.slice(0, 2) === +chapter);
 const pages = one ? [one] : fs.readdirSync(`${root}chapters/${folder}`).filter(name => /^(\d+|task)\.html$/.test(name)).map(name => name.replace('.html', '')).sort();
 fs.mkdirSync(root + 'shots', {recursive: true});
 const browser = await chromium.launch(process.env.CHROMIUM ? {executablePath: process.env.CHROMIUM, args: ['--no-sandbox']} : {});
@@ -25,7 +27,7 @@ let failed = 0;
 
 async function go(name, size) {
   const theme = has('dark') ? 'dark' : has('light') ? 'light' : size === 'phone' ? 'light' : 'dark', label = `${chapter}-${name} ${size} ${theme}`;
-  const plan = (await import(`${root}chapters/${folder}/${name}.test.mjs`)).default;
+  const plan = (await import(project ? `${root}projects/${project.folder}/project.test.mjs` : `${root}chapters/${folder}/${name}.test.mjs`)).default;
   const context = await browser.newContext({viewport: size === 'phone' ? {width: 390, height: 780} : {width: 1200, height: 900}, colorScheme: theme, isMobile: size === 'phone', hasTouch: size === 'phone'});
   const page = await context.newPage(), $ = selector => page.locator(selector).first(), ms = n => n * slower;
   const ok = (good, text) => { console.log(good ? 'ok   ' : 'FAIL ', label, text); if (!good) failed++; };
@@ -59,6 +61,46 @@ async function go(name, size) {
     for (const [host, command] of commands) await type(host, command);
   }
   const reset = async () => { await $('[data-reset-network]').click(); await page.waitForTimeout(500); await page.waitForFunction(() => !document.querySelector('[data-reset-network]').disabled, null, {timeout: ms(90000)}); };
+  // A project: each step fails before its fix, gives each wrong answer its hint, passes each way, and goes on from the solve.
+  async function goThrough() {
+    await page.goto(`${base}projects/${project.folder}/`);
+    if (await page.locator('[data-lesson-manuals]').count()) ok(await $('#manuals-open').waitFor({timeout: ms(20000)}).then(() => true, () => false), 'the header has Manuals');
+    for (const [n, step] of plan.steps.entries()) {
+      const at = `step ${n + 1}:`;
+      await page.waitForFunction(() => /are running/.test(document.querySelector('[data-machine-text]').textContent), null, {timeout: ms(120000)});
+      await settled();
+      ok(await page.locator(`[data-step="${n + 1}"] [data-bench]`).count() === 1, `${at} the bench stands in the step`);
+      await shot(`${n + 1}-start`);
+      const first = await check();
+      ok(/not done yet/.test(first), `${at} before the fix, Check gives a hint: ` + first.slice(0, 160).replace(/\n+/g, ' '));
+      if (step.first) ok(step.first.test(first), `${at} the first hint is the expected one`);
+      for (const one of step.wrong ?? []) {
+        await reset();
+        await answer(one);
+        const said = await check();
+        ok(/not done yet/.test(said) && (!one.hint || one.hint.test(said)), `${at} a wrong answer gets its hint: ` + said.slice(0, 160).replace(/\n+/g, ' '));
+      }
+      for (const [i, solve] of [...(step.also ?? []), step.solve].entries()) {
+        await reset();
+        await answer(solve);
+        const said = await check();
+        ok(/is done\./.test(said) && !await page.locator('[data-fix-feedback].is-wrong').count(), `${at} ${i < (step.also ?? []).length ? 'another way passes' : 'the fix passes'}: ` + said.slice(0, 120).replace(/\n+/g, ' '));
+      }
+      await shot(`${n + 1}-passed`);
+      if (n < plan.steps.length - 1) await $('[data-next]').click();
+    }
+    ok(await page.locator('[data-donebar]').isVisible(), 'the project is marked done');
+    ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen at the end');
+    await page.reload();
+    await page.waitForSelector('.step button', {timeout: ms(20000)});
+    ok(await page.locator('[data-donebar]').isVisible(), 'after a reload the project is still done');
+    await page.goto(base);
+    ok(/Done/.test(await page.locator(`[data-project="${project.id}"] [data-state]`).textContent()), 'the contents page shows the project as done');
+  }
+  if (project) {
+    try { await goThrough(); } catch (error) { ok(false, error.message.split('\n')[0]); await shot('failed').catch(() => {}); }
+    return context.close();
+  }
   try {
     await page.goto(`${base}lessons/${chapter}-${name}/`);
     if (await page.locator('[data-lesson-manuals]').count()) ok(await $('#manuals-open').waitFor({timeout: ms(20000)}).then(() => true, () => false), 'the header has Manuals');

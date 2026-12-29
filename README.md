@@ -5,8 +5,9 @@ A course on load balancing with real HAProxy, nginx and Linux, in the browser, o
 
 - [`docs/course-plan.md`](docs/course-plan.md): every chapter and lesson
 - [`docs/writing-a-chapter.md`](docs/writing-a-chapter.md): how a chapter is made and tested
+- [`docs/writing-a-project.md`](docs/writing-a-project.md): the optional project at the end of each part
 - [`docs/manuals.md`](docs/manuals.md): the manuals that the course ships, their licences, and how they are built
-- `chapters/`: one folder for each chapter. `site/`: the parts that all lessons share. `guest/`: the Linux machine, and how it is built
+- `chapters/`: one folder for each chapter. `projects/`: one for each part's project. `site/`: the parts that all lessons share. `guest/`: the Linux machine, and how it is built
 - `build.py` makes the pages. Nothing generated is committed, except the manual set in `site/manuals/`
 - The course works without a connection once a learner saves it in Settings. `build.py` lists every file of the site, the machine
   too, in `course-files.json`, and writes `sw.js`, which reads the saved copy. `node tests/offline.mjs` saves the course, ends every

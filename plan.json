@@ -4,6 +4,8 @@
    "title": "Start here",
    "summary": "Meet a balancer, and learn to read what the network and the servers tell you.",
    "project": {
+    "folder": "shop-online",
+    "id": "part-1-project",
     "title": "Put a shop online"
    },
    "chapters": [
@@ -67,6 +69,8 @@
    "title": "Keep it running",
    "summary": "Notice failures, cope with too much work, and change things while visitors keep coming.",
    "project": {
+    "folder": "release-under-load",
+    "id": "part-2-project",
     "title": "A release under load"
    },
    "chapters": [
@@ -137,6 +141,8 @@
    "title": "Not every service is a web page",
    "summary": "Balance services that keep connections open, remember their visitors or hold files.",
    "project": {
+    "folder": "three-kinds-of-service",
+    "id": "part-3-project",
     "title": "One balancer for three kinds of service"
    },
    "chapters": [
@@ -209,6 +215,8 @@
    "title": "Large, and always changing",
    "summary": "Balance servers that come and go, and sites that are too large for one balancer.",
    "project": {
+    "folder": "service-by-hand",
+    "id": "part-4-project",
     "title": "A Service by hand"
    },
    "chapters": [

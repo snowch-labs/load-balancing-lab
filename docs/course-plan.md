@@ -11,7 +11,7 @@ The order is in `plan.json`. "Measured" means that it was tried in the guest bef
 
 Meet a balancer, and learn to read what the network and the servers tell you.
 
-Optional project, to be planned when the part is online: **Put a shop online**.
+Optional project: **Put a shop online**.
 
 ### 1. Before you start
 
@@ -66,7 +66,7 @@ Optional project, to be planned when the part is online: **Put a shop online**.
 
 Notice failures, cope with too much work, and change things while visitors keep coming.
 
-Optional project, to be planned when the part is online: **A release under load**.
+Optional project: **A release under load**.
 
 ### 6. Who is healthy?
 
@@ -127,7 +127,7 @@ Optional project, to be planned when the part is online: **A release under load*
 
 Balance services that keep connections open, remember their visitors or hold files.
 
-Optional project, to be planned when the part is online: **One balancer for three kinds of service**.
+Optional project: **One balancer for three kinds of service**.
 
 ### 12. HTTPS and the visitor's address
 
@@ -190,7 +190,7 @@ Optional project, to be planned when the part is online: **One balancer for thre
 
 Balance servers that come and go, and sites that are too large for one balancer.
 
-Optional project, to be planned when the part is online: **A Service by hand**.
+Optional project: **A Service by hand**.
 
 ### 18. Servers that come and go
 

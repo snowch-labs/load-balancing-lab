@@ -47,6 +47,19 @@ def outline():
             chapter['pages'] = pages(chapter) if chapter['meta'] else []
     for folder in (ROOT/'chapters').glob('*'):
         need(folder.name in planned, f'chapters/{folder.name} is not in plan.json')
+    # A part's project is online when projects/FOLDER/project.json exists (docs/writing-a-project.md).
+    named = set()
+    for i, part in enumerate(parts, 1):
+        project = part.get('project')
+        if not project or 'folder' not in project:
+            part['project'] = None
+            continue
+        project['part'], project['dir'] = i, ROOT/'projects'/project['folder']
+        named.add(project['folder'])
+        meta = project['dir']/'project.json'
+        project['meta'] = json.loads(meta.read_text()) if meta.exists() else None
+    for folder in (ROOT/'projects').glob('*'):
+        need(folder.name in named, f'projects/{folder.name} is not in plan.json')
     return parts
 
 
@@ -254,6 +267,57 @@ def lesson_page(chapter, item, following):
     return page(f"{item['title']} · Chapter {chapter['number']}", body, 2, scripts=f'<script src="{base}machine/libv86.js"></script>\n<script type="module" src="{own}"></script>\n')
 
 
+BENCH = """<div class="project-bench" data-bench>
+<h3 class="project-bench-title">Your shop</h3>
+{fix}
+</div>"""
+
+
+def project_page(parts, index):
+    """A part's project: its steps, each with its text, closed hints and an outline. The bench stands in the step that the learner is at
+    (site/project.mjs)."""
+    part, project = parts[index], parts[index]['project']
+    meta, source, base = project['meta'], project['dir']/'project', '../../'
+    where = str(source.relative_to(ROOT))
+    found = parts_of(source)
+    titles = meta.get('steps', [])
+    need(4 <= len(titles) <= 5, f'{where}: a project has four or five steps (project.json "steps")')
+    need(found.get('intro'), f'{where}: no part "intro"')
+    known = {'intro', 'manuals', 'done', 'visitors'}
+    steps = ''
+    for n, title in enumerate(titles, 1):
+        need(found.get(f'step {n}'), f'{where}: no part "step {n}"')
+        hints = sorted((k for k in found if re.fullmatch(rf'hint {n}\.\d+', k)), key=lambda k: int(k.split('.')[1]))
+        known |= {f'step {n}', f'picture {n}', f'outline {n}', f'visitors {n}', *hints}
+        more = ''.join(f'<details class="step-more"><summary>Hint {k.split(".")[1]}</summary>{found[k]}</details>' for k in hints)
+        if found.get(f'outline {n}'):
+            more += f'<details class="step-more"><summary>Show an outline</summary>{found[f"outline {n}"]}</details>'
+        # The line above the row of visitors in this step, when it is not the project's own.
+        if found.get(f'visitors {n}'):
+            more += f'<template data-visitors-line>{found[f"visitors {n}"]}</template>'
+        steps += (f'<li class="step" data-step="{n}">\n<h2 class="step-title" id="step-{n}">{esc(title)}</h2>\n<div class="step-body">\n'
+                  f'{figure(found, f"picture {n}", f"step-{n}")}{found[f"step {n}"]}\n{more}\n</div>\n</li>\n')
+    extra = set(found) - known
+    need(not extra, f'{where}: parts that the page does not use: {", ".join(sorted(extra))}')
+    following = next((c for p in parts[index+1:] for c in p['chapters'] if c['pages']), None)
+    previous = next((c for c in reversed(part['chapters']) if c['pages']), None)
+    links = f'<a rel="prev" href="{base}chapters/{previous["folder"]}/">Chapter {previous["number"]}: {esc(previous["title"])}</a>' if previous else ''
+    links += (f'<a rel="next" href="{base}chapters/{following["folder"]}/">Chapter {following["number"]}: {esc(following["title"])}</a>' if following else
+              f'<a rel="next" href="{base}">Contents</a>')
+    way = (f'<a class="button primary" href="{base}chapters/{following["folder"]}/">Next: Chapter {following["number"]}</a>' if following else
+           f'<a class="button primary" href="{base}">Back to the contents</a>')
+    done = (f'<div class="lesson-done" data-donebar hidden><p><strong>Project done.</strong> {found.get("done", "The contents page now shows it as done.")}</p>{way}</div>\n'
+            '<p class="lesson-again"><button type="button" class="lesson-quiet" data-start-again hidden>Start again</button></p>')
+    bench = BENCH.format(fix=FIX.format(text='', strip=strip('fix', found.get('visitors'))))
+    machine = '<div class="machine" data-machine role="status"><span class="machine-meter" data-machine-meter hidden><span></span></span><span data-machine-text>The servers start when the page has loaded. They need JavaScript.</span></div>'
+    manuals = f'<script type="application/json" data-lesson-manuals>{json.dumps(json.loads(found["manuals"]))}</script>\n' if found.get('manuals') else ''
+    body = (f'<p class="place" id="lesson-place"><a href="{base}">Contents</a> <span>Part {project["part"]}: {esc(part["title"])}</span></p>\n'
+            f'<article id="part-project" class="lab-lesson" data-lesson="{project["id"]}">\n<h1 aria-describedby="lesson-place">Project: {esc(project["title"])}</h1>\n'
+            f'<div class="intro">\n{found["intro"]}\n</div>\n{machine}\n<div class="lesson-form">\n<ol class="steps project-steps">\n{steps}</ol>\n{bench}\n{done}</div>\n</article>\n'
+            f'{manuals}<nav class="pager" aria-label="Previous and next">{links}</nav>')
+    return page(f"Project: {project['title']} · Part {project['part']}", body, 2, scripts=f'<script src="{base}machine/libv86.js"></script>\n<script type="module" src="project.mjs"></script>\n')
+
+
 def chapter_page(chapter):
     rows = ''.join(f'<li data-lesson="{p["id"]}"><a href="../../{p["url"]}"><span class="tick" aria-hidden="true"></span><span class="n">{p["n"]}</span> <span class="what"><span class="name">{esc(p["title"])}</span> <span class="objective">{esc(p["objective"])}</span></span><span class="state" data-state></span></a></li>\n' for p in chapter['pages'])
     body = f'''<p class="place"><a href="../../">Contents</a></p>
@@ -277,6 +341,10 @@ def home(parts):
             n = f'<span class="n"><span class="visually-hidden">Chapter </span>{c["number"]}</span> <span class="what">{esc(c["title"])}</span>'
             rows += (f'<li><a href="chapters/{c["folder"]}/" data-chapter="{c["folder"]}">{n} <span class="state" data-state></span></a></li>\n' if c['pages'] else
                      f'<li><span class="home-planned">{n} <span class="state">Planned</span></span></li>\n')
+        project = part.get('project')
+        if project and project['meta']:
+            rows += (f'<li class="home-project"><a href="projects/{project["folder"]}/" data-project="{project["id"]}"><span class="n" aria-hidden="true"></span> '
+                     f'<span class="what">Project: {esc(project["title"])}</span> <span class="state" data-state>Optional</span></a></li>\n')
         here = not opened and any(c['pages'] for c in part['chapters'])
         opened = opened or here
         body += f'<details class="home-part"{" open" if here else ""}>\n<summary><span><span class="home-label">Part {i}</span> <h3>{esc(part["title"])}</h3></span></summary>\n<p class="home-small">{esc(part["summary"])}</p>\n<ol class="home-rows">\n{rows}</ol>\n</details>\n'
@@ -336,6 +404,13 @@ def build():
         for extra in chapter['dir'].glob('shared*.mjs'):
             for item in chapter['pages']:
                 put(item['url'] + extra.name, extra.read_text())
+    for i, part in enumerate(parts):
+        project = part.get('project')
+        if project and project['meta']:
+            put(f"projects/{project['folder']}/index.html", project_page(parts, i))
+            put(f"projects/{project['folder']}/project.mjs", (project['dir']/'project.mjs').read_text())
+            for extra in project['dir'].glob('shared*.mjs'):
+                put(f"projects/{project['folder']}/{extra.name}", extra.read_text())
     text, facts = home(parts)
     put('index.html', text)
     put('course.json', json.dumps(facts) + '\n')

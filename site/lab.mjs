@@ -250,8 +250,30 @@ export function createLab({base, status, noun = 'servers'}) {
     return true;
   }
 
+  // A project's next step: when `from` runs, its script changes it into `to`, and the learner's work stays. Otherwise `to`
+  // is built from the start, as useNetwork does. A script that does not end with SCENE-READY builds `to` from the start too.
+  function goOn(from, to) {
+    const job = turn.then(async () => {
+      if (current !== key(from)) return build(to);
+      status(`Setting up ${to.label}…`, null);
+      current = null;
+      dispatchEvent(new CustomEvent('scene', {detail: {scene: to, ready: false}}));
+      const parts = btoa(String.fromCharCode(...new TextEncoder().encode(to.change))).match(/.{1,900}/g);
+      for (const [i, part] of parts.entries()) await shell(`echo ${part} ${i ? '>>' : '>'} /tmp/.scene`);
+      const result = await shell('base64 -d < /tmp/.scene > /tmp/.scene.sh; sh /tmp/.scene.sh; rm -f /tmp/.scene /tmp/.scene.sh');
+      if (!/SCENE-READY/.test(result.text)) { console.warn('change', to.id, result.text); return build(to); }
+      leave = to.leave ?? '';
+      current = key(to);
+      status(`The ${noun} are running.`, null);
+      dispatchEvent(new CustomEvent('scene', {detail: {scene: to, ready: true}}));
+      return true;
+    });
+    turn = job.catch(() => {});
+    return job;
+  }
+
   return {
-    boot, shell, onHost, typed, interrupt, stop, useNetwork,
+    boot, shell, onHost, typed, interrupt, stop, useNetwork, goOn,
     get booted() { return booted; },
     get failed() { return failed; },
     // True when the machine runs, false when it could not start.
