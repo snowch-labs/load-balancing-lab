@@ -13,7 +13,7 @@ listen app
   timeout server 4s
 ${servers()}`}, setup: [...certificate, ...startOrders], visitors: false},
     hosts: ['visitor', 'lb', 'web1', 'web2', 'web3'],
-    chips: ["curl -sk -w '  visitor: HTTP/%{http_version}\\n' https://shop.example/[1-6]", "curl -skN -w 'the call ended after %{time_total} seconds\\n' https://shop.example/orders"],
+    chips: ["curl -sk -w '  visitor: HTTP/%{http_version}\\n' https://shop.example/[1-6]", "curl -skNi -w 'the call ended after %{time_total} seconds\\n' https://shop.example/orders"],
     file: {},
     async check({on, text}) {
       const got = await six(on, 'https://shop.example');
