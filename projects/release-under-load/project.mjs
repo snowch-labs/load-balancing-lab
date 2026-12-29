@@ -90,25 +90,15 @@ const sales = to => [1, 2, 3].map(() => visit('/sale', to));
 const carts = Array.from({length: 12}, () => visit('/cart', ADDRESS));
 const reloadWebs = WEBS.map(name => [name, 'nginx -s reload']);
 
-// keepalived on lb and lb2, as in chapter 9: lb has the higher priority, and each gives the address up when its HAProxy stops.
-const keepalived = (state, priority) => `global_defs {
-  script_user root
-  enable_script_security
-}
-vrrp_script haproxy_runs {
-  script "/bin/pgrep haproxy"
-  interval 2
-}
-vrrp_instance shop {
+// keepalived on lb and lb2, as in lesson 9.1: lb has the higher priority. (No script watches HAProxy: on a very busy computer its
+// checks were late, and keepalived gave the address up while HAProxy ran.)
+const keepalived = (state, priority) => `vrrp_instance shop {
   state ${state}
   interface eth0
   virtual_router_id 51
   priority ${priority}
   virtual_ipaddress {
     ${ADDRESS}/24
-  }
-  track_script {
-    haproxy_runs
   }
 }
 `;
@@ -386,7 +376,9 @@ mountProject({
         }
         const slowest = Math.max(...times.map(t => t.time));
         if (times.some(t => t.code !== '200')) return `<p>While the price service is slow, the home page answered with ${names([...new Set(times.filter(t => t.code !== '200').map(t => t.code === '000' ? 'no answer' : 'the error ' + t.code))])}. It should not depend on the prices at all.</p>`;
-        if (slowest > 1) return `<p>While the price service is slow, the home page took up to ${slowest.toFixed(1)} s. It does not need the prices, so it should answer within a second.</p>` + (wrong
+        // A busy computer can delay one or two of them.
+        const late = times.filter(t => t.time > 1).length;
+        if (late > 2) return `<p>While the price service is slow, ${late} of ${times.length} home pages took more than a second, up to ${slowest.toFixed(1)} s. The home page does not need the prices, so it should answer within a second.</p>` + (wrong
           ? '<p>Look at the stats on lb: how many places does each server have, and how many are taken? The cart could have places of its own, in a backend of its own. Lesson 4.3 sends a path to its own backend.</p>'
           : '<p>Why does the home page wait? Look at the stats on lb while it does.</p>');
         const sale = (await on('visitor', 'grep " /sale " /tmp/errors.log')).text.trim().split('\n').filter(Boolean).map(line => line.split(' ')[0]);

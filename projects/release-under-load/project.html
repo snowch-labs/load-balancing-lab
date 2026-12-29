@@ -119,7 +119,7 @@ Visitors of the home page, buyers of the sale page, and visitors who open the ca
 === step 5
 <p>lb2 is away for a repair of its own, so lb alone holds the shop's address. Version 2 has a cart, at <code>/cart</code>. For each cart, the web server asks the price service on the host inside. Now the price service has become slow: it needs about four seconds. Many visitors keep asking for the cart.</p>
 <p>The cart may be slow. But look at the visitors of the home page: they wait too, although their page does not need the prices.</p>
-<p><strong>Done when:</strong> while the price service is slow, the home page answers within a second, and no buyer of the sale page gets an error. When the price service is quick again, the cart works. To see that, the check makes it quick.</p>
+<p><strong>Done when:</strong> while the price service is slow, the home page answers within a second (the check asks ten times, and lets two be slower), and no buyer of the sale page gets an error. When the price service is quick again, the cart works. To see that, the check makes it quick.</p>
 
 === hint 5.1
 <p>Ask lb for its stats while the home page waits. How many visitors does each server have, and how many may it have?</p>

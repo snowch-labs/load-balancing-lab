@@ -29,8 +29,9 @@ How to read this document: the words of the page are in `project.html`; what eac
   who got no page is written to `/tmp/errors.log`. Step 1 and 2 have one visitor for `/`. From step 3, three more ask for `/sale`
   one after another. From step 5, twelve more ask for `/cart`. From step 4 all go to 10.0.1.100.
 - **Buyers.** `/etc/lab/crowd 12 [ADDRESS]` asks for the sale page twelve times at once (curl `-Z`, as in chapter 7) and prints one line.
-- **Two balancers** from step 4, with keepalived as in chapter 9 (priority 110 and 100, a script that watches HAProxy, and the
-  script that wakes keepalived's timer).
+- **Two balancers** from step 4, with keepalived as in chapter 9 (priority 110 and 100, and the script that wakes keepalived's timer).
+  An earlier version also had a script that watches HAProxy, as in lesson 9.2: on a very busy computer its checks were late, and
+  keepalived gave the address up while HAProxy ran, so it was taken out. When keepalived is stuck, the check sends it HUP.
 
 ## Step 1: Ready for the sale
 
@@ -113,7 +114,7 @@ address back within 6 s.
 during the check, and visitors got no answer: lb alone keeps it still.
 
 **Check:** waits until lb holds the address, for the old HAProxy of a reload to end, and four seconds for the carts to fill the
-places. Then ten requests for the home page, each within a second and 200; no sale visitor in the error log meanwhile; then it
+places. Then ten requests for the home page, all 200 and at most two slower than a second (on a very busy computer, one took 1.2 s with the right file); no sale visitor in the error log meanwhile; then it
 removes the delay, and the cart must answer 200 within six tries. When that fails, the delay comes back.
 
 **Measured** (twelve cart visitors, one home and one sale visitor; six home pages, then twelve buyers):
