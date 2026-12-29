@@ -84,7 +84,8 @@ export async function takeOver({on, visitors, pause}) {
   const good = await visitors(list => list.length >= 8 && list.slice(-8).every(v => v.code === '200'), 25000);
   if (good.length < 8 || good.slice(-8).some(v => v.code !== '200')) return '<p>Visitors still get errors, also while lb works. Look at the servers first: which of them gives no page?</p>';
   await on('lb', 'ip link set eth1 down');
-  const list = await visitors(16, 30000);
+  const list = await visitors(16, 60000), errors = list.filter(v => v.code !== '200').length, moved = await holds(on, 'lb2');
   await on('lb', 'ip link set eth1 up');
-  return list.length < 16 ? '<p>lb was cut off, and lb2 did not take its place. Choose <strong>Reset</strong>, and try again.</p>' : list.filter(v => v.code !== '200').length;
+  if (!moved) return '<p>lb was cut off, and lb2 did not take its place. Choose <strong>Reset</strong>, and try again.</p>';
+  return list.length < 16 && !errors ? '<p>The visitors were too slow for this check. Choose <strong>Check</strong> once more.</p>' : errors;
 }
