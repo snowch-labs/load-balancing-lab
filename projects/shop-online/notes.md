@@ -76,7 +76,8 @@ Begin: web2 answers pages and photos (port 80), `tc netem delay 800ms` on web1, 
 
 Check: 24 photos on one connection (a, b, c, d three times each, and 1 to 12): all 200; web2 among them; no photo from two servers
 (first: names the photo; later: links lesson 5.4); then the backend that holds web1: web1 still there and not in maintenance, all weights
-equal; then 120 pages six at a time (`curl -Z`): all 120 came, and web1 sent at most 40, a third.
+equal; then 120 pages six at a time (`curl -Z`): all 120 came, and of all the pages that the balancer sent to the backend of the pages meanwhile
+(HAProxy's `lbtot`, so the row of visitors and the five others count too), at most two in five went to web1.
 
 Two servers cannot tell a consistent hash from the usual one (when one goes, every photo goes to the other), so the check does not ask
 for `hash-type consistent`; the answer has it, and `balance uri` alone is one of the tested ways. `random(2)` for the pages is another.
@@ -94,7 +95,10 @@ Step 4 has its own line above the visitors (`visitors 4`): six at the same time.
 - Step 4, pages six at a time with the crowd running, web1 slow by 800 ms and two page servers. Of 60: roundrobin gave web1 31 to 33,
   leastconn 2 to 10, random(2) 7 to 17 (eleven runs), and 27 for roundrobin at half speed: a limit on 60 leaves too little room. With
   1500 ms the numbers hardly change (random(2) 7 to 15). Of 120: roundrobin 59 to 66, leastconn 10 to 15, random(2) 15 to 25 (six runs).
-  Hence 120 pages and a limit of 40, a third.
+  But in a test run on a busy computer (load about 19), random(2) once gave web1 41 of 120, so a limit on curl's own count was not safe.
+  Counted with `lbtot` over all pages while the 120 are asked (load about 12): roundrobin exactly a half (95 and 95, 91 and 91, 93 and 93);
+  leastconn 9 to 12 %; random(2) 17 to 21 % with 800 ms, 15 to 20 % with 2000 ms. Hence `lbtot` and a limit of two in five: roundrobin
+  alternates, so it cannot fall below a half at any speed, and random(2) has about twice its highest share as room.
 - `node tests/lesson.mjs p1` (phone and wide) passed four times, twice after the engine's last change, and `node tests/lesson.mjs p1 phone slow`
   passed once. At half speed, roundrobin still gave the slow web1 27 of 60.
 

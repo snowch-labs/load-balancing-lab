@@ -58,8 +58,8 @@ const scenes = [
     after: [crowd], ready: ready[3], visitors: {gap: 0.3}},
 ];
 
-// What HAProxy says of each server: its backend, its name, the web host at its address, its state, its weight and how often it
-// could not connect. The names are the learner's, so the host comes from the address.
+// What HAProxy says of each server: its backend, its name, the web host at its address, its state, its weight, how often it
+// could not connect, and how often it was chosen. The names are the learner's, so the host comes from the address.
 async function servers(on) {
   for (let i = 0; i < 4; i++) {
     const lines = (await on('lb', '[ ! -S /run/haproxy.sock ] || echo "show stat" | socat -t 10 stdio /run/haproxy.sock')).text.trim().split('\n');
@@ -68,7 +68,7 @@ async function servers(on) {
     const names = head.slice(2).split(',');
     return lines.filter(line => !line.startsWith('#')).map(line => Object.fromEntries(line.split(',').map((value, n) => [names[n], value])))
       .filter(row => row.svname && !/^(FRONTEND|BACKEND)$/.test(row.svname))
-      .map(row => ({backend: row.pxname, name: row.svname, host: HOST[(row.addr ?? '').split(':')[0]] ?? row.svname, status: row.status, weight: row.weight, econ: +row.econ || 0}));
+      .map(row => ({backend: row.pxname, name: row.svname, host: HOST[(row.addr ?? '').split(':')[0]] ?? row.svname, status: row.status, weight: row.weight, econ: +row.econ || 0, chosen: +row.lbtot || 0}));
   }
   return [];
 }
@@ -217,15 +217,20 @@ mountProject({
         if (split.length) return wrong ? '<p>The same photo still comes from both servers. What can choose the server, so that it is the same each time? <a href="../../lessons/5-4/">Lesson 5.4</a> shows it.</p>'
           : `<p>Both servers send photos, but the same photo came from both of them: /photos/${split[0]}.jpg, asked three times. Then each server has to keep every photo in its memory.</p>`;
         if (from.size < 2) return '<p>Each photo comes from one server, but all of them from the same one. Both web2 and web3 should send photos.</p>';
-        // The pages: web1 is slow. It stays in, with the same weight as web2, and gets at most a third of 120 pages.
+        // The pages: web1 is slow. It stays in, with the same weight as web2, and gets clearly fewer pages than web2.
         const pages = now.filter(row => row.backend === now.find(one => one.host === 'web1')?.backend);
         if (!pages.length || pages.find(row => row.host === 'web1').status === 'MAINT') return '<p>web1 is not in the shop any more. It is slow, but it still works, and tomorrow another server may be slow: put it back, and let the balancer choose.</p>';
         if (new Set(pages.map(row => row.weight)).size > 1) return '<p>The servers of the pages have different weights now. That is a fixed share, and it is wrong as soon as another server is slow. Give them the same weight, and change how the balancer chooses.</p>';
-        // 120 pages: round robin gave web1 59 to 66, fewest connections 10 to 15, and random(2) 15 to 25 (notes.md).
-        const {text} = await on('visitor', "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-120]' | sort | uniq -c");
-        const count = name => +(new RegExp(`(\\d+) hello from ${name}`).exec(text)?.[1] ?? 0), web1 = count('web1'), all = web1 + count('web2') + count('web3');
+        // While 120 pages are asked six at a time, how often the balancer chose web1, of all the pages that it sent to these servers (the
+        // row of visitors and five more come too). Round robin gives exactly a half at any speed; fewest connections and random(2) gave
+        // web1 at most 21 % on a busy computer (notes.md).
+        const chosen = async () => Object.fromEntries((await servers(on)).filter(row => row.backend === pages[0].backend).map(row => [row.name, row.chosen]));
+        const from = await chosen(), {text} = await on('visitor', "curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-120]' | sort | uniq -c"), to = await chosen();
+        const count = name => +(new RegExp(`(\\d+) hello from ${name}`).exec(text)?.[1] ?? 0), all = count('web1') + count('web2') + count('web3');
         if (all < 120) return `<p>Only ${all} of 120 pages came. Ask for a page yourself on visitor, and read what comes back.</p>`;
-        if (web1 > 40) return `<p>Of 120 pages, asked six at a time, the slow web1 sent ${web1}. ` + (wrong ? 'Look at the line that begins with <code>balance</code> in the backend of the pages. Which way of choosing looks at how busy each server is?</p>' : 'The balancer does not look at how busy a server is.</p>');
+        const slowName = pages.find(row => row.host === 'web1').name, grew = name => (to[name] ?? 0) - (from[name] ?? 0);
+        const web1 = grew(slowName), sum = Object.keys(to).reduce((total, name) => total + grew(name), 0);
+        if (web1 > 0.4 * sum) return `<p>While the check asked for 120 pages, six at a time, the balancer sent ${web1} of ${sum} pages to the slow web1. ` + (wrong ? 'Look at the line that begins with <code>balance</code> in the backend of the pages. Which way of choosing looks at how busy each server is?</p>' : 'It does not look at how busy a server is.</p>');
         return null;
       },
       answer: '<p>The log shows that web1 takes almost two seconds for each page. In the backend of the pages, the balancer should look at how busy each server is:</p><pre class="code-block">  balance leastconn</pre><p>In the backend of the photos, the address of the photo chooses the server, and web2 comes in:</p><pre class="code-block">backend photos\n  balance uri\n  hash-type consistent\n  server web2 10.0.2.12:80 check\n  server web3 10.0.2.13:8080 check</pre><p>Choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>',

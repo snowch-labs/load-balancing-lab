@@ -90,7 +90,7 @@
 <li>Visitors say that some pages take almost two seconds. One server is slow today, and tomorrow it may be another one. The balancer should send fewer visitors to a server that is slow, without being told which one it is. Keep every server in the shop.</li>
 <li>web3 cannot keep all the photos in its memory. web2 now has a copy of them too, at its usual port. Share the photos between web2 and web3, so that each server keeps about half of them: each photo should always come from the same server.</li>
 </ul>
-<p><strong>Done when:</strong> the slow server sends at most a third of 120 pages that are asked for six at a time, the servers of the pages have the same weight, and web2 and web3 both send photos, each photo always from the same server.</p>
+<p><strong>Done when:</strong> while 120 pages are asked for six at a time, the balancer sends at most two in five of all its pages to the slow server, the servers of the pages have the same weight, and web2 and web3 both send photos, each photo always from the same server.</p>
 
 === visitors 4
 Six visitors at the same time, all for the front page. The newest page is on the right.
