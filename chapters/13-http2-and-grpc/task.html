@@ -1,0 +1,25 @@
+=== intro
+<p>The shop's app has a service of its own. It should send its requests on one HTTP/2 connection, and it keeps a call open to hear about new orders. Neither works yet.</p>
+
+=== fix picture
+{"alt": "The app connects to the balancer, lb, which can reach web1, web2 and web3.", "left": [["visitor", "the app"]]}
+
+=== fix
+<p><strong>Should work:</strong></p>
+<ul>
+<li>The app's six requests use HTTP/2.</li>
+<li>They are shared between web1, web2 and web3.</li>
+<li>The call for orders gets both of its lines. The first comes at once and the second after 9 seconds. Then comes the status, <code>grpc-status</code> 0.</li>
+</ul>
+<p>The file has a section <code>listen</code>, which is a frontend and a backend in one. A setting in this section counts instead of the same one in <code>defaults</code>. The web servers speak only HTTP/1.1.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Tap the commands in the terminal to try it, and then choose <strong>Check</strong>, which takes about 10 seconds.</p>
+
+=== question
+<p>A real gRPC server has to be asked in HTTP/2. Inside a network it often listens without encryption. Then the server and the balancer cannot agree on a version while they set up the encryption, and HAProxy asks in HTTP/1.1.</p>
+<p>Which two words at the end of a server's line make HAProxy use HTTP/2 to that server, without encryption?</p>
+<p>Open the <a href="https://docs.haproxy.org/2.6/configuration.html#5.2">HAProxy 2.6 manual</a>, section 5.2, "Server and default-server options". Look for the setting that forces a protocol.</p>
+
+=== manuals
+[{"tool": "HAProxy: options of a server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2"}, {"tool": "HAProxy: options of a bind line", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.1"}]
+=== done
+You can now balance services that send many requests on one connection.

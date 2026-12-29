@@ -1,0 +1,55 @@
+=== intro
+<p>A shop puts its orders in a list in Redis, a small database. A program called a <strong>worker</strong> takes one order at a time from the list. When the list is empty, the worker keeps its connection open and waits.</p>
+
+=== picture
+{"alt": "A worker connects to the balancer, lb, which passes the connection to Redis on web1.", "left": [["worker", "10.0.1.10"]], "right": [["web1", "Redis"]]}
+
+=== read
+<p>The worker sends the command <code>blpop</code>. It takes the first job from the list <code>jobs</code>, or waits up to 20 seconds for one. The next job comes after eight seconds. The balancer's file has these lines:</p>
+<pre class="code-block">  timeout client 4s
+  timeout server 4s</pre>
+
+=== question
+What does the worker get?
+
+=== choice A
+The job, after eight seconds.
+=== choice B
+An error, before the job comes.
+=== choice C
+The job, on a new connection that the balancer has opened for it.
+
+=== feedback A
+Nothing went through the connection for four seconds, so the balancer ended it. The job came too late.
+=== feedback B
+Nothing went through the connection for four seconds, so the balancer ended it.
+=== feedback C
+The balancer did end the connection, but it does not open a new one for the worker. The worker would have to do that itself.
+
+=== run
+<p>The first line puts a job in the list after eight seconds, while the second line already waits for it:</p>
+=== command
+visitor: (sleep 8; redis-cli -h shop.example rpush jobs order-17 >/dev/null) &
+redis-cli -h shop.example blpop jobs 20
+
+=== why
+<p>There are two connections: one from the worker to the balancer, and one from the balancer to Redis. HAProxy has a limit for each. The <code>client</code> line is the longest time that the side of the worker may stay quiet, and the <code>server</code> line is the same for the side of Redis. When either time is over, HAProxy ends both connections.</p>
+<p>Nothing was broken here. The worker had nothing to say, and Redis had no job to send. The error does not name the balancer:</p>
+<pre class="output">Error: Server closed the connection</pre>
+<p>The job was not lost. It stays in the list for the next worker.</p>
+<p>Limits are useful, because they clear away connections whose program is gone. But both must be longer than the longest quiet time that is normal for the service. For web pages that is seconds. For workers and databases it can be an hour, written <code>1h</code>. Some programs also send a short message, such as <code>ping</code>, so that the connection is never quiet for long.</p>
+<p class="takeaway"><strong>Remember:</strong> a balancer ends connections that stay quiet for too long. Both limits must fit the service.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The command <code>llen</code> says how many jobs are in the list.</p>
+
+=== fix picture
+{"alt": "A worker, the balancer, and Redis on web1.", "left": [["worker", "10.0.1.10"]], "right": [["web1", "Redis"]]}
+
+=== fix
+<p><strong>At night the shop has few orders, and the workers keep losing their connections.</strong> Someone has already changed the balancer's file, but it did not help.</p>
+<p><strong>Should work:</strong> a worker can wait ten minutes for its next job.</p>
+<p class="step-how">Correct the balancer's file, choose <strong>Reload</strong>, and then <strong>Check</strong>. The check does not wait ten minutes: it asks the balancer how long a quiet connection may last.</p>
+
+=== manuals
+[{"tool": "HAProxy: timeout client", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20client"}, {"tool": "HAProxy: timeout server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-timeout%20server"}, {"tool": "Redis: BLPOP", "version": "7.0.15", "docs": "https://redis.io/docs/latest/commands/blpop/"}]

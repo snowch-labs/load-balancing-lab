@@ -1,0 +1,64 @@
+=== intro
+<p>The balancer asks each server for a page as a <strong>health check</strong>. Here it does so only every ten seconds, to give the servers little extra work. After three failed checks in a row a server gets no more visitors.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3."}
+
+=== read
+<p>This balancer also watches the answers that the servers give to visitors.</p>
+<p>Now web2 breaks. It still answers, but every answer is the error <code>500</code>, which means "Internal Server Error".</p>
+
+=== question
+Which visitors get an error in the next half minute?
+
+=== choice A
+Every third visitor, until three health checks have failed. That takes at least 20 seconds.
+=== choice B
+The first few who are sent to web2. After that, nobody.
+=== choice C
+Nobody. The balancer sees the error, and asks another server for the page.
+
+=== feedback A
+That is what happens when the balancer has only its health checks. This one also counted the errors that visitors got from web2.
+=== feedback B
+The balancer counted the errors that visitors got from web2. After the third one in a row it stopped using web2, without waiting for a health check.
+=== feedback C
+The balancer watched the answers, but it still passed them on. The first visitors who were sent to web2 got its errors.
+
+=== run
+<p>This command deletes the file with the page on web2. The web server there still runs, and now answers every request with <code>500</code>:</p>
+=== command
+web2: rm /srv/index.html
+
+=== why
+<p>These lines in the balancer's file took web2 out after the third error:</p>
+<pre class="code-block">  default-server inter 10s
+  default-server observe layer7
+  default-server error-limit 3
+  default-server on-error mark-down</pre>
+<p>What stands after <code>default-server</code> is true for every server in the list:</p>
+<ul>
+<li><code>inter</code> is the time between two health checks.</li>
+<li><code>observe</code> with <code>layer7</code> watches the HTTP answers that visitors get. Errors such as 500 and 503 count. A page that was not found, 404, does not.</li>
+<li><code>error-limit</code> says how many errors in a row are too many. A good answer sets the count back to zero.</li>
+<li><code>on-error</code> with <code>mark-down</code> takes the server out at once.</li>
+</ul>
+<p>The health checks go on. When web2 has answered enough of them, it gets visitors again.</p>
+<p class="takeaway"><strong>Remember:</strong> the answers to visitors can show a fault before the next health check does. The balancer can stop using a server after a few errors in a row.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. To mend web2, tap the command with <code>echo</code> on web2. It takes some seconds until web2 gets visitors again.</p>
+
+=== fix picture
+{"alt": "The same network. On each server the page /offer is broken.", "caption": "The page /offer is broken on every server"}
+
+=== visitors
+The newest visitor is on the right.
+
+=== fix
+<p><strong>Now only one page is broken, but on every server.</strong> The page <code>/offer</code> gives the error <code>500</code>, and every fifth visitor asks for it. The balancer takes out one server after another, until nobody gets any page.</p>
+<p><strong>Should work:</strong> no server goes out because of the broken page. A server that fails for every page still goes out, after at most five errors in a row.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. The visitors who ask for <code>/offer</code> still get their error. Then choose <strong>Check</strong>, which tries both cases.</p>
+
+=== manuals
+[{"tool": "HAProxy: observe", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-observe"}, {"tool": "HAProxy: error-limit", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-error-limit"}, {"tool": "HAProxy: on-error", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2-on-error"}]

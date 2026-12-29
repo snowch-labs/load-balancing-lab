@@ -1,0 +1,1366 @@
+<article class="man-page doc-page" data-page="haproxy-7.3.1" lang="en">
+<h3 id="7.3">7.3. Fetching samples</h3>
+<p>Historically, sample fetch methods were only used to retrieve data to match
+against patterns using ACLs. With the arrival of stick-tables, a new class of
+sample fetch methods was created, most often sharing the same syntax as their
+ACL counterpart. These sample fetch methods are also known as "fetches". As
+of now, ACLs and fetches have converged. All ACL fetch methods have been made
+available as fetch methods, and ACLs may use any sample fetch method as well.</p>
+<p>This section details all available sample fetch methods and their output type.
+Some sample fetch methods have deprecated aliases that are used to maintain
+compatibility with existing configurations. They are then explicitly marked as
+deprecated and should not be used in new setups.</p>
+<p>The ACL derivatives are also indicated when available, with their respective
+matching methods. These ones all have a well defined default pattern matching
+method, so it is never necessary (though allowed) to pass the "-m" option to
+indicate how the sample will be matched using ACLs.</p>
+<p>As indicated in the sample type versus matching compatibility matrix above,
+when using a generic sample fetch method in an ACL, the "-m" option is
+mandatory unless the sample type is one of boolean, integer, IPv4 or IPv6. When
+the same keyword exists as an ACL keyword and as a standard fetch method, the
+ACL engine will automatically pick the ACL-only one by default.</p>
+<p>Some of these keywords support one or multiple mandatory arguments, and one or
+multiple optional arguments. These arguments are strongly typed and are checked
+when the configuration is parsed so that there is no risk of running with an
+incorrect argument (e.g. an unresolved backend name). Fetch function arguments
+are passed between parenthesis and are delimited by commas. When an argument
+is optional, it will be indicated below between square brackets ('[ ]'). When
+all arguments are optional, the parenthesis may be omitted.</p>
+<p>Thus, the syntax of a standard sample fetch method is one of the following :</p>
+<div class="manual-item">
+<p>- name</p>
+</div>
+<div class="manual-item">
+<p>- name(arg1)</p>
+</div>
+<div class="manual-item">
+<p>- name(arg1,arg2)</p>
+</div>
+<h3 id="7.3.1">7.3.1. Converters</h3>
+<p>Sample fetch methods may be combined with transformations to be applied on top
+of the fetched sample (also called "converters"). These combinations form what
+is called "sample expressions" and the result is a "sample". Initially this
+was only supported by "<a class="xr" href="haproxy-4.2-stick-table.html#stick-on">stick on</a>" and "<a class="xr" href="haproxy-4.2-stick-table.html#stick-store-request">stick store-request</a>" directives but this
+has now be extended to all places where samples may be used (ACLs, log-format,
+unique-id-format, add-header, ...).</p>
+<p>These transformations are enumerated as a series of specific keywords after the
+sample fetch method. These keywords may equally be appended immediately after
+the fetch keyword's argument, delimited by a comma. These keywords can also
+support some arguments (e.g. a netmask) which must be passed in parenthesis.</p>
+<p>A certain category of converters are bitwise and arithmetic operators which
+support performing basic operations on integers. Some bitwise operations are
+supported (and, or, xor, cpl) and some arithmetic operations are supported
+(add, sub, mul, div, mod, neg). Some comparators are provided (odd, even, not,
+bool) which make it possible to report a match without having to write an ACL.</p>
+<p>The currently available list of transformation keywords include :</p>
+<h3 class="keyword" id="51d.single">51d.single(&lt;prop&gt;[,&lt;prop&gt;*])</h3>
+<p>Returns values for the properties requested as a string, where values are
+separated by the delimiter specified with "51degrees-property-separator".
+The device is identified using the User-Agent header passed to the
+converter. The function can be passed up to five property names, and if a
+property name can't be found, the value "NoData" is returned.</p>
+<p>Example :</p>
+<pre># Here the header "X-51D-DeviceTypeMobileTablet" is added to the request,
+# containing values for the three properties requested by using the
+# User-Agent passed to the converter.
+frontend http-in
+  bind *:8081
+  default_backend servers
+  http-request set-header X-51D-DeviceTypeMobileTablet \
+    %[req.fhdr(User-Agent),51d.single(DeviceType,IsMobile,IsTablet)]</pre>
+<h3 class="keyword" id="add">add(&lt;value&gt;)</h3>
+<p>Adds &lt;value&gt; to the input value of type signed integer, and returns the
+result as a signed integer. &lt;value&gt; can be a numeric value or a variable
+name. The name of the variable starts with an indication about its scope. The
+scopes allowed are:</p>
+<pre>"proc" : the variable is shared with the whole process
+"sess" : the variable is shared with the whole session
+"txn"  : the variable is shared with the transaction (request and response)
+"req"  : the variable is shared only during request processing
+"res"  : the variable is shared only during response processing</pre>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="add_item">add_item(&lt;delim&gt;,[&lt;var&gt;][,&lt;suff&gt;]])</h3>
+<p>Concatenates a minimum of 2 and up to 3 fields after the current sample which
+is then turned into a string. The first one, &lt;delim&gt;, is a constant string,
+that will be appended immediately after the existing sample if an existing
+sample is not empty and either the &lt;var&gt; or the &lt;suff&gt; is not empty. The
+second one, &lt;var&gt;, is a variable name. The variable will be looked up, its
+contents converted to a string, and it will be appended immediately after
+the &lt;delim&gt; part. If the variable is not found, nothing is appended. It is
+optional and may optionally be followed by a constant string &lt;suff&gt;, however
+if &lt;var&gt; is omitted, then &lt;suff&gt; is mandatory. This converter is similar to
+the concat converter and can be used to build new variables made of a
+succession of other variables but the main difference is that it does the
+checks if adding a delimiter makes sense as wouldn't be the case if e.g. the
+current sample is empty. That situation would require 2 separate rules using
+concat converter where the first rule would have to check if the current
+sample string is empty before adding a delimiter. If commas or closing
+parenthesis are needed as delimiters, they must be protected by quotes or
+backslashes, themselves protected so that they are not stripped by the first
+level parser (please see section <a class="xr" href="haproxy-2.html#2.2">2.2</a> for quoting and escaping). See examples
+below.</p>
+<p>Example:</p>
+<pre>http-request set-var(req.tagged) 'var(req.tagged),add_item(",",req.score1,"(site1)") if src,in_table(site1)'
+http-request set-var(req.tagged) 'var(req.tagged),add_item(",",req.score2,"(site2)") if src,in_table(site2)'
+http-request set-var(req.tagged) 'var(req.tagged),add_item(",",req.score3,"(site3)") if src,in_table(site3)'
+http-request set-header x-tagged %[var(req.tagged)]
+
+http-request set-var(req.tagged) 'var(req.tagged),add_item(",",req.score1),add_item(",",req.score2)'
+http-request set-var(req.tagged) 'var(req.tagged),add_item(",",,(site1))' if src,in_table(site1)</pre>
+<h3 class="keyword" id="aes_gcm_dec">aes_gcm_dec(&lt;bits&gt;,&lt;nonce&gt;,&lt;key&gt;,&lt;aead_tag&gt;)</h3>
+<p>Decrypts the raw byte input using the AES128-GCM, AES192-GCM or
+AES256-GCM algorithm, depending on the &lt;bits&gt; parameter. All other parameters
+need to be base64 encoded and the returned result is in raw byte format.
+If the &lt;aead_tag&gt; validation fails, the converter doesn't return any data.
+The &lt;nonce&gt;, &lt;key&gt; and &lt;aead_tag&gt; can either be strings or variables. This
+converter requires at least OpenSSL 1.0.1.</p>
+<p>Example:</p>
+<pre>http-response set-header X-Decrypted-Text %[var(txn.enc),\
+  aes_gcm_dec(128,txn.nonce,Zm9vb2Zvb29mb29wZm9vbw==,txn.aead_tag)]</pre>
+<h3 class="keyword" id="and">and(&lt;value&gt;)</h3>
+<p>Performs a bitwise "AND" between &lt;value&gt; and the input value of type signed
+integer, and returns the result as an signed integer. &lt;value&gt; can be a
+numeric value or a variable name. The name of the variable starts with an
+indication about its scope. The scopes allowed are:</p>
+<pre>"proc" : the variable is shared with the whole process
+"sess" : the variable is shared with the whole session
+"txn"  : the variable is shared with the transaction (request and response)
+"req"  : the variable is shared only during request processing
+"res"  : the variable is shared only during response processing</pre>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="b64dec">b64dec</h3>
+<p>Converts (decodes) a base64 encoded input string to its binary
+representation. It performs the inverse operation of base64().
+For base64url("URL and Filename Safe Alphabet" (RFC 4648)) variant
+see "<a class="xr" href="#ub64dec">ub64dec</a>".</p>
+<h3 class="keyword" id="base64">base64</h3>
+<p>Converts a binary input sample to a base64 string. It is used to log or
+transfer binary content in a way that can be reliably transferred (e.g.
+an SSL ID can be copied in a header). For base64url("URL and Filename
+Safe Alphabet" (RFC 4648)) variant see "<a class="xr" href="#ub64enc">ub64enc</a>".</p>
+<h3 class="keyword" id="be2dec">be2dec(&lt;separator&gt;,&lt;chunk_size&gt;,[&lt;truncate&gt;])</h3>
+<p>Converts big-endian binary input sample to a string containing an unsigned
+integer number per &lt;chunk_size&gt; input bytes. &lt;separator&gt; is put every
+&lt;chunk_size&gt; binary input bytes if specified. &lt;truncate&gt; flag indicates
+whatever binary input is truncated at &lt;chunk_size&gt; boundaries. &lt;chunk_size&gt;
+maximum value is limited by the size of long long int (8 bytes).</p>
+<p>Example:</p>
+<pre>bin(01020304050607),be2dec(:,2)   # 258:772:1286:7
+bin(01020304050607),be2dec(-,2,1) # 258-772-1286
+bin(01020304050607),be2dec(,2,1)  # 2587721286
+bin(7f000001),be2dec(.,1)         # 127.0.0.1</pre>
+<h3 class="keyword" id="be2hex">be2hex([&lt;separator&gt;],[&lt;chunk_size&gt;],[&lt;truncate&gt;])</h3>
+<p>Converts big-endian binary input sample to a hex string containing two hex
+digits per input byte. It is used to log or transfer hex dumps of some
+binary input data in a way that can be reliably transferred (e.g. an SSL ID
+can be copied in a header). &lt;separator&gt; is put every &lt;chunk_size&gt; binary
+input bytes if specified. &lt;truncate&gt; flag indicates whatever binary input is
+truncated at &lt;chunk_size&gt; boundaries.</p>
+<p>Example:</p>
+<pre>bin(01020304050607),be2hex         # 01020304050607
+bin(01020304050607),be2hex(:,2)    # 0102:0304:0506:07
+bin(01020304050607),be2hex(--,2,1) # 0102--0304--0506
+bin(0102030405060708),be2hex(,3,1) # 010203040506</pre>
+<h3 class="keyword" id="bool">bool</h3>
+<p>Returns a boolean TRUE if the input value of type signed integer is
+non-null, otherwise returns FALSE. Used in conjunction with and(), it can be
+used to report true/false for bit testing on input values (e.g. verify the
+presence of a flag).</p>
+<h3 class="keyword" id="bytes">bytes(&lt;offset&gt;[,&lt;length&gt;])</h3>
+<p>Extracts some bytes from an input binary sample. The result is a binary
+sample starting at an offset (in bytes) of the original sample and
+optionally truncated at the given length.</p>
+<h3 class="keyword" id="concat">concat([&lt;start&gt;],[&lt;var&gt;],[&lt;end&gt;])</h3>
+<p>Concatenates up to 3 fields after the current sample which is then turned to
+a string. The first one, &lt;start&gt;, is a constant string, that will be appended
+immediately after the existing sample. It may be omitted if not used. The
+second one, &lt;var&gt;, is a variable name. The variable will be looked up, its
+contents converted to a string, and it will be appended immediately after the
+&lt;first&gt; part. If the variable is not found, nothing is appended. It may be
+omitted as well. The third field, &lt;end&gt; is a constant string that will be
+appended after the variable. It may also be omitted. Together, these elements
+allow to concatenate variables with delimiters to an existing set of
+variables. This can be used to build new variables made of a succession of
+other variables, such as colon-delimited values. If commas or closing
+parenthesis are needed as delimiters, they must be protected by quotes or
+backslashes, themselves protected so that they are not stripped by the first
+level parser. This is often used to build composite variables from other
+ones, but sometimes using a format string with multiple fields may be more
+convenient. See examples below.</p>
+<p>Example:</p>
+<pre>tcp-request session set-var(sess.src) src
+tcp-request session set-var(sess.dn)  ssl_c_s_dn
+tcp-request session set-var(txn.sig) str(),concat(&lt;ip=,sess.ip,&gt;),concat(&lt;dn=,sess.dn,&gt;)
+tcp-request session set-var(txn.ipport) "str(),concat('addr=(',sess.ip),concat(',',sess.port,')')"
+tcp-request session set-var-fmt(txn.ipport) "addr=(%[sess.ip],%[sess.port])"  ## does the same
+http-request set-header x-hap-sig %[var(txn.sig)]</pre>
+<h3 class="keyword" id="cpl">cpl</h3>
+<p>Takes the input value of type signed integer, applies a ones-complement
+(flips all bits) and returns the result as an signed integer.</p>
+<h3 class="keyword" id="crc32">crc32([&lt;avalanche&gt;])</h3>
+<p>Hashes a binary input sample into an unsigned 32-bit quantity using the CRC32
+hash function. Optionally, it is possible to apply a full avalanche hash
+function to the output if the optional &lt;avalanche&gt; argument equals 1. This
+converter uses the same functions as used by the various hash-based load
+balancing algorithms, so it will provide exactly the same results. It is
+provided for compatibility with other software which want a CRC32 to be
+computed on some input keys, so it follows the most common implementation as
+found in Ethernet, Gzip, PNG, etc... It is slower than the other algorithms
+but may provide a better or at least less predictable distribution. It must
+not be used for security purposes as a 32-bit hash is trivial to break. See
+also "<a class="xr" href="#djb2">djb2</a>", "<a class="xr" href="#sdbm">sdbm</a>", "<a class="xr" href="#wt6">wt6</a>", "<a class="xr" href="#crc32c">crc32c</a>" and the "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>" directive.</p>
+<h3 class="keyword" id="crc32c">crc32c([&lt;avalanche&gt;])</h3>
+<p>Hashes a binary input sample into an unsigned 32-bit quantity using the CRC32C
+hash function. Optionally, it is possible to apply a full avalanche hash
+function to the output if the optional &lt;avalanche&gt; argument equals 1. This
+converter uses the same functions as described in RFC4960, Appendix B [8].
+It is provided for compatibility with other software which want a CRC32C to be
+computed on some input keys. It is slower than the other algorithms and it must
+not be used for security purposes as a 32-bit hash is trivial to break. See
+also "<a class="xr" href="#djb2">djb2</a>", "<a class="xr" href="#sdbm">sdbm</a>", "<a class="xr" href="#wt6">wt6</a>", "<a class="xr" href="#crc32">crc32</a>" and the "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>" directive.</p>
+<h3 class="keyword" id="cut_crlf">cut_crlf</h3>
+<p>Cuts the string representation of the input sample on the first carriage
+return ('\r') or newline ('\n') character found. Only the string length is
+updated.</p>
+<h3 class="keyword" id="da-csv-conv">da-csv-conv(&lt;prop&gt;[,&lt;prop&gt;*])</h3>
+<p>Asks the DeviceAtlas converter to identify the User Agent string passed on
+input, and to emit a string made of the concatenation of the properties
+enumerated in argument, delimited by the separator defined by the global
+keyword "deviceatlas-property-separator", or by default the pipe character
+('|'). There's a limit of 12 different properties imposed by the HAProxy
+configuration language.</p>
+<p>Example:</p>
+<pre>frontend www
+  bind *:8881
+  default_backend servers
+  http-request set-header X-DeviceAtlas-Data %[req.fhdr(User-Agent),da-csv(primaryHardwareType,osName,osVersion,browserName,browserVersion,browserRenderingEngine)]</pre>
+<h3 class="keyword" id="debug">debug([&lt;prefix][,&lt;destination&gt;])</h3>
+<p>This converter is used as debug tool. It takes a capture of the input sample
+and sends it to event sink &lt;destination&gt;, which may designate a ring buffer
+such as "buf0", as well as "stdout", or "stderr". Available sinks may be
+checked at run time by issuing "show events" on the CLI. When not specified,
+the output will be "buf0", which may be consulted via the CLI's "show events"
+command. An optional prefix &lt;prefix&gt; may be passed to help distinguish
+outputs from multiple expressions. It will then appear before the colon in
+the output message. The input sample is passed as-is on the output, so that
+it is safe to insert the debug converter anywhere in a chain, even with non-
+printable sample types.</p>
+<p>Example:</p>
+<pre>tcp-request connection track-sc0 src,debug(track-sc)</pre>
+<h3 class="keyword" id="digest">digest(&lt;algorithm&gt;)</h3>
+<p>Converts a binary input sample to a message digest. The result is a binary
+sample. The &lt;algorithm&gt; must be an OpenSSL message digest name (e.g. sha256).</p>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<h3 class="keyword" id="div">div(&lt;value&gt;)</h3>
+<p>Divides the input value of type signed integer by &lt;value&gt;, and returns the
+result as an signed integer. If &lt;value&gt; is null, the largest unsigned
+integer is returned (typically 2^63-1). &lt;value&gt; can be a numeric value or a
+variable name. The name of the variable starts with an indication about its
+scope. The scopes allowed are:</p>
+<pre>"proc" : the variable is shared with the whole process
+"sess" : the variable is shared with the whole session
+"txn"  : the variable is shared with the transaction (request and response)
+"req"  : the variable is shared only during request processing
+"res"  : the variable is shared only during response processing</pre>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="djb2">djb2([&lt;avalanche&gt;])</h3>
+<p>Hashes a binary input sample into an unsigned 32-bit quantity using the DJB2
+hash function. Optionally, it is possible to apply a full avalanche hash
+function to the output if the optional &lt;avalanche&gt; argument equals 1. This
+converter uses the same functions as used by the various hash-based load
+balancing algorithms, so it will provide exactly the same results. It is
+mostly intended for debugging, but can be used as a stick-table entry to
+collect rough statistics. It must not be used for security purposes as a
+32-bit hash is trivial to break. See also "<a class="xr" href="#crc32">crc32</a>", "<a class="xr" href="#sdbm">sdbm</a>", "<a class="xr" href="#wt6">wt6</a>", "<a class="xr" href="#crc32c">crc32c</a>",
+and the "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>" directive.</p>
+<h3 class="keyword" id="even">even</h3>
+<p>Returns a boolean TRUE if the input value of type signed integer is even
+otherwise returns FALSE. It is functionally equivalent to "not,and(1),bool".</p>
+<h3 class="keyword" id="field">field(&lt;index&gt;,&lt;delimiters&gt;[,&lt;count&gt;])</h3>
+<p>Extracts the substring at the given index counting from the beginning
+(positive index) or from the end (negative index) considering given delimiters
+from an input string. Indexes start at 1 or -1 and delimiters are a string
+formatted list of chars. Optionally you can specify &lt;count&gt; of fields to
+extract (default: 1). Value of 0 indicates extraction of all remaining
+fields.</p>
+<p>Example :</p>
+<pre>str(f1_f2_f3__f5),field(5,_)    # f5
+str(f1_f2_f3__f5),field(2,_,0)  # f2_f3__f5
+str(f1_f2_f3__f5),field(2,_,2)  # f2_f3
+str(f1_f2_f3__f5),field(-2,_,3) # f2_f3_
+str(f1_f2_f3__f5),field(-3,_,0) # f1_f2_f3</pre>
+<h3 class="keyword" id="fix_is_valid">fix_is_valid</h3>
+<p>Parses a binary payload and performs sanity checks regarding FIX (Financial
+Information eXchange):</p>
+<div class="manual-item">
+<p>- checks that all tag IDs and values are not empty and the tags IDs are well
+numeric</p>
+</div>
+<div class="manual-item">
+<p>- checks the BeginString tag is the first tag with a valid FIX version</p>
+</div>
+<div class="manual-item">
+<p>- checks the BodyLength tag is the second one with the right body length</p>
+</div>
+<div class="manual-item">
+<p>- checks the MsgType tag is the third tag.</p>
+</div>
+<div class="manual-item">
+<p>- checks that last tag in the message is the CheckSum tag with a valid
+checksum</p>
+</div>
+<p>Due to current HAProxy design, only the first message sent by the client and
+the server can be parsed.</p>
+<p>This converter returns a boolean, true if the payload contains a valid FIX
+message, false if not.</p>
+<p>See also the fix_tag_value converter.</p>
+<p>Example:</p>
+<pre>tcp-request inspect-delay 10s
+tcp-request content reject unless { req.payload(0,0),fix_is_valid }</pre>
+<h3 class="keyword" id="fix_tag_value">fix_tag_value(&lt;tag&gt;)</h3>
+<p>Parses a FIX (Financial Information eXchange) message and extracts the value
+from the tag &lt;tag&gt;. &lt;tag&gt; can be a string or an integer pointing to the
+desired tag. Any integer value is accepted, but only the following strings
+are translated into their integer equivalent: BeginString, BodyLength,
+MsgType, SenderCompID, TargetCompID, CheckSum. More tag names can be easily
+added.</p>
+<p>Due to current HAProxy design, only the first message sent by the client and
+the server can be parsed. No message validation is performed by this
+converter. It is highly recommended to validate the message first using
+fix_is_valid converter.</p>
+<p>See also the fix_is_valid converter.</p>
+<p>Example:</p>
+<pre>tcp-request inspect-delay 10s
+tcp-request content reject unless { req.payload(0,0),fix_is_valid }
+# MsgType tag ID is 35, so both lines below will return the same content
+tcp-request content set-var(txn.foo) req.payload(0,0),fix_tag_value(35)
+tcp-request content set-var(txn.bar) req.payload(0,0),fix_tag_value(MsgType)</pre>
+<h3 class="keyword" id="hex">hex</h3>
+<p>Converts a binary input sample to a hex string containing two hex digits per
+input byte. It is used to log or transfer hex dumps of some binary input data
+in a way that can be reliably transferred (e.g. an SSL ID can be copied in a
+header).</p>
+<h3 class="keyword" id="hex2i">hex2i</h3>
+<p>Converts a hex string containing two hex digits per input byte to an
+integer. If the input value cannot be converted, then zero is returned.</p>
+<h3 class="keyword" id="htonl">htonl</h3>
+<p>Converts the input integer value to its 32-bit binary representation in the
+network byte order. Because sample fetches own signed 64-bit integer, when
+this converter is used, the input integer value is first casted to an
+unsigned 32-bit integer.</p>
+<h3 class="keyword" id="hmac">hmac(&lt;algorithm&gt;,&lt;key&gt;)</h3>
+<p>Converts a binary input sample to a message authentication code with the given
+key. The result is a binary sample. The &lt;algorithm&gt; must be one of the
+registered OpenSSL message digest names (e.g. sha256). The &lt;key&gt; parameter must
+be base64 encoded and can either be a string or a variable.</p>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<h3 class="keyword" id="host_only">host_only</h3>
+<p>Converts a string which contains a Host header value and removes its port.
+The input must respect the format of the host header value
+(rfc9110#section-7.2). It will support that kind of input: hostname,
+hostname:80, 127.0.0.1, 127.0.0.1:80, [::1], [::1]:80.</p>
+<p>This converter also sets the string in lowercase.</p>
+<p>See also: "<a class="xr" href="#port_only">port_only</a>" converter which will return the port.</p>
+<h3 class="keyword" id="http_date">http_date([&lt;offset],[&lt;unit&gt;])</h3>
+<p>Converts an integer supposed to contain a date since epoch to a string
+representing this date in a format suitable for use in HTTP header fields. If
+an offset value is specified, then it is added to the date before the
+conversion is operated. This is particularly useful to emit Date header fields,
+Expires values in responses when combined with a positive offset, or
+Last-Modified values when the offset is negative.
+If a unit value is specified, then consider the timestamp as either
+"s" for seconds (default behavior), "ms" for milliseconds, or "us" for
+microseconds since epoch. Offset is assumed to have the same unit as
+input timestamp.</p>
+<h3 class="keyword" id="iif">iif(&lt;true&gt;,&lt;false&gt;)</h3>
+<p>Returns the &lt;true&gt; string if the input value is true. Returns the &lt;false&gt;
+string otherwise.</p>
+<p>Example:</p>
+<pre>http-request set-header x-forwarded-proto %[ssl_fc,iif(https,http)]</pre>
+<h3 class="keyword" id="in_table">in_table(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, a boolean false
+is returned. Otherwise a boolean true is returned. This can be used to verify
+the presence of a certain key in a table tracking some elements (e.g. whether
+or not a source IP address or an Authorization header was already seen).</p>
+<h3 class="keyword" id="ipmask">ipmask(&lt;mask4&gt;,[&lt;mask6&gt;])</h3>
+<p>Apply a mask to an IP address, and use the result for lookups and storage.
+This can be used to make all hosts within a certain mask to share the same
+table entries and as such use the same server. The mask4 can be passed in
+dotted form (e.g. 255.255.255.0) or in CIDR form (e.g. 24). The mask6 can
+be passed in quadruplet form (e.g. ffff:ffff::) or in CIDR form (e.g. 64).
+If no mask6 is given IPv6 addresses will fail to convert for backwards
+compatibility reasons.</p>
+<h3 class="keyword" id="json">json([&lt;input-code&gt;])</h3>
+<p>Escapes the input string and produces an ASCII output string ready to use as a
+JSON string. The converter tries to decode the input string according to the
+&lt;input-code&gt; parameter. It can be "ascii", "utf8", "utf8s", "utf8p" or
+"utf8ps". The "ascii" decoder never fails. The "utf8" decoder detects 3 types
+of errors:</p>
+<div class="manual-item">
+<p>- bad UTF-8 sequence (lone continuation byte, bad number of continuation
+bytes, ...)</p>
+</div>
+<div class="manual-item">
+<p>- invalid range (the decoded value is within a UTF-8 prohibited range),</p>
+</div>
+<div class="manual-item">
+<p>- code overlong (the value is encoded with more bytes than necessary).</p>
+</div>
+<p>The UTF-8 JSON encoding can produce a "too long value" error when the UTF-8
+character is greater than 0xffff because the JSON string escape specification
+only authorizes 4 hex digits for the value encoding. The UTF-8 decoder exists
+in 4 variants designated by a combination of two suffix letters : "p" for
+"permissive" and "s" for "silently ignore". The behaviors of the decoders
+are :</p>
+<pre>- "ascii"  : never fails;
+- "utf8"   : fails on any detected errors;
+- "utf8s"  : never fails, but removes characters corresponding to errors;
+- "utf8p"  : accepts and fixes the overlong errors, but fails on any other
+             error;
+- "utf8ps" : never fails, accepts and fixes the overlong errors, but removes
+             characters corresponding to the other errors.</pre>
+<p>This converter is particularly useful for building properly escaped JSON for
+logging to servers which consume JSON-formatted traffic logs.</p>
+<p>Example:</p>
+<pre>capture request header Host len 15
+capture request header user-agent len 150
+log-format '{"ip":"%[src]","user-agent":"%[capture.req.hdr(1),json(utf8s)]"}'</pre>
+<p>Input request from client 127.0.0.1:</p>
+<pre>GET / HTTP/1.0
+User-Agent: Very "Ugly" UA 1/2</pre>
+<p>Output log:</p>
+<pre>{"ip":"127.0.0.1","user-agent":"Very \"Ugly\" UA 1\/2"}</pre>
+<h3 class="keyword" id="json_query">json_query(&lt;json_path&gt;,[&lt;output_type&gt;])</h3>
+<p>The json_query converter supports the JSON types string, boolean and
+number. Floating point numbers will be returned as a string. By
+specifying the output_type 'int' the value will be converted to an
+Integer. If conversion is not possible the json_query converter fails.</p>
+<pre>&lt;json_path&gt; must be a valid JSON Path string as defined in
+https://datatracker.ietf.org/doc/draft-ietf-jsonpath-base/</pre>
+<p>Example:</p>
+<pre># get a integer value from the request body
+# "{"integer":4}" =&gt; 5
+http-request set-var(txn.pay_int) req.body,json_query('$.integer','int'),add(1)
+
+# get a key with '.' in the name
+# {"my.key":"myvalue"} =&gt; myvalue
+http-request set-var(txn.pay_mykey) req.body,json_query('$.my\\.key')
+
+# {"boolean-false":false} =&gt; 0
+http-request set-var(txn.pay_boolean_false) req.body,json_query('$.boolean-false')
+
+# get the value of the key 'iss' from a JWT Bearer token
+http-request set-var(txn.token_payload) req.hdr(Authorization),word(2,.),ub64dec,json_query('$.iss')</pre>
+<h3 class="keyword" id="jwt_header_query">jwt_header_query([&lt;json_path&gt;],[&lt;output_type&gt;])</h3>
+<p>When given a JSON Web Token (JWT) in input, either returns the decoded header
+part of the token (the first base64-url encoded part of the JWT) if no
+parameter is given, or performs a json_query on the decoded header part of
+the token. See "<a class="xr" href="#json_query">json_query</a>" converter for details about the accepted
+json_path and output_type parameters.</p>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<h3 class="keyword" id="jwt_payload_query">jwt_payload_query([&lt;json_path&gt;],[&lt;output_type&gt;])</h3>
+<p>When given a JSON Web Token (JWT) in input, either returns the decoded
+payload part of the token (the second base64-url encoded part of the JWT) if
+no parameter is given, or performs a json_query on the decoded payload part
+of the token. See "<a class="xr" href="#json_query">json_query</a>" converter for details about the accepted
+json_path and output_type parameters.</p>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<h3 class="keyword" id="jwt_verify">jwt_verify(&lt;alg&gt;,&lt;key&gt;)</h3>
+<p>Performs a signature verification for the JSON Web Token (JWT) given in input
+by using the &lt;alg&gt; algorithm and the &lt;key&gt; parameter, which should either
+hold a secret or a path to a public certificate. Returns 1 in case of
+verification success, 0 in case of verification error and a strictly negative
+value for any other error. Because of all those non-null error return values,
+the result of this converter should never be converted to a boolean. See
+below for a full list of the possible return values.</p>
+<p>For now, only JWS tokens using the Compact Serialization format can be
+processed (three dot-separated base64-url encoded strings). Among the
+accepted algorithms for a JWS (see section <a class="xr" href="haproxy-3.1.html#3.1">3.1</a> of RFC7518), the PSXXX ones
+are not managed yet.</p>
+<p>If the used algorithm is of the HMAC family, &lt;key&gt; should be the secret used
+in the HMAC signature calculation. Otherwise, &lt;key&gt; should be the path to the
+public certificate that can be used to validate the token's signature. All
+the certificates that might be used to verify JWTs must be known during init
+in order to be added into a dedicated certificate cache so that no disk
+access is required during runtime. For this reason, any used certificate must
+be mentioned explicitly at least once in a jwt_verify call. Passing an
+intermediate variable as second parameter is then not advised.</p>
+<p>This converter only verifies the signature of the token and does not perform
+a full JWT validation as specified in section <a class="xr" href="haproxy-7.1.html#7.2">7.2</a> of RFC7519. We do not
+ensure that the header and payload contents are fully valid JSON's once
+decoded for instance, and no checks are performed regarding their respective
+contents.</p>
+<p>The possible return values are the following :</p>
+<pre>+----+----------------------------------------------------------------------+
+| ID | message                                                              |
++----+----------------------------------------------------------------------+
+|  0 | "Verification failure"                                               |
+|  1 | "Verification success"                                               |
+| -1 | "Unknown algorithm (not mentioned in RFC7518)"                       |
+| -2 | "Unmanaged algorithm (PSXXX algorithm family)"                       |
+| -3 | "Invalid token"                                                      |
+| -4 | "Out of memory"                                                      |
+| -5 | "Unknown certificate"                                                |
++----+----------------------------------------------------------------------+</pre>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<p>Example:</p>
+<pre># Get a JWT from the authorization header, extract the "alg" field of its
+# JOSE header and use a public certificate to verify a signature
+http-request set-var(txn.bearer) http_auth_bearer
+http-request set-var(txn.jwt_alg) var(txn.bearer),jwt_header_query('$.alg')
+http-request deny unless { var(txn.jwt_alg) "RS256" }
+http-request deny unless { var(txn.bearer),jwt_verify(txn.jwt_alg,"/path/to/crt.pem") 1 }</pre>
+<h3 class="keyword" id="language">language(&lt;value&gt;[,&lt;default&gt;])</h3>
+<p>Returns the value with the highest q-factor from a list as extracted from the
+"accept-language" header using "<a class="xr" href="haproxy-7.3.6.html#req.fhdr">req.fhdr</a>". Values with no q-factor have a
+q-factor of 1. Values with a q-factor of 0 are dropped. Only values which
+belong to the list of semi-colon delimited &lt;values&gt; will be considered. The
+argument &lt;value&gt; syntax is "lang[;lang[;lang[;...]]]". If no value matches the
+given list and a default value is provided, it is returned. Note that language
+names may have a variant after a dash ('-'). If this variant is present in the
+list, it will be matched, but if it is not, only the base language is checked.
+The match is case-sensitive, and the output string is always one of those
+provided in arguments. The ordering of arguments is meaningless, only the
+ordering of the values in the request counts, as the first value among
+multiple sharing the same q-factor is used.</p>
+<p>Example :</p>
+<pre># this configuration switches to the backend matching a
+# given language based on the request :
+
+acl es req.fhdr(accept-language),language(es;fr;en) -m str es
+acl fr req.fhdr(accept-language),language(es;fr;en) -m str fr
+acl en req.fhdr(accept-language),language(es;fr;en) -m str en
+use_backend spanish if es
+use_backend french  if fr
+use_backend english if en
+default_backend choose_your_language</pre>
+<h3 class="keyword" id="length">length</h3>
+<p>Get the length of the string. This can only be placed after a string
+sample fetch function or after a transformation keyword returning a string
+type. The result is of type integer.</p>
+<h3 class="keyword" id="lower">lower</h3>
+<p>Convert a string sample to lower case. This can only be placed after a string
+sample fetch function or after a transformation keyword returning a string
+type. The result is of type string.</p>
+<h3 class="keyword" id="ltime">ltime(&lt;format&gt;[,&lt;offset&gt;])</h3>
+<p>Converts an integer supposed to contain a date since epoch to a string
+representing this date in local time using a format defined by the &lt;format&gt;
+string using strftime(3). The purpose is to allow any date format to be used
+in logs. An optional &lt;offset&gt; in seconds may be applied to the input date
+(positive or negative). See the strftime() man page for the format supported
+by your operating system. See also the utime converter.</p>
+<p>Example :</p>
+<pre># Emit two colons, one with the local time and another with ip:port
+# e.g.  20140710162350 127.0.0.1:57325
+log-format %[date,ltime(%Y%m%d%H%M%S)]\ %ci:%cp</pre>
+<h3 class="keyword" id="ltrim">ltrim(&lt;chars&gt;)</h3>
+<p>Skips any characters from &lt;chars&gt; from the beginning of the string
+representation of the input sample.</p>
+<h3 class="keyword" id="map">map(&lt;map_file&gt;[,&lt;default_value&gt;])
+<br>map_&lt;match_type&gt;(&lt;map_file&gt;[,&lt;default_value&gt;])
+<br>map_&lt;match_type&gt;_&lt;output_type&gt;(&lt;map_file&gt;[,&lt;default_value&gt;])</h3>
+<p>Search the input value from &lt;map_file&gt; using the &lt;match_type&gt; matching method,
+and return the associated value converted to the type &lt;output_type&gt;. If the
+input value cannot be found in the &lt;map_file&gt;, the converter returns the
+&lt;default_value&gt;. If the &lt;default_value&gt; is not set, the converter fails and
+acts as if no input value could be fetched. If the &lt;match_type&gt; is not set, it
+defaults to "<a class="xr" href="haproxy-7.3.2.html#str">str</a>". Likewise, if the &lt;output_type&gt; is not set, it defaults to
+"<a class="xr" href="haproxy-7.3.2.html#str">str</a>". For convenience, the "<a class="xr" href="#map">map</a>" keyword is an alias for "map_str" and maps a
+string to another string.</p>
+<p>It is important to avoid overlapping between the keys : IP addresses and
+strings are stored in trees, so the first of the finest match will be used.
+Other keys are stored in lists, so the first matching occurrence will be used.</p>
+<p>The following array contains the list of all map functions available sorted by
+input type, match type and output type.</p>
+<pre>input type | match method | output type str | output type int | output type ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | str          | map_str         | map_str_int     | map_str_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | beg          | map_beg         | map_beg_int     | map_end_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | sub          | map_sub         | map_sub_int     | map_sub_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | dir          | map_dir         | map_dir_int     | map_dir_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | dom          | map_dom         | map_dom_int     | map_dom_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | end          | map_end         | map_end_int     | map_end_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | reg          | map_reg         | map_reg_int     | map_reg_ip
+-----------+--------------+-----------------+-----------------+---------------
+  str      | reg          | map_regm        | map_reg_int     | map_reg_ip
+-----------+--------------+-----------------+-----------------+---------------
+  int      | int          | map_int         | map_int_int     | map_int_ip
+-----------+--------------+-----------------+-----------------+---------------
+  ip       | ip           | map_ip          | map_ip_int      | map_ip_ip
+-----------+--------------+-----------------+-----------------+---------------</pre>
+<p>The special map called "map_regm" expect matching zone in the regular
+expression and modify the output replacing back reference (like "\1") by
+the corresponding match text.</p>
+<p>The file contains one key + value per line. Lines which start with '#' are
+ignored, just like empty lines. Leading tabs and spaces are stripped. The key
+is then the first "<a class="xr" href="#word">word</a>" (series of non-space/tabs characters), and the value
+is what follows this series of space/tab till the end of the line excluding
+trailing spaces/tabs.</p>
+<p>Example :</p>
+<pre># this is a comment and is ignored
+   2.22.246.0/23    United Kingdom      \n
+&lt;-&gt;&lt;-----------&gt;&lt;--&gt;&lt;------------&gt;&lt;----&gt;
+ |       |       |         |        `- trailing spaces ignored
+ |       |       |         `---------- value
+ |       |       `-------------------- middle spaces ignored
+ |       `---------------------------- key
+ `------------------------------------ leading spaces ignored</pre>
+<h3 class="keyword" id="mod">mod(&lt;value&gt;)</h3>
+<p>Divides the input value of type signed integer by &lt;value&gt;, and returns the
+remainder as an signed integer. If &lt;value&gt; is null, then zero is returned.
+&lt;value&gt; can be a numeric value or a variable name. The name of the variable
+starts with an indication about its scope. The scopes allowed are:</p>
+<pre>"proc" : the variable is shared with the whole process
+"sess" : the variable is shared with the whole session
+"txn"  : the variable is shared with the transaction (request and response)
+"req"  : the variable is shared only during request processing
+"res"  : the variable is shared only during response processing</pre>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="mqtt_field_value">mqtt_field_value(&lt;packettype&gt;,&lt;fieldname_or_property_ID&gt;)</h3>
+<p>Returns value of &lt;fieldname&gt; found in input MQTT payload of type
+&lt;packettype&gt;.
+&lt;packettype&gt; can be either a string (case insensitive matching) or a numeric
+value corresponding to the type of packet we're supposed to extract data
+from.
+Supported string and integers can be found here:
+https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html#_Toc398718021
+https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Toc3901022</p>
+<pre>&lt;fieldname&gt; depends on &lt;packettype&gt; and can be any of the following below.
+(note that &lt;fieldname&gt; matching is case insensitive).
+&lt;property id&gt; can only be found in MQTT v5.0 streams. check this table:
+https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Toc3901029</pre>
+<div class="manual-item">
+<p>- CONNECT (or 1): flags, protocol_name, protocol_version, client_identifier,
+will_topic, will_payload, username, password, keepalive
+OR any property ID as a numeric value (for MQTT v5.0
+packets only):</p>
+<pre>   17: Session Expiry Interval
+   33: Receive Maximum
+   39: Maximum Packet Size
+   34: Topic Alias Maximum
+   25: Request Response Information
+   23: Request Problem Information
+   21: Authentication Method
+   22: Authentication Data
+   18: Will Delay Interval
+    1: Payload Format Indicator
+    2: Message Expiry Interval
+    3: Content Type
+    8: Response Topic
+    9: Correlation Data
+Not supported yet:
+   38: User Property</pre>
+</div>
+<div class="manual-item">
+<p>- CONNACK (or 2): flags, protocol_version, reason_code
+OR any property ID as a numeric value (for MQTT v5.0
+packets only):</p>
+<pre>   17: Session Expiry Interval
+   33: Receive Maximum
+   36: Maximum QoS
+   37: Retain Available
+   39: Maximum Packet Size
+   18: Assigned Client Identifier
+   34: Topic Alias Maximum
+   31: Reason String
+   40; Wildcard Subscription Available
+   41: Subscription Identifiers Available
+   42: Shared Subscription Available
+   19: Server Keep Alive
+   26: Response Information
+   28: Server Reference
+   21: Authentication Method
+   22: Authentication Data
+Not supported yet:
+   38: User Property</pre>
+</div>
+<p>Due to current HAProxy design, only the first message sent by the client and
+the server can be parsed. Thus this converter can extract data only from
+CONNECT and CONNACK packet types. CONNECT is the first message sent by the
+client and CONNACK is the first response sent by the server.</p>
+<p>Example:</p>
+<pre>acl data_in_buffer req.len ge 4
+tcp-request content set-var(txn.username) \
+        req.payload(0,0),mqtt_field_value(connect,protocol_name) \
+        if data_in_buffer
+# do the same as above
+tcp-request content set-var(txn.username) \
+        req.payload(0,0),mqtt_field_value(1,protocol_name) \
+        if data_in_buffer</pre>
+<h3 class="keyword" id="mqtt_is_valid">mqtt_is_valid</h3>
+<p>Checks that the binary input is a valid MQTT packet. It returns a boolean.</p>
+<p>Due to current HAProxy design, only the first message sent by the client and
+the server can be parsed. Thus this converter can extract data only from
+CONNECT and CONNACK packet types. CONNECT is the first message sent by the
+client and CONNACK is the first response sent by the server.</p>
+<p>Only MQTT 3.1, 3.1.1 and 5.0 are supported.</p>
+<p>Example:</p>
+<pre>acl data_in_buffer req.len ge 4
+tcp-request content reject unless { req.payload(0,0),mqtt_is_valid }</pre>
+<h3 class="keyword" id="mul">mul(&lt;value&gt;)</h3>
+<p>Multiplies the input value of type signed integer by &lt;value&gt;, and returns
+the product as an signed integer. In case of overflow, the largest possible
+value for the sign is returned so that the operation doesn't wrap around.
+&lt;value&gt; can be a numeric value or a variable name. The name of the variable
+starts with an indication about its scope. The scopes allowed are:</p>
+<pre>"proc" : the variable is shared with the whole process
+"sess" : the variable is shared with the whole session
+"txn"  : the variable is shared with the transaction (request and response)
+"req"  : the variable is shared only during request processing
+"res"  : the variable is shared only during response processing</pre>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="nbsrv">nbsrv</h3>
+<p>Takes an input value of type string, interprets it as a backend name and
+returns the number of usable servers in that backend. Can be used in places
+where we want to look up a backend from a dynamic name, like a result of a
+map lookup.</p>
+<h3 class="keyword" id="neg">neg</h3>
+<p>Takes the input value of type signed integer, computes the opposite value,
+and returns the remainder as an signed integer. 0 is identity. This operator
+is provided for reversed subtracts : in order to subtract the input from a
+constant, simply perform a "neg,add(value)".</p>
+<h3 class="keyword" id="not">not</h3>
+<p>Returns a boolean FALSE if the input value of type signed integer is
+non-null, otherwise returns TRUE. Used in conjunction with and(), it can be
+used to report true/false for bit testing on input values (e.g. verify the
+absence of a flag).</p>
+<h3 class="keyword" id="odd">odd</h3>
+<p>Returns a boolean TRUE if the input value of type signed integer is odd
+otherwise returns FALSE. It is functionally equivalent to "and(1),bool".</p>
+<h3 class="keyword" id="or">or(&lt;value&gt;)</h3>
+<p>Performs a bitwise "OR" between &lt;value&gt; and the input value of type signed
+integer, and returns the result as an signed integer. &lt;value&gt; can be a
+numeric value or a variable name. The name of the variable starts with an
+indication about its scope. The scopes allowed are:</p>
+<pre>"proc" : the variable is shared with the whole process
+"sess" : the variable is shared with the whole session
+"txn"  : the variable is shared with the transaction (request and response)
+"req"  : the variable is shared only during request processing
+"res"  : the variable is shared only during response processing</pre>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="port_only">port_only</h3>
+<p>Converts a string which contains a Host header value into an integer by
+returning its port.
+The input must respect the format of the host header value
+(rfc9110#section-7.2). It will support that kind of input: hostname,
+hostname:80, 127.0.0.1, 127.0.0.1:80, [::1], [::1]:80.</p>
+<p>If no port were provided in the input, it will return 0.</p>
+<p>See also: "<a class="xr" href="#host_only">host_only</a>" converter which will return the host.</p>
+<h3 class="keyword" id="protobuf">protobuf(&lt;field_number&gt;,[&lt;field_type&gt;])</h3>
+<p>This extracts the protocol buffers message field in raw mode of an input binary
+sample representation of a protocol buffer message with &lt;field_number&gt; as field
+number (dotted notation) if &lt;field_type&gt; is not present, or as an integer sample
+if this field is present (see also "<a class="xr" href="#ungrpc">ungrpc</a>" below).
+The list of the authorized types is the following one: "int32", "int64", "uint32",
+"uint64", "sint32", "sint64", "<a class="xr" href="#bool">bool</a>", "enum" for the "varint" wire type 0
+"fixed64", "sfixed64", "double" for the 64bit wire type 1, "fixed32", "sfixed32",
+"float" for the wire type 5. Note that "string" is considered as a length-delimited
+type, so it does not require any &lt;field_type&gt; argument to be extracted.
+More information may be found here about the protocol buffers message field types:
+https://developers.google.com/protocol-buffers/docs/encoding</p>
+<h3 class="keyword" id="regsub">regsub(&lt;regex&gt;,&lt;subst&gt;[,&lt;flags&gt;])</h3>
+<p>Applies a regex-based substitution to the input string. It does the same
+operation as the well-known "sed" utility with "s/&lt;regex&gt;/&lt;subst&gt;/". By
+default it will replace in the input string the first occurrence of the
+largest part matching the regular expression &lt;regex&gt; with the substitution
+string &lt;subst&gt;. It is possible to replace all occurrences instead by adding
+the flag "g" in the third argument &lt;flags&gt;. It is also possible to make the
+regex case insensitive by adding the flag "i" in &lt;flags&gt;. Since &lt;flags&gt; is a
+string, it is made up from the concatenation of all desired flags. Thus if
+both "i" and "g" are desired, using "gi" or "ig" will have the same effect.
+The first use of this converter is to replace certain characters or sequence
+of characters with other ones.</p>
+<p>It is highly recommended to enclose the regex part using protected quotes to
+improve clarity and never have a closing parenthesis from the regex mixed up
+with the parenthesis from the function. Just like in Bourne shell, the first
+level of quotes is processed when delimiting word groups on the line, a
+second level is usable for argument. It is recommended to use single quotes
+outside since these ones do not try to resolve backslashes nor dollar signs.</p>
+<p>Examples:</p>
+<pre># de-duplicate "/" in header "x-path".
+# input:  x-path: /////a///b/c/xzxyz/
+# output: x-path: /a/b/c/xzxyz/
+http-request set-header x-path "%[hdr(x-path),regsub('/+','/','g')]"
+
+# copy query string to x-query and drop all leading '?', ';' and '&amp;'
+http-request set-header x-query "%[query,regsub([?;&amp;]*,'')]"
+
+# capture groups and backreferences
+# both lines do the same.
+http-request redirect location %[url,'regsub("(foo|bar)([0-9]+)?","\2\1",i)']
+http-request redirect location %[url,regsub(\"(foo|bar)([0-9]+)?\",\"\2\1\",i)]</pre>
+<h3 class="keyword" id="capture-req">capture-req(&lt;id&gt;)</h3>
+<p>Capture the string entry in the request slot &lt;id&gt; and returns the entry as
+is. If the slot doesn't exist, the capture fails silently.</p>
+<dl>
+<dt id="See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-cookie.html#declare-capture">declare capture</a>", "<a class="xr" href="haproxy-4.2-http-request.html#http-request-capture">http-request capture</a>",
+"<a class="xr" href="haproxy-4.2-http-response.html#http-response-capture">http-response capture</a>", "<a class="xr" href="haproxy-7.3.6.html#capture.req.hdr">capture.req.hdr</a>" and
+"<a class="xr" href="haproxy-7.3.6.html#capture.res.hdr">capture.res.hdr</a>" (sample fetches).</p>
+</dd>
+</dl>
+<h3 class="keyword" id="capture-res">capture-res(&lt;id&gt;)</h3>
+<p>Capture the string entry in the response slot &lt;id&gt; and returns the entry as
+is. If the slot doesn't exist, the capture fails silently.</p>
+<dl>
+<dt id="capture-res-See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-cookie.html#declare-capture">declare capture</a>", "<a class="xr" href="haproxy-4.2-http-request.html#http-request-capture">http-request capture</a>",
+"<a class="xr" href="haproxy-4.2-http-response.html#http-response-capture">http-response capture</a>", "<a class="xr" href="haproxy-7.3.6.html#capture.req.hdr">capture.req.hdr</a>" and
+"<a class="xr" href="haproxy-7.3.6.html#capture.res.hdr">capture.res.hdr</a>" (sample fetches).</p>
+</dd>
+</dl>
+<h3 class="keyword" id="rtrim">rtrim(&lt;chars&gt;)</h3>
+<p>Skips any characters from &lt;chars&gt; from the end of the string representation
+of the input sample.</p>
+<h3 class="keyword" id="sdbm">sdbm([&lt;avalanche&gt;])</h3>
+<p>Hashes a binary input sample into an unsigned 32-bit quantity using the SDBM
+hash function. Optionally, it is possible to apply a full avalanche hash
+function to the output if the optional &lt;avalanche&gt; argument equals 1. This
+converter uses the same functions as used by the various hash-based load
+balancing algorithms, so it will provide exactly the same results. It is
+mostly intended for debugging, but can be used as a stick-table entry to
+collect rough statistics. It must not be used for security purposes as a
+32-bit hash is trivial to break. See also "<a class="xr" href="#crc32">crc32</a>", "<a class="xr" href="#djb2">djb2</a>", "<a class="xr" href="#wt6">wt6</a>", "<a class="xr" href="#crc32c">crc32c</a>",
+and the "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>" directive.</p>
+<h3 class="keyword" id="secure_memcmp">secure_memcmp(&lt;var&gt;)</h3>
+<p>Compares the contents of &lt;var&gt; with the input value. Both values are treated
+as a binary string. Returns a boolean indicating whether both binary strings
+match.</p>
+<p>If both binary strings have the same length then the comparison will be
+performed in constant time.</p>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<p>Example :</p>
+<pre>http-request set-var(txn.token) hdr(token)
+# Check whether the token sent by the client matches the secret token
+# value, without leaking the contents using a timing attack.
+acl token_given str(my_secret_token),secure_memcmp(txn.token)</pre>
+<h3 class="keyword" id="set-var">set-var(&lt;var&gt;[,&lt;cond&gt;...])</h3>
+<p>Sets a variable with the input content and returns the content on the output
+as-is if all of the specified conditions are true (see below for a list of
+possible conditions). The variable keeps the value and the associated input
+type. The name of the variable starts with an indication about its scope. The
+scopes allowed are:</p>
+<dl>
+<dt id="proc"><code>"proc" : the variable is shared with the whole process</code></dt>
+<dt id="sess"><code>"sess" : the variable is shared with the whole session</code></dt>
+<dt id="txn"><code>"txn"  :</code></dt>
+<dd>
+<p>the variable is shared with the transaction (request and
+response),</p>
+</dd>
+</dl>
+<dl>
+<dt id="req"><code>"req"  :</code></dt>
+<dd>
+<p>the variable is shared only during request processing,</p>
+</dd>
+</dl>
+<dl>
+<dt id="res"><code>"res"  :</code></dt>
+<dd>
+<p>the variable is shared only during response processing.</p>
+</dd>
+</dl>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<p>You can pass at most four conditions to the converter among the following
+possible conditions :</p>
+<p>- "ifexists"/"ifnotexists":</p>
+<pre>     Checks if the variable already existed before the current set-var call.
+     A variable is usually created through a successful set-var call.
+     Note that variables of scope "proc" are created during configuration
+     parsing so the "ifexists" condition will always be true for them.
+- "ifempty"/"ifnotempty":
+     Checks if the input is empty or not.
+     Scalar types are never empty so the ifempty condition will be false for
+     them regardless of the input's contents (integers, booleans, IPs ...).
+- "ifset"/"ifnotset":
+     Checks if the variable was previously set or not, or if unset-var was
+     called on the variable.
+     A variable that does not exist yet is considered as not set. A "proc"
+     variable can exist while not being set since they are created during
+     configuration parsing.
+- "ifgt"/"iflt":
+     Checks if the content of the variable is "greater than" or "less than"
+     the input. This check can only be performed if both the input and
+     the variable are of type integer. Otherwise, the check is considered as
+     true by default.</pre>
+<h3 class="keyword" id="sha1">sha1</h3>
+<p>Converts a binary input sample to a SHA-1 digest. The result is a binary
+sample with length of 20 bytes.</p>
+<h3 class="keyword" id="sha2">sha2([&lt;bits&gt;])</h3>
+<p>Converts a binary input sample to a digest in the SHA-2 family. The result
+is a binary sample with length of &lt;bits&gt;/8 bytes.</p>
+<p>Valid values for &lt;bits&gt; are 224, 256, 384, 512, each corresponding to
+SHA-&lt;bits&gt;. The default value is 256.</p>
+<p>Please note that this converter is only available when HAProxy has been
+compiled with USE_OPENSSL.</p>
+<h3 class="keyword" id="srv_queue">srv_queue</h3>
+<p>Takes an input value of type string, either a server name or &lt;backend&gt;/&lt;server&gt;
+format and returns the number of queued sessions on that server. Can be used
+in places where we want to look up queued sessions from a dynamic name, like a
+cookie value (e.g. req.cook(SRVID),srv_queue) and then make a decision to break
+persistence or direct a request elsewhere.</p>
+<h3 class="keyword" id="strcmp">strcmp(&lt;var&gt;)</h3>
+<p>Compares the contents of &lt;var&gt; with the input value of type string. Returns
+the result as a signed integer compatible with strcmp(3): 0 if both strings
+are identical. A value less than 0 if the left string is lexicographically
+smaller than the right string or if the left string is shorter. A value greater
+than 0 otherwise (right string greater than left string or the right string is
+shorter).</p>
+<p>See also the secure_memcmp converter if you need to compare two binary
+strings in constant time.</p>
+<p>Example :</p>
+<pre>http-request set-var(txn.host) hdr(host)
+# Check whether the client is attempting domain fronting.
+acl ssl_sni_http_host_match ssl_fc_sni,strcmp(txn.host) eq 0</pre>
+<h3 class="keyword" id="sub">sub(&lt;value&gt;)</h3>
+<p>Subtracts &lt;value&gt; from the input value of type signed integer, and returns
+the result as an signed integer. Note: in order to subtract the input from
+a constant, simply perform a "neg,add(value)". &lt;value&gt; can be a numeric value
+or a variable name. The name of the variable starts with an indication about
+its scope. The scopes allowed are:</p>
+<dl>
+<dt id="sub-proc"><code>"proc" : the variable is shared with the whole process</code></dt>
+<dt id="sub-sess"><code>"sess" : the variable is shared with the whole session</code></dt>
+<dt id="sub-txn"><code>"txn"  :</code></dt>
+<dd>
+<p>the variable is shared with the transaction (request and
+response),</p>
+</dd>
+</dl>
+<dl>
+<dt id="sub-req"><code>"req"  :</code></dt>
+<dd>
+<p>the variable is shared only during request processing,</p>
+</dd>
+</dl>
+<dl>
+<dt id="sub-res"><code>"res"  :</code></dt>
+<dd>
+<p>the variable is shared only during response processing.</p>
+</dd>
+</dl>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="table_bytes_in_rate">table_bytes_in_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the average client-to-server
+bytes rate associated with the input sample in the designated table, measured
+in amount of bytes over the period configured in the table. See also the
+sc_bytes_in_rate sample fetch keyword.</p>
+<h3 class="keyword" id="table_bytes_out_rate">table_bytes_out_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the average server-to-client
+bytes rate associated with the input sample in the designated table, measured
+in amount of bytes over the period configured in the table. See also the
+sc_bytes_out_rate sample fetch keyword.</p>
+<h3 class="keyword" id="table_conn_cnt">table_conn_cnt(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of incoming
+connections associated with the input sample in the designated table. See
+also the sc_conn_cnt sample fetch keyword.</p>
+<h3 class="keyword" id="table_conn_cur">table_conn_cur(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the current amount of concurrent
+tracked connections associated with the input sample in the designated table.
+See also the sc_conn_cur sample fetch keyword.</p>
+<h3 class="keyword" id="table_conn_rate">table_conn_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the average incoming connection
+rate associated with the input sample in the designated table. See also the
+sc_conn_rate sample fetch keyword.</p>
+<h3 class="keyword" id="table_expire">table_expire(&lt;table&gt;[,&lt;default_value&gt;])</h3>
+<p>Uses the input sample to perform a look up in the specified table. If the key
+is not found in the table, the converter fails except if &lt;default_value&gt; is
+set: this makes the converter succeed and return &lt;default_value&gt;. If the key
+is found the converter returns the key expiration delay associated with the
+input sample in the designated table.
+See also the table_idle sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpt">table_gpt(&lt;idx&gt;,&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a lookup in
+the specified table. If the key is not found in the table, boolean value zero
+is returned. Otherwise the converter returns the current value of the general
+purpose tag at the index &lt;idx&gt; of the array associated to the input sample
+in the designated &lt;table&gt;. &lt;idx&gt; is an integer between 0 and 99.
+If there is no GPT stored at this index, it also returns the boolean value 0.
+This applies only to the 'gpt' array data_type (and not on the legacy 'gpt0'
+data-type).
+See also the sc_get_gpt sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpt0">table_gpt0(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, boolean value zero
+is returned. Otherwise the converter returns the current value of the first
+general purpose tag associated with the input sample in the designated table.
+See also the sc_get_gpt0 sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpc">table_gpc(&lt;idx&gt;,&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a lookup in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the current value of the
+General Purpose Counter at the index &lt;idx&gt; of the array associated
+to the input sample in the designated &lt;table&gt;. &lt;idx&gt; is an integer
+between 0 and 99.
+If there is no GPC stored at this index, it also returns the boolean value 0.
+This applies only to the 'gpc' array data_type (and not to the legacy
+'gpc0' nor 'gpc1' data_types).
+See also the sc_get_gpc sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpc_rate">table_gpc_rate(&lt;idx&gt;,&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a lookup in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the frequency which the Global
+Purpose Counter at index &lt;idx&gt; of the array (associated to the input sample
+in the designated stick-table &lt;table&gt;) was incremented over the
+configured period. &lt;idx&gt; is an integer between 0 and 99.
+If there is no gpc_rate stored at this index, it also returns the boolean
+value 0.
+This applies only to the 'gpc_rate' array data_type (and not to the
+legacy 'gpc0_rate' nor 'gpc1_rate' data_types).
+See also the sc_gpc_rate sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpc0">table_gpc0(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the current value of the first
+general purpose counter associated with the input sample in the designated
+table. See also the sc_get_gpc0 sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpc0_rate">table_gpc0_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the frequency which the gpc0
+counter was incremented over the configured period in the table, associated
+with the input sample in the designated table. See also the sc_get_gpc0_rate
+sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpc1">table_gpc1(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the current value of the second
+general purpose counter associated with the input sample in the designated
+table. See also the sc_get_gpc1 sample fetch keyword.</p>
+<h3 class="keyword" id="table_gpc1_rate">table_gpc1_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the frequency which the gpc1
+counter was incremented over the configured period in the table, associated
+with the input sample in the designated table. See also the sc_get_gpc1_rate
+sample fetch keyword.</p>
+<h3 class="keyword" id="table_http_err_cnt">table_http_err_cnt(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of HTTP
+errors associated with the input sample in the designated table. See also the
+sc_http_err_cnt sample fetch keyword.</p>
+<h3 class="keyword" id="table_http_err_rate">table_http_err_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the average rate of HTTP errors associated with the
+input sample in the designated table, measured in amount of errors over the
+period configured in the table. See also the sc_http_err_rate sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_http_fail_cnt">table_http_fail_cnt(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of HTTP
+failures associated with the input sample in the designated table. See also
+the sc_http_fail_cnt sample fetch keyword.</p>
+<h3 class="keyword" id="table_http_fail_rate">table_http_fail_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the average rate of HTTP failures associated with the
+input sample in the designated table, measured in amount of failures over the
+period configured in the table. See also the sc_http_fail_rate sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_http_req_cnt">table_http_req_cnt(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of HTTP
+requests associated with the input sample in the designated table. See also
+the sc_http_req_cnt sample fetch keyword.</p>
+<h3 class="keyword" id="table_http_req_rate">table_http_req_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the average rate of HTTP requests associated with the
+input sample in the designated table, measured in amount of requests over the
+period configured in the table. See also the sc_http_req_rate sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_idle">table_idle(&lt;table&gt;[,&lt;default_value&gt;])</h3>
+<p>Uses the input sample to perform a look up in the specified table. If the key
+is not found in the table, the converter fails except if &lt;default_value&gt; is
+set: this makes the converter succeed and return &lt;default_value&gt;. If the key
+is found the converter returns the time the key entry associated with the
+input sample in the designated table remained idle since the last time it was
+updated.
+See also the table_expire sample fetch keyword.</p>
+<h3 class="keyword" id="table_kbytes_in">table_kbytes_in(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of client-
+to-server data associated with the input sample in the designated table,
+measured in kilobytes. The test is currently performed on 32-bit integers,
+which limits values to 4 terabytes. See also the sc_kbytes_in sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_kbytes_out">table_kbytes_out(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of server-
+to-client data associated with the input sample in the designated table,
+measured in kilobytes. The test is currently performed on 32-bit integers,
+which limits values to 4 terabytes. See also the sc_kbytes_out sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_server_id">table_server_id(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the server ID associated with
+the input sample in the designated table. A server ID is associated to a
+sample by a "<a class="xr" href="haproxy-5.2.html#stick">stick</a>" rule when a connection to a server succeeds. A server ID
+zero means that no server is associated with this key.</p>
+<h3 class="keyword" id="table_sess_cnt">table_sess_cnt(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the cumulative number of incoming
+sessions associated with the input sample in the designated table. Note that
+a session here refers to an incoming connection being accepted by the
+"<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rulesets. See also the sc_sess_cnt sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_sess_rate">table_sess_rate(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the average incoming session
+rate associated with the input sample in the designated table. Note that a
+session here refers to an incoming connection being accepted by the
+"<a class="xr" href="haproxy-4.2-tcp-request.html#tcp-request-connection">tcp-request connection</a>" rulesets. See also the sc_sess_rate sample fetch
+keyword.</p>
+<h3 class="keyword" id="table_trackers">table_trackers(&lt;table&gt;)</h3>
+<p>Uses the string representation of the input sample to perform a look up in
+the specified table. If the key is not found in the table, integer value zero
+is returned. Otherwise the converter returns the current amount of concurrent
+connections tracking the same key as the input sample in the designated
+table. It differs from table_conn_cur in that it does not rely on any stored
+information but on the table's reference count (the "use" value which is
+returned by "show table" on the CLI). This may sometimes be more suited for
+layer7 tracking. It can be used to tell a server how many concurrent
+connections there are from a given address for example. See also the
+sc_trackers sample fetch keyword.</p>
+<h3 class="keyword" id="ub64dec">ub64dec</h3>
+<p>This converter is the base64url variant of b64dec converter. base64url
+encoding is the "URL and Filename Safe Alphabet" variant of base64 encoding.
+It is also the encoding used in JWT (JSON Web Token) standard.</p>
+<p>Example:</p>
+<pre># Decoding a JWT payload:
+http-request set-var(txn.token_payload) req.hdr(Authorization),word(2,.),ub64dec</pre>
+<h3 class="keyword" id="ub64enc">ub64enc</h3>
+<p>This converter is the base64url variant of base64 converter.</p>
+<h3 class="keyword" id="upper">upper</h3>
+<p>Convert a string sample to upper case. This can only be placed after a string
+sample fetch function or after a transformation keyword returning a string
+type. The result is of type string.</p>
+<h3 class="keyword" id="url_dec">url_dec([&lt;in_form&gt;])</h3>
+<p>Takes an url-encoded string provided as input and returns the decoded version
+as output. The input and the output are of type string. If the &lt;in_form&gt;
+argument is set to a non-zero integer value, the input string is assumed to
+be part of a form or query string and the '+' character will be turned into a
+space (' '). Otherwise this will only happen after a question mark indicating
+a query string ('?').</p>
+<h3 class="keyword" id="url_enc">url_enc([&lt;enc_type&gt;])</h3>
+<p>Takes a string provided as input and returns the encoded version as output.
+The input and the output are of type string. By default the type of encoding
+is meant for `query` type. There is no other type supported for now but the
+optional argument is here for future changes.</p>
+<h3 class="keyword" id="ungrpc">ungrpc(&lt;field_number&gt;,[&lt;field_type&gt;])</h3>
+<p>This extracts the protocol buffers message field in raw mode of an input binary
+sample representation of a gRPC message with &lt;field_number&gt; as field number
+(dotted notation) if &lt;field_type&gt; is not present, or as an integer sample if this
+field is present.
+The list of the authorized types is the following one: "int32", "int64", "uint32",
+"uint64", "sint32", "sint64", "<a class="xr" href="#bool">bool</a>", "enum" for the "varint" wire type 0
+"fixed64", "sfixed64", "double" for the 64bit wire type 1, "fixed32", "sfixed32",
+"float" for the wire type 5. Note that "string" is considered as a length-delimited
+type, so it does not require any &lt;field_type&gt; argument to be extracted.
+More information may be found here about the protocol buffers message field types:
+https://developers.google.com/protocol-buffers/docs/encoding</p>
+<p>Example:</p>
+<pre>// with such a protocol buffer .proto file content adapted from
+// https://github.com/grpc/grpc/blob/master/examples/protos/route_guide.proto
+
+message Point {
+  int32 latitude = 1;
+  int32 longitude = 2;
+}
+
+message PPoint {
+  Point point = 59;
+}
+
+message Rectangle {
+  // One corner of the rectangle.
+  PPoint lo = 48;
+  // The other corner of the rectangle.
+  PPoint hi = 49;
+}</pre>
+<p>let's say a body request is made of a "Rectangle" object value (two PPoint
+protocol buffers messages), the four protocol buffers fields could be
+extracted with these "<a class="xr" href="#ungrpc">ungrpc</a>" directives:</p>
+<pre>req.body,ungrpc(48.59.1,int32) # "latitude" of "lo" first PPoint
+req.body,ungrpc(48.59.2,int32) # "longitude" of "lo" first PPoint
+req.body,ungrpc(49.59.1,int32) # "latitude" of "hi" second PPoint
+req.body,ungrpc(49.59.2,int32) # "longitude" of "hi" second PPoint</pre>
+<p>We could also extract the intermediary 48.59 field as a binary sample as follows:</p>
+<pre>req.body,ungrpc(48.59)</pre>
+<p>As a gRPC message is always made of a gRPC header followed by protocol buffers
+messages, in the previous example the "latitude" of "lo" first PPoint
+could be extracted with these equivalent directives:</p>
+<pre>req.body,ungrpc(48.59),protobuf(1,int32)
+req.body,ungrpc(48),protobuf(59.1,int32)
+req.body,ungrpc(48),protobuf(59),protobuf(1,int32)</pre>
+<p>Note that the first convert must be "<a class="xr" href="#ungrpc">ungrpc</a>", the remaining ones must be
+"<a class="xr" href="#protobuf">protobuf</a>" and only the last one may have or not a second argument to
+interpret the previous binary sample.</p>
+<h3 class="keyword" id="unset-var">unset-var(&lt;var&gt;)</h3>
+<p>Unsets a variable if the input content is defined. The name of the variable
+starts with an indication about its scope. The scopes allowed are:</p>
+<dl>
+<dt id="unset-var-proc"><code>"proc" : the variable is shared with the whole process</code></dt>
+<dt id="unset-var-sess"><code>"sess" : the variable is shared with the whole session</code></dt>
+<dt id="unset-var-txn"><code>"txn"  :</code></dt>
+<dd>
+<p>the variable is shared with the transaction (request and
+response),</p>
+</dd>
+</dl>
+<dl>
+<dt id="unset-var-req"><code>"req"  :</code></dt>
+<dd>
+<p>the variable is shared only during request processing,</p>
+</dd>
+</dl>
+<dl>
+<dt id="unset-var-res"><code>"res"  :</code></dt>
+<dd>
+<p>the variable is shared only during response processing.</p>
+</dd>
+</dl>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="utime">utime(&lt;format&gt;[,&lt;offset&gt;])</h3>
+<p>Converts an integer supposed to contain a date since epoch to a string
+representing this date in UTC time using a format defined by the &lt;format&gt;
+string using strftime(3). The purpose is to allow any date format to be used
+in logs. An optional &lt;offset&gt; in seconds may be applied to the input date
+(positive or negative). See the strftime() man page for the format supported
+by your operating system. See also the ltime converter.</p>
+<p>Example :</p>
+<pre># Emit two colons, one with the UTC time and another with ip:port
+# e.g.  20140710162350 127.0.0.1:57325
+log-format %[date,utime(%Y%m%d%H%M%S)]\ %ci:%cp</pre>
+<h3 class="keyword" id="word">word(&lt;index&gt;,&lt;delimiters&gt;[,&lt;count&gt;])</h3>
+<p>Extracts the nth word counting from the beginning (positive index) or from
+the end (negative index) considering given delimiters from an input string.
+Indexes start at 1 or -1 and delimiters are a string formatted list of chars.
+Delimiters at the beginning or end of the input string are ignored.
+Optionally you can specify &lt;count&gt; of words to extract (default: 1).
+Value of 0 indicates extraction of all remaining words.</p>
+<p>Example :</p>
+<pre>str(f1_f2_f3__f5),word(4,_)    # f5
+str(f1_f2_f3__f5),word(2,_,0)  # f2_f3__f5
+str(f1_f2_f3__f5),word(3,_,2)  # f3__f5
+str(f1_f2_f3__f5),word(-2,_,3) # f1_f2_f3
+str(f1_f2_f3__f5),word(-3,_,0) # f1_f2
+str(/f1/f2/f3/f4),word(1,/)    # f1</pre>
+<h3 class="keyword" id="wt6">wt6([&lt;avalanche&gt;])</h3>
+<p>Hashes a binary input sample into an unsigned 32-bit quantity using the WT6
+hash function. Optionally, it is possible to apply a full avalanche hash
+function to the output if the optional &lt;avalanche&gt; argument equals 1. This
+converter uses the same functions as used by the various hash-based load
+balancing algorithms, so it will provide exactly the same results. It is
+mostly intended for debugging, but can be used as a stick-table entry to
+collect rough statistics. It must not be used for security purposes as a
+32-bit hash is trivial to break. See also "<a class="xr" href="#crc32">crc32</a>", "<a class="xr" href="#djb2">djb2</a>", "<a class="xr" href="#sdbm">sdbm</a>", "<a class="xr" href="#crc32c">crc32c</a>",
+and the "<a class="xr" href="haproxy-4.2-cookie.html#hash-type">hash-type</a>" directive.</p>
+<h3 class="keyword" id="xor">xor(&lt;value&gt;)</h3>
+<p>Performs a bitwise "XOR" (exclusive OR) between &lt;value&gt; and the input value
+of type signed integer, and returns the result as an signed integer.
+&lt;value&gt; can be a numeric value or a variable name. The name of the variable
+starts with an indication about its scope. The scopes allowed are:</p>
+<dl>
+<dt id="xor-proc"><code>"proc" : the variable is shared with the whole process</code></dt>
+<dt id="xor-sess"><code>"sess" : the variable is shared with the whole session</code></dt>
+<dt id="xor-txn"><code>"txn"  :</code></dt>
+<dd>
+<p>the variable is shared with the transaction (request and
+response),</p>
+</dd>
+</dl>
+<dl>
+<dt id="xor-req"><code>"req"  :</code></dt>
+<dd>
+<p>the variable is shared only during request processing,</p>
+</dd>
+</dl>
+<dl>
+<dt id="xor-res"><code>"res"  :</code></dt>
+<dd>
+<p>the variable is shared only during response processing.</p>
+</dd>
+</dl>
+<p>This prefix is followed by a name. The separator is a '.'. The name may only
+contain characters 'a-z', 'A-Z', '0-9', '.' and '_'.</p>
+<h3 class="keyword" id="xxh3">xxh3([&lt;seed&gt;])</h3>
+<p>Hashes a binary input sample into a signed 64-bit quantity using the XXH3
+64-bit variant of the XXhash hash function. This hash supports a seed which
+defaults to zero but a different value maybe passed as the &lt;seed&gt; argument.
+This hash is known to be very good and very fast so it can be used to hash
+URLs and/or URL parameters for use as stick-table keys to collect statistics
+with a low collision rate, though care must be taken as the algorithm is not
+considered as cryptographically secure.</p>
+<h3 class="keyword" id="xxh32">xxh32([&lt;seed&gt;])</h3>
+<p>Hashes a binary input sample into an unsigned 32-bit quantity using the 32-bit
+variant of the XXHash hash function. This hash supports a seed which defaults
+to zero but a different value maybe passed as the &lt;seed&gt; argument. This hash
+is known to be very good and very fast so it can be used to hash URLs and/or
+URL parameters for use as stick-table keys to collect statistics with a low
+collision rate, though care must be taken as the algorithm is not considered
+as cryptographically secure.</p>
+<h3 class="keyword" id="xxh64">xxh64([&lt;seed&gt;])</h3>
+<p>Hashes a binary input sample into a signed 64-bit quantity using the 64-bit
+variant of the XXHash hash function. This hash supports a seed which defaults
+to zero but a different value maybe passed as the &lt;seed&gt; argument. This hash
+is known to be very good and very fast so it can be used to hash URLs and/or
+URL parameters for use as stick-table keys to collect statistics with a low
+collision rate, though care must be taken as the algorithm is not considered
+as cryptographically secure.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 7.3 and 7.3.1 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

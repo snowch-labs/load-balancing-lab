@@ -1,0 +1,579 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-timeout" lang="en">
+<h3 class="keyword" id="timeout-check">timeout check &lt;timeout&gt;</h3>
+<p>Set additional check timeout, but only after a connection has been already
+established.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments:</p>
+<dl>
+<dt id="timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>If set, HAProxy uses min("<a class="xr" href="#timeout-connect">timeout connect</a>", "<a class="xr" href="haproxy-5.2.html#inter">inter</a>") as a connect timeout
+for check and "<a class="xr" href="#timeout-check">timeout check</a>" as an additional read timeout. The "min" is
+used so that people running with *very* long "<a class="xr" href="#timeout-connect">timeout connect</a>" (e.g. those
+who needed this due to the queue or tarpit) do not slow down their checks.
+(Please also note that there is no valid reason to have such long connect
+timeouts, because "<a class="xr" href="#timeout-queue">timeout queue</a>" and "<a class="xr" href="#timeout-tarpit">timeout tarpit</a>" can always be used to
+avoid that).</p>
+<p>If "<a class="xr" href="#timeout-check">timeout check</a>" is not set HAProxy uses "<a class="xr" href="haproxy-5.2.html#inter">inter</a>" for complete check
+timeout (connect + read) exactly like all &lt;1.3.15 version.</p>
+<p>In most cases check request is much simpler and faster to handle than normal
+requests and people may want to kick out laggy servers so this timeout should
+be smaller than "<a class="xr" href="#timeout-server">timeout server</a>".</p>
+<p>This parameter is specific to backends, but can be specified once for all in
+"defaults" sections. This is in fact one of the easiest solutions not to
+forget about it.</p>
+<p>This directive is only available from named defaults sections, not anonymous
+ones. Proxies inherit this value from their defaults section.</p>
+<dl>
+<dt id="See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="#timeout-connect">timeout connect</a>", "<a class="xr" href="#timeout-queue">timeout queue</a>", "<a class="xr" href="#timeout-server">timeout server</a>",
+"<a class="xr" href="#timeout-tarpit">timeout tarpit</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="timeout-client">timeout client &lt;timeout&gt;</h3>
+<p>Set the maximum inactivity time on the client side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-client-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>The inactivity timeout applies when the client is expected to acknowledge or
+send data. In HTTP mode, this timeout is particularly important to consider
+during the first phase, when the client sends the request, and during the
+response while it is reading data sent by the server. That said, for the
+first phase, it is preferable to set the "<a class="xr" href="#timeout-http-request">timeout http-request</a>" to better
+protect HAProxy from Slowloris like attacks. The value is specified in
+milliseconds by default, but can be in any other unit if the number is
+suffixed by the unit, as specified at the top of this document. In TCP mode
+(and to a lesser extent, in HTTP mode), it is highly recommended that the
+client timeout remains equal to the server timeout in order to avoid complex
+situations to debug. It is a good practice to cover one or several TCP packet
+losses by specifying timeouts that are slightly above multiples of 3 seconds
+(e.g. 4 or 5 seconds). If some long-lived sessions are mixed with short-lived
+sessions (e.g. WebSocket and HTTP), it's worth considering "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>",
+which overrides "<a class="xr" href="#timeout-client">timeout client</a>" and "<a class="xr" href="#timeout-server">timeout server</a>" for tunnels, as well as
+"<a class="xr" href="#timeout-client-fin">timeout client-fin</a>" for half-closed connections.</p>
+<p>This parameter is specific to frontends, but can be specified once for all in
+"defaults" sections. This is in fact one of the easiest solutions not to
+forget about it. An unspecified timeout results in an infinite timeout, which
+is not recommended. Such a usage is accepted and works but reports a warning
+during startup because it may result in accumulation of expired sessions in
+the system if the system's timeouts are not configured either.</p>
+<p>See also : "<a class="xr" href="#timeout-server">timeout server</a>", "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>", "<a class="xr" href="#timeout-http-request">timeout http-request</a>".</p>
+<h3 class="keyword" id="timeout-client-fin">timeout client-fin &lt;timeout&gt;</h3>
+<p>Set the inactivity timeout on the client side for half-closed connections.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-client-fin-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>The inactivity timeout applies when the client is expected to acknowledge or
+send data while one direction is already shut down. This timeout is different
+from "<a class="xr" href="#timeout-client">timeout client</a>" in that it only applies to connections which are closed
+in one direction. This is particularly useful to avoid keeping connections in
+FIN_WAIT state for too long when clients do not disconnect cleanly. This
+problem is particularly common long connections such as RDP or WebSocket.
+Note that this timeout can override "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>" when a connection shuts
+down in one direction. It is applied to idle HTTP/2 connections once a GOAWAY
+frame was sent, often indicating an expectation that the connection quickly
+ends.</p>
+<p>This parameter is specific to frontends, but can be specified once for all in
+"defaults" sections. By default it is not set, so half-closed connections
+will use the other timeouts (timeout.client or timeout.tunnel).</p>
+<p>See also : "<a class="xr" href="#timeout-client">timeout client</a>", "<a class="xr" href="#timeout-server-fin">timeout server-fin</a>", and "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>".</p>
+<h3 class="keyword" id="timeout-connect">timeout connect &lt;timeout&gt;</h3>
+<p>Set the maximum time to wait for a connection attempt to a server to succeed.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-connect-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>If the server is located on the same LAN as HAProxy, the connection should be
+immediate (less than a few milliseconds). Anyway, it is a good practice to
+cover one or several TCP packet losses by specifying timeouts that are
+slightly above multiples of 3 seconds (e.g. 4 or 5 seconds). By default, the
+connect timeout also presets both queue and tarpit timeouts to the same value
+if these have not been specified.</p>
+<p>This parameter is specific to backends, but can be specified once for all in
+"defaults" sections. This is in fact one of the easiest solutions not to
+forget about it. An unspecified timeout results in an infinite timeout, which
+is not recommended. Such a usage is accepted and works but reports a warning
+during startup because it may result in accumulation of failed sessions in
+the system if the system's timeouts are not configured either.</p>
+<p>See also: "<a class="xr" href="#timeout-check">timeout check</a>", "<a class="xr" href="#timeout-queue">timeout queue</a>", "<a class="xr" href="#timeout-server">timeout server</a>", "<a class="xr" href="#timeout-tarpit">timeout tarpit</a>".</p>
+<h3 class="keyword" id="timeout-http-keep-alive">timeout http-keep-alive &lt;timeout&gt;</h3>
+<p>Set the maximum allowed time to wait for a new HTTP request to appear</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-http-keep-alive-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>By default, the time to wait for a new request in case of keep-alive is set
+by "<a class="xr" href="#timeout-http-request">timeout http-request</a>". However this is not always convenient because some
+people want very short keep-alive timeouts in order to release connections
+faster, and others prefer to have larger ones but still have short timeouts
+once the request has started to present itself.</p>
+<p>The "http-keep-alive" timeout covers these needs. It will define how long to
+wait for a new HTTP request to start coming after a response was sent. Once
+the first byte of request has been seen, the "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" timeout is used
+to wait for the complete request to come. Note that empty lines prior to a
+new request do not refresh the timeout and are not counted as a new request.</p>
+<p>There is also another difference between the two timeouts : when a connection
+expires during timeout http-keep-alive, no error is returned, the connection
+just closes. If the connection expires in "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" while waiting for a
+connection to complete, a HTTP 408 error is returned.</p>
+<p>In general it is optimal to set this value to a few tens to hundreds of
+milliseconds, to allow users to fetch all objects of a page at once but
+without waiting for further clicks. Also, if set to a very small value (e.g.
+1 millisecond) it will probably only accept pipelined requests but not the
+non-pipelined ones. It may be a nice trade-off for very large sites running
+with tens to hundreds of thousands of clients.</p>
+<p>If this parameter is not set, the "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" timeout applies, and if both
+are not set, "<a class="xr" href="#timeout-client">timeout client</a>" still applies at the lower level. It should be
+set in the frontend to take effect, unless the frontend is in TCP mode, in
+which case the HTTP backend's timeout will be used.</p>
+<p>See also : "<a class="xr" href="#timeout-http-request">timeout http-request</a>", "<a class="xr" href="#timeout-client">timeout client</a>".</p>
+<h3 class="keyword" id="timeout-http-request">timeout http-request &lt;timeout&gt;</h3>
+<p>Set the maximum allowed time to wait for a complete HTTP request</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-http-request-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>In order to offer DoS protection, it may be required to lower the maximum
+accepted time to receive a complete HTTP request without affecting the client
+timeout. This helps protecting against established connections on which
+nothing is sent. The client timeout cannot offer a good protection against
+this abuse because it is an inactivity timeout, which means that if the
+attacker sends one character every now and then, the timeout will not
+trigger. With the HTTP request timeout, no matter what speed the client
+types, the request will be aborted if it does not complete in time. When the
+timeout expires, an HTTP 408 response is sent to the client to inform it
+about the problem, and the connection is closed. The logs will report
+termination codes "cR". Some recent browsers are having problems with this
+standard, well-documented behavior, so it might be needed to hide the 408
+code using "<a class="xr" href="haproxy-4.2-option.html#option-http-ignore-probes">option http-ignore-probes</a>" or "errorfile 408 /dev/null". See
+more details in the explanations of the "cR" termination code in section <a class="xr" href="haproxy-8.5.html#8.5">8.5</a>.</p>
+<p>By default, this timeout only applies to the header part of the request,
+and not to any data. As soon as the empty line is received, this timeout is
+not used anymore. When combined with "<a class="xr" href="haproxy-4.2-option.html#option-http-buffer-request">option http-buffer-request</a>", this
+timeout also applies to the body of the request..
+It is used again on keep-alive connections to wait for a second
+request if "<a class="xr" href="#timeout-http-keep-alive">timeout http-keep-alive</a>" is not set.</p>
+<p>Generally it is enough to set it to a few seconds, as most clients send the
+full request immediately upon connection. Add 3 or more seconds to cover TCP
+retransmits but that's all. Setting it to very low values (e.g. 50 ms) will
+generally work on local networks as long as there are no packet losses. This
+will prevent people from sending bare HTTP requests using telnet.</p>
+<p>If this parameter is not set, the client timeout still applies between each
+chunk of the incoming request. It should be set in the frontend to take
+effect, unless the frontend is in TCP mode, in which case the HTTP backend's
+timeout will be used.</p>
+<dl>
+<dt id="timeout-http-request-See"><code>See also :</code></dt>
+<dd>
+<p>"errorfile", "http-ignore-probes", "<a class="xr" href="#timeout-http-keep-alive">timeout http-keep-alive</a>", and
+"<a class="xr" href="#timeout-client">timeout client</a>", "<a class="xr" href="haproxy-4.2-option.html#option-http-buffer-request">option http-buffer-request</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="timeout-queue">timeout queue &lt;timeout&gt;</h3>
+<p>Set the maximum time to wait in the queue for a connection slot to be free</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-queue-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>When a server's maxconn is reached, connections are left pending in a queue
+which may be server-specific or global to the backend. In order not to wait
+indefinitely, a timeout is applied to requests pending in the queue. If the
+timeout is reached, it is considered that the request will almost never be
+served, so it is dropped and a 503 error is returned to the client.</p>
+<p>The "<a class="xr" href="#timeout-queue">timeout queue</a>" statement allows to fix the maximum time for a request to
+be left pending in a queue. If unspecified, the same value as the backend's
+connection timeout ("<a class="xr" href="#timeout-connect">timeout connect</a>") is used, for backwards compatibility
+with older versions with no "<a class="xr" href="#timeout-queue">timeout queue</a>" parameter.</p>
+<p>See also : "<a class="xr" href="#timeout-connect">timeout connect</a>".</p>
+<h3 class="keyword" id="timeout-server">timeout server &lt;timeout&gt;</h3>
+<p>Set the maximum inactivity time on the server side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-server-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>The inactivity timeout applies when the server is expected to acknowledge or
+send data. In HTTP mode, this timeout is particularly important to consider
+during the first phase of the server's response, when it has to send the
+headers, as it directly represents the server's processing time for the
+request. To find out what value to put there, it's often good to start with
+what would be considered as unacceptable response times, then check the logs
+to observe the response time distribution, and adjust the value accordingly.</p>
+<p>The value is specified in milliseconds by default, but can be in any other
+unit if the number is suffixed by the unit, as specified at the top of this
+document. In TCP mode (and to a lesser extent, in HTTP mode), it is highly
+recommended that the client timeout remains equal to the server timeout in
+order to avoid complex situations to debug. Whatever the expected server
+response times, it is a good practice to cover at least one or several TCP
+packet losses by specifying timeouts that are slightly above multiples of 3
+seconds (e.g. 4 or 5 seconds minimum). If some long-lived sessions are mixed
+with short-lived sessions (e.g. WebSocket and HTTP), it's worth considering
+"<a class="xr" href="#timeout-tunnel">timeout tunnel</a>", which overrides "<a class="xr" href="#timeout-client">timeout client</a>" and "<a class="xr" href="#timeout-server">timeout server</a>" for
+tunnels.</p>
+<p>This parameter is specific to backends, but can be specified once for all in
+"defaults" sections. This is in fact one of the easiest solutions not to
+forget about it. An unspecified timeout results in an infinite timeout, which
+is not recommended. Such a usage is accepted and works but reports a warning
+during startup because it may result in accumulation of expired sessions in
+the system if the system's timeouts are not configured either.</p>
+<p>See also : "<a class="xr" href="#timeout-client">timeout client</a>" and "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>".</p>
+<h3 class="keyword" id="timeout-server-fin">timeout server-fin &lt;timeout&gt;</h3>
+<p>Set the inactivity timeout on the server side for half-closed connections.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-server-fin-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>The inactivity timeout applies when the server is expected to acknowledge or
+send data while one direction is already shut down. This timeout is different
+from "<a class="xr" href="#timeout-server">timeout server</a>" in that it only applies to connections which are closed
+in one direction. This is particularly useful to avoid keeping connections in
+FIN_WAIT state for too long when a remote server does not disconnect cleanly.
+This problem is particularly common long connections such as RDP or WebSocket.
+Note that this timeout can override "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>" when a connection shuts
+down in one direction. This setting was provided for completeness, but in most
+situations, it should not be needed.</p>
+<p>This parameter is specific to backends, but can be specified once for all in
+"defaults" sections. By default it is not set, so half-closed connections
+will use the other timeouts (timeout.server or timeout.tunnel).</p>
+<p>See also : "<a class="xr" href="#timeout-client-fin">timeout client-fin</a>", "<a class="xr" href="#timeout-server">timeout server</a>", and "<a class="xr" href="#timeout-tunnel">timeout tunnel</a>".</p>
+<h3 class="keyword" id="timeout-tarpit">timeout tarpit &lt;timeout&gt;</h3>
+<p>Set the duration for which tarpitted connections will be maintained</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-tarpit-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the tarpit duration specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>When a connection is tarpitted using "<a class="xr" href="haproxy-4.2-http-request.html#http-request-tarpit">http-request tarpit</a>", it is maintained
+open with no activity for a certain amount of time, then closed. "timeout
+tarpit" defines how long it will be maintained open.</p>
+<p>The value is specified in milliseconds by default, but can be in any other
+unit if the number is suffixed by the unit, as specified at the top of this
+document. If unspecified, the same value as the backend's connection timeout
+("<a class="xr" href="#timeout-connect">timeout connect</a>") is used, for backwards compatibility with older versions
+with no "<a class="xr" href="#timeout-tarpit">timeout tarpit</a>" parameter.</p>
+<p>See also : "<a class="xr" href="#timeout-connect">timeout connect</a>".</p>
+<h3 class="keyword" id="timeout-tunnel">timeout tunnel &lt;timeout&gt;</h3>
+<p>Set the maximum inactivity time on the client and server side for tunnels.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout-tunnel-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the timeout value specified in milliseconds by default, but
+can be in any other unit if the number is suffixed by the unit,
+as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>The tunnel timeout applies when a bidirectional connection is established
+between a client and a server, and the connection remains inactive in both
+directions. This timeout supersedes both the client and server timeouts once
+the connection becomes a tunnel. In TCP, this timeout is used as soon as no
+analyzer remains attached to either connection (e.g. tcp content rules are
+accepted). In HTTP, this timeout is used when a connection is upgraded (e.g.
+when switching to the WebSocket protocol, or forwarding a CONNECT request
+to a proxy), or after the first response when no keepalive/close option is
+specified.</p>
+<p>Since this timeout is usually used in conjunction with long-lived connections,
+it usually is a good idea to also set "<a class="xr" href="#timeout-client-fin">timeout client-fin</a>" to handle the
+situation where a client suddenly disappears from the net and does not
+acknowledge a close, or sends a shutdown and does not acknowledge pending
+data anymore. This can happen in lossy networks where firewalls are present,
+and is detected by the presence of large amounts of sessions in a FIN_WAIT
+state.</p>
+<p>The value is specified in milliseconds by default, but can be in any other
+unit if the number is suffixed by the unit, as specified at the top of this
+document. Whatever the expected normal idle time, it is a good practice to
+cover at least one or several TCP packet losses by specifying timeouts that
+are slightly above multiples of 3 seconds (e.g. 4 or 5 seconds minimum).</p>
+<p>This parameter is specific to backends, but can be specified once for all in
+"defaults" sections. This is in fact one of the easiest solutions not to
+forget about it.</p>
+<p>Example :</p>
+<pre>defaults http
+    option http-server-close
+    timeout connect 5s
+    timeout client 30s
+    timeout client-fin 30s
+    timeout server 30s
+    timeout tunnel  1h    # timeout to use with WebSocket and CONNECT</pre>
+<p>See also : "<a class="xr" href="#timeout-client">timeout client</a>", "<a class="xr" href="#timeout-client-fin">timeout client-fin</a>", "<a class="xr" href="#timeout-server">timeout server</a>".</p>
+<h3 class="keyword" id="transparent">transparent (deprecated)</h3>
+<p>Enable client-side transparent proxying</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>This keyword was introduced in order to provide layer 7 persistence to layer
+3 load balancers. The idea is to use the OS's ability to redirect an incoming
+connection for a remote address to a local process (here HAProxy), and let
+this process know what address was initially requested. When this option is
+used, sessions without cookies will be forwarded to the original destination
+IP address of the incoming request (which should match that of another
+equipment), while requests with cookies will still be forwarded to the
+appropriate server.</p>
+<p>The "<a class="xr" href="#transparent">transparent</a>" keyword is deprecated, use "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-transparent">option transparent</a>" instead.</p>
+<p>Note that contrary to a common belief, this option does NOT make HAProxy
+present the client's IP to the server when establishing the connection.</p>
+<p>See also: "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-transparent">option transparent</a>"</p>
+<h3 class="keyword" id="unique-id-format">unique-id-format &lt;string&gt;</h3>
+<p>Generate a unique ID for each request.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    yes  |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<pre>&lt;string&gt;   is a log-format string.</pre>
+<p>This keyword creates a ID for each request using the custom log format. A
+unique ID is useful to trace a request passing through many components of
+a complex infrastructure. The newly created ID may also be logged using the
+%ID tag the log-format string.</p>
+<p>The format should be composed from elements that are guaranteed to be
+unique when combined together. For instance, if multiple HAProxy instances
+are involved, it might be important to include the node name. It is often
+needed to log the incoming connection's source and destination addresses
+and ports. Note that since multiple requests may be performed over the same
+connection, including a request counter may help differentiate them.
+Similarly, a timestamp may protect against a rollover of the counter.
+Logging the process ID will avoid collisions after a service restart.</p>
+<p>It is recommended to use hexadecimal notation for many fields since it
+makes them more compact and saves space in logs.</p>
+<p>Example:</p>
+<pre>unique-id-format %{+X}o\ %ci:%cp_%fi:%fp_%Ts_%rt:%pid
+
+will generate:</pre>
+<pre>7F000001:8296_7F00001E:1F90_4F7B0A69_0003:790A</pre>
+<p>See also: "<a class="xr" href="#unique-id-header">unique-id-header</a>"</p>
+<h3 class="keyword" id="unique-id-header">unique-id-header &lt;name&gt;</h3>
+<p>Add a unique ID header in the HTTP request.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    yes  |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<pre>&lt;name&gt;   is the name of the header.</pre>
+<p>Add a unique-id header in the HTTP request sent to the server, using the
+unique-id-format. It can't work if the unique-id-format doesn't exist.</p>
+<p>Example:</p>
+<pre>unique-id-format %{+X}o\ %ci:%cp_%fi:%fp_%Ts_%rt:%pid
+unique-id-header X-Unique-ID
+
+will generate:</pre>
+<pre>X-Unique-ID: 7F000001:8296_7F00001E:1F90_4F7B0A69_0003:790A</pre>
+<pre>See also: "unique-id-format"</pre>
+<h3 class="keyword" id="use_backend">use_backend &lt;backend&gt; [{if | unless} &lt;condition&gt;]</h3>
+<p>Switch to a specific backend if/unless an ACL-based condition is matched.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="backend"><code>&lt;backend&gt;</code></dt>
+<dd>
+<p>is the name of a valid backend or "listen" section, or a
+"<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" string resolving to a backend name.</p>
+</dd>
+</dl>
+<dl>
+<dt id="condition"><code>&lt;condition&gt;</code></dt>
+<dd>
+<p>is a condition composed of ACLs, as described in section <a class="xr" href="haproxy-7.1.html#7">7</a>. If
+it is omitted, the rule is unconditionally applied.</p>
+</dd>
+</dl>
+<p>When doing content-switching, connections arrive on a frontend and are then
+dispatched to various backends depending on a number of conditions. The
+relation between the conditions and the backends is described with the
+"<a class="xr" href="#use_backend">use_backend</a>" keyword. While it is normally used with HTTP processing, it can
+also be used in pure TCP, either without content using stateless ACLs (e.g.
+source address validation) or combined with a "tcp-request" rule to wait for
+some payload.</p>
+<p>There may be as many "<a class="xr" href="#use_backend">use_backend</a>" rules as desired. All of these rules are
+evaluated in their declaration order, and the first one which matches will
+assign the backend.</p>
+<p>In the first form, the backend will be used if the condition is met. In the
+second form, the backend will be used if the condition is not met. If no
+condition is valid, the backend defined with "<a class="xr" href="haproxy-4.2-cookie.html#default_backend">default_backend</a>" will be used.
+If no default backend is defined, either the servers in the same section are
+used (in case of a "listen" section) or, in case of a frontend, no server is
+used and a 503 service unavailable response is returned.</p>
+<p>Note that it is possible to switch from a TCP frontend to an HTTP backend. In
+this case, either the frontend has already checked that the protocol is HTTP,
+and backend processing will immediately follow, or the backend will wait for
+a complete HTTP request to get in. This feature is useful when a frontend
+must decode several protocols on a unique port, one of them being HTTP.</p>
+<p>When &lt;backend&gt; is a simple name, it is resolved at configuration time, and an
+error is reported if the specified backend does not exist. If &lt;backend&gt; is
+a log-format string instead, no check may be done at configuration time, so
+the backend name is resolved dynamically at run time. If the resulting
+backend name does not correspond to any valid backend, no other rule is
+evaluated, and the default_backend directive is applied instead. Note that
+when using dynamic backend names, it is highly recommended to use a prefix
+that no other backend uses in order to ensure that an unauthorized backend
+cannot be forced from the request.</p>
+<p>It is worth mentioning that "<a class="xr" href="#use_backend">use_backend</a>" rules with an explicit name are
+used to detect the association between frontends and backends to compute the
+backend's "<a class="xr" href="haproxy-4.2-cookie.html#fullconn">fullconn</a>" setting. This cannot be done for dynamic names.</p>
+<dl>
+<dt id="use_backend-See"><code>See also:</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-cookie.html#default_backend">default_backend</a>", "tcp-request", "<a class="xr" href="haproxy-4.2-cookie.html#fullconn">fullconn</a>", "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>", and
+section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACLs.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="use-fcgi-app">use-fcgi-app &lt;name&gt;</h3>
+<p>Defines the FastCGI application to use for the backend.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    no    |   yes   |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;name&gt;    is the name of the FastCGI application to use.</pre>
+<p>See section <a class="xr" href="haproxy-9.html#10.1">10.1</a> about FastCGI application setup for details.</p>
+<h3 class="keyword" id="use-server">use-server &lt;server&gt; if &lt;condition&gt;
+<br>use-server &lt;server&gt; unless &lt;condition&gt;</h3>
+<p>Only use a specific server if/unless an ACL-based condition is matched.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+    no   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="server"><code>&lt;server&gt;</code></dt>
+<dd>
+<p>is the name of a valid server in the same backend section
+or a "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" string resolving to a server name.</p>
+</dd>
+</dl>
+<pre>&lt;condition&gt; is a condition composed of ACLs, as described in section 7.</pre>
+<p>By default, connections which arrive to a backend are load-balanced across
+the available servers according to the configured algorithm, unless a
+persistence mechanism such as a cookie is used and found in the request.</p>
+<p>Sometimes it is desirable to forward a particular request to a specific
+server without having to declare a dedicated backend for this server. This
+can be achieved using the "<a class="xr" href="#use-server">use-server</a>" rules. These rules are evaluated after
+the "<a class="xr" href="haproxy-4.2-server.html#redirect">redirect</a>" rules and before evaluating cookies, and they have precedence
+on them. There may be as many "<a class="xr" href="#use-server">use-server</a>" rules as desired. All of these
+rules are evaluated in their declaration order, and the first one which
+matches will assign the server.</p>
+<p>If a rule designates a server which is down, and "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-persist">option persist</a>" is not used
+and no force-persist rule was validated, it is ignored and evaluation goes on
+with the next rules until one matches.</p>
+<p>In the first form, the server will be used if the condition is met. In the
+second form, the server will be used if the condition is not met. If no
+condition is valid, the processing continues and the server will be assigned
+according to other persistence mechanisms.</p>
+<p>Note that even if a rule is matched, cookie processing is still performed but
+does not assign the server. This allows prefixed cookies to have their prefix
+stripped.</p>
+<p>The "<a class="xr" href="#use-server">use-server</a>" statement works both in HTTP and TCP mode. This makes it
+suitable for use with content-based inspection. For instance, a server could
+be selected in a farm according to the TLS SNI field when using protocols with
+implicit TLS (also see "<a class="xr" href="haproxy-7.3.4.html#req.ssl_sni">req.ssl_sni</a>"). And if these servers have their weight
+set to zero, they will not be used for other traffic.</p>
+<p>Example :</p>
+<pre># intercept incoming TLS requests based on the SNI field
+use-server www if { req.ssl_sni -i www.example.com }
+server     www 192.168.0.1:443 weight 0
+use-server mail if { req.ssl_sni -i mail.example.com }
+server     mail 192.168.0.1:465 weight 0
+use-server imap if { req.ssl_sni -i imap.example.com }
+server     imap 192.168.0.1:993 weight 0
+# all the rest is forwarded to this server
+server  default 192.168.0.2:443 check</pre>
+<p>When &lt;server&gt; is a simple name, it is checked against existing servers in the
+configuration and an error is reported if the specified server does not exist.
+If it is a log-format, no check is performed when parsing the configuration,
+and if we can't resolve a valid server name at runtime but the use-server rule
+was conditioned by an ACL returning true, no other use-server rule is applied
+and we fall back to load balancing.</p>
+<p>See also: "<a class="xr" href="#use_backend">use_backend</a>", section <a class="xr" href="haproxy-5.1.html#5">5</a> about server and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACLs.</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "timeout check" to "use-server" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

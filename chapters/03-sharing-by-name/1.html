@@ -1,0 +1,80 @@
+=== intro
+<p>A shop has two load balancers, lb and lb2. Both pass visitors on to the same web servers. But the shop has only one name, <code>www.shop.example</code>. A visitor's program has to ask a <strong>name server</strong> which address belongs to that name. The system of names and name servers is called <strong>DNS</strong>.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="Visitors ask the host dns for an address, and then connect to lb or to lb2.">
+<line class="net-wire" x1="92" y1="112" x2="276" y2="36"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="112"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="188"/>
+<rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">visitors</text><text class="net-addr" x="50" y="150" text-anchor="middle">10.0.1.10</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">dns</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.1.53</text>
+<rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">lb</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.1.1</text>
+<rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.1.2</text>
+</svg>
+
+=== read
+<p>The name server runs on the host dns. Its file has two addresses for the name, lb's and lb2's:</p>
+<pre class="code-block net-command">host-record=www.shop.example,<wbr>10.0.1.1
+host-record=www.shop.example,<wbr>10.0.1.2</pre>
+<p>Six visitors come, one after another. Each one asks the name server, and connects to the first address in the answer.</p>
+
+=== question
+Which balancer do the six visitors reach?
+
+=== choice A
+All six reach lb, because its address is first in the file.
+=== choice B
+They reach lb and lb2 in turn.
+=== choice C
+Some reach lb and some reach lb2, with no pattern.
+
+=== feedback A
+The order in the file is not the order in every answer. The name server put the other address first each time.
+=== feedback B
+The name server gave both addresses in every answer, and put the other one first each time.
+=== feedback C
+Both balancers got visitors, but not by chance. The name server put the other address first each time.
+
+=== run
+<p>This command asks for the shop's page six times. Each <code>curl</code> stands for a new visitor. With <code>-s</code> and <code>-o</code> it does not show its progress or the page, and with <code>-w</code> it prints the address that it connected to.</p>
+=== command
+visitor: for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{remote_ip}\n' http://www.shop.example/; done
+
+=== why
+<ol>
+<li><strong>The name server turned the list.</strong> Each answer had both addresses, but the other one stood first each time. These are two answers, one after the other:
+<pre class="code-block">Name:	www.shop.example
+Address: 10.0.1.1
+Name:	www.shop.example
+Address: 10.0.1.2</pre>
+<pre class="code-block">Name:	www.shop.example
+Address: 10.0.1.2
+Name:	www.shop.example
+Address: 10.0.1.1</pre></li>
+<li><strong>Each visitor took the first address.</strong> So three visitors reached lb, and three reached lb2.</li>
+</ol>
+<p>In the name server's file, a line with <code>host-record</code> gives a name an address. A second line with the same name gives it a second address.</p>
+<p>In a large network the shares are only roughly equal. The name server does not know how busy a balancer is, not every name server turns its list, and some programs choose another address than the first.</p>
+<p class="takeaway"><strong>Remember:</strong> one name can have several addresses, and the visitors spread over them.</p>
+
+=== try
+<p>The command <code>nslookup</code> asks the name server for a name and prints the answer. Run it a few times on visitor, and look at the order of the two addresses.</p>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="The same network: visitors, the name server dns, and the balancers lb and lb2.">
+<line class="net-wire" x1="92" y1="112" x2="276" y2="36"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="112"/>
+<line class="net-wire" x1="92" y1="112" x2="276" y2="188"/>
+<rect class="net-box" x="8" y="92" width="84" height="40" rx="8"/><text class="net-name" x="50" y="118" text-anchor="middle">visitors</text><text class="net-addr" x="50" y="150" text-anchor="middle">10.0.1.10</text>
+<rect class="net-box" x="276" y="16" width="84" height="40" rx="8"/><text class="net-name" x="318" y="42" text-anchor="middle">dns</text><text class="net-addr" x="318" y="74" text-anchor="middle">10.0.1.53</text>
+<rect class="net-box" x="276" y="92" width="84" height="40" rx="8"/><text class="net-name" x="318" y="118" text-anchor="middle">lb</text><text class="net-addr" x="318" y="150" text-anchor="middle">10.0.1.1</text>
+<rect class="net-box" x="276" y="168" width="84" height="40" rx="8"/><text class="net-name" x="318" y="194" text-anchor="middle">lb2</text><text class="net-addr" x="318" y="226" text-anchor="middle">10.0.1.2</text>
+</svg>
+
+=== fix
+<p><strong>The shop now sells tickets under a second name,</strong> <code>tickets.shop.example</code>. All its visitors reach lb, and lb2 gets none of them.</p>
+<p><strong>Should work:</strong> the visitors of <code>tickets.shop.example</code> spread over lb and lb2.</p>
+<p class="step-how">Correct the name server's file and choose <strong>Reload</strong>. This starts the name server again, so that it reads the file. The first five lines of the file only prepare the name server: leave them as they are. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "dnsmasq: host-record", "version": "2.90", "docs": "https://manpages.debian.org/bookworm/dnsmasq-base/dnsmasq.8.en.html"}, {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]

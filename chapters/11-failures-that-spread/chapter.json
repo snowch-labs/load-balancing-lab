@@ -1,0 +1,9 @@
+{
+ "needs": "You need to know what a health check does, and how to change and reload the balancer's file.",
+ "lessons": [
+  {"title": "One failure overloads the others", "objective": "See how one stopped server takes the others with it, and set a limit that keeps them working."},
+  {"title": "Retries make it worse", "objective": "Count the requests that retries add when every server is overloaded, and limit them."},
+  {"title": "Stop asking a server that fails", "objective": "Let the balancer watch the answers, and choose how many errors it accepts."}
+ ],
+ "task": {"title": "Keep the shop open during a sale", "objective": "Join the limit and the watching in one file, then find a setting in HAProxy's manual."}
+}

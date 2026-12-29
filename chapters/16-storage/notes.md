@@ -17,6 +17,8 @@ Tried in the guest on 2026-12-28 and 29: HAProxy 2.6.12, nginx 1.22.1, curl 7.88
 ## What was measured
 
 - 16.1: nginx sends `10.0.2.11:9000` as Host by default. With `$http_host` the file comes back.
+- At half speed a signed request can take more than 5 s, so HAProxy waits up to 40 s in 16.1, and the task asks for its photo only twice: with two stores in
+  turn, that still meets both.
 - 16.2: nginx refused 2 MB with 413, and web1's log had no line. A limit inside `location` counts before the one of `server`.
 - 16.3: after web1's NFS server had stopped, the visitor was on web2 in under a second in one run (about 4 s in Network Lab). The file was not there. With only
   web1 in the list, reading waited, and gave the file about 22 s after the server was back, 10 s of which was the grace period. The pages end that period at once.

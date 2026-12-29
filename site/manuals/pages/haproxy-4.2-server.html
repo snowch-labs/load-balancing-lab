@@ -1,0 +1,1205 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-server" lang="en">
+<h3 class="keyword" id="persist-rdp-cookie">persist rdp-cookie
+<br>persist rdp-cookie(&lt;name&gt;)</h3>
+<p>Enable RDP cookie-based persistence</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the optional name of the RDP cookie to check. If omitted, the
+default cookie name "msts" will be used. There currently is no
+valid reason to change this name.</p>
+</dd>
+</dl>
+<p>This statement enables persistence based on an RDP cookie. The RDP cookie
+contains all information required to find the server in the list of known
+servers. So when this option is set in the backend, the request is analyzed
+and if an RDP cookie is found, it is decoded. If it matches a known server
+which is still UP (or if "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-persist">option persist</a>" is set), then the connection is
+forwarded to this server.</p>
+<p>Note that this only makes sense in a TCP backend, but for this to work, the
+frontend must have waited long enough to ensure that an RDP cookie is present
+in the request buffer. This is the same requirement as with the "rdp-cookie"
+load-balancing method. Thus it is highly recommended to put all statements in
+a single "listen" section.</p>
+<p>Also, it is important to understand that the terminal server will emit this
+RDP cookie only if it is configured for "token redirection mode", which means
+that the "IP address redirection" option is disabled.</p>
+<p>Example :</p>
+<pre>listen tse-farm
+    bind :3389
+    # wait up to 5s for an RDP cookie in the request
+    tcp-request inspect-delay 5s
+    tcp-request content accept if RDP_COOKIE
+    # apply RDP cookie persistence
+    persist rdp-cookie
+    # if server is unknown, let's balance on the same cookie.
+    # alternatively, "balance leastconn" may be useful too.
+    balance rdp-cookie
+    server srv1 1.1.1.1:3389
+    server srv2 1.1.1.2:3389</pre>
+<p>See also : "balance rdp-cookie", "tcp-request" and the "<a class="xr" href="haproxy-7.3.4.html#req.rdp_cookie">req.rdp_cookie</a>" ACL.</p>
+<h3 class="keyword" id="rate-limit-sessions">rate-limit sessions &lt;rate&gt;</h3>
+<p>Set a limit on the number of new sessions accepted per second on a frontend</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="rate"><code>&lt;rate&gt;</code></dt>
+<dd>
+<p>The &lt;rate&gt; parameter is an integer designating the maximum number
+of new sessions per second to accept on the frontend.</p>
+</dd>
+</dl>
+<p>When the frontend reaches the specified number of new sessions per second, it
+stops accepting new connections until the rate drops below the limit again.
+During this time, the pending sessions will be kept in the socket's backlog
+(in system buffers) and HAProxy will not even be aware that sessions are
+pending. When applying very low limit on a highly loaded service, it may make
+sense to increase the socket's backlog using the "backlog" keyword.</p>
+<p>This feature is particularly efficient at blocking connection-based attacks
+or service abuse on fragile servers. Since the session rate is measured every
+millisecond, it is extremely accurate. Also, the limit applies immediately,
+no delay is needed at all to detect the threshold.</p>
+<dl>
+<dt id="Example"><code>Example :</code></dt>
+<dd>
+<p>limit the connection rate on SMTP to 10 per second max
+listen smtp</p>
+<pre>mode tcp
+bind :25
+rate-limit sessions 10
+server smtp1 127.0.0.1:1025</pre>
+</dd>
+</dl>
+<dl>
+<dt id="Note"><code>Note :</code></dt>
+<dd>
+<p>when the maximum rate is reached, the frontend's status is not changed
+but its sockets appear as "WAITING" in the statistics if the
+"socket-stats" option is enabled.</p>
+</dd>
+</dl>
+<p>See also : the "backlog" keyword and the "<a class="xr" href="haproxy-7.3.2.html#fe_sess_rate">fe_sess_rate</a>" ACL criterion.</p>
+<h3 class="keyword" id="redirect">redirect location &lt;loc&gt; [code &lt;code&gt;] &lt;option&gt; [{if | unless} &lt;condition&gt;]
+<br>redirect prefix   &lt;pfx&gt; [code &lt;code&gt;] &lt;option&gt; [{if | unless} &lt;condition&gt;]
+<br>redirect scheme   &lt;sch&gt; [code &lt;code&gt;] &lt;option&gt; [{if | unless} &lt;condition&gt;]</h3>
+<p>Return an HTTP redirection if/unless a condition is matched</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   yes</pre>
+<p>If/unless the condition is matched, the HTTP request will lead to a redirect
+response. If no condition is specified, the redirect applies unconditionally.</p>
+<p>Arguments :</p>
+<dl>
+<dt id="loc"><code>&lt;loc&gt;</code></dt>
+<dd>
+<p>With "redirect location", the exact value in &lt;loc&gt; is placed into
+the HTTP "Location" header. When used in an "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" rule,
+&lt;loc&gt; value follows the log-format rules and can include some
+dynamic values (see Custom Log Format in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>).</p>
+</dd>
+</dl>
+<dl>
+<dt id="pfx"><code>&lt;pfx&gt;</code></dt>
+<dd>
+<p>With "<a class="xr" href="#redirect">redirect prefix</a>", the "Location" header is built from the
+concatenation of &lt;pfx&gt; and the complete URI path, including the
+query string, unless the "drop-query" option is specified (see
+below). As a special case, if &lt;pfx&gt; equals exactly "/", then
+nothing is inserted before the original URI. It allows one to
+redirect to the same URL (for instance, to insert a cookie). When
+used in an "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" rule, &lt;pfx&gt; value follows the log-format
+rules and can include some dynamic values (see Custom Log Format
+in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>).</p>
+</dd>
+</dl>
+<dl>
+<dt id="sch"><code>&lt;sch&gt;</code></dt>
+<dd>
+<p>With "<a class="xr" href="#redirect">redirect scheme</a>", then the "Location" header is built by
+concatenating &lt;sch&gt; with "://" then the first occurrence of the
+"Host" header, and then the URI path, including the query string
+unless the "drop-query" option is specified (see below). If no
+path is found or if the path is "*", then "/" is used instead. If
+no "Host" header is found, then an empty host component will be
+returned, which most recent browsers interpret as redirecting to
+the same host. This directive is mostly used to redirect HTTP to
+HTTPS. When used in an "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>" rule, &lt;sch&gt; value follows
+the log-format rules and can include some dynamic values (see
+Custom Log Format in section <a class="xr" href="haproxy-8.2.html#8.2.4">8.2.4</a>).</p>
+</dd>
+</dl>
+<dl>
+<dt id="code"><code>&lt;code&gt;</code></dt>
+<dd>
+<p>The code is optional. It indicates which type of HTTP redirection
+is desired. Only codes 301, 302, 303, 307 and 308 are supported,
+with 302 used by default if no code is specified. 301 means
+"Moved permanently", and a browser may cache the Location. 302
+means "Moved temporarily" and means that the browser should not
+cache the redirection. 303 is equivalent to 302 except that the
+browser will fetch the location with a GET method. 307 is just
+like 302 but makes it clear that the same method must be reused.
+Likewise, 308 replaces 301 if the same method must be used.</p>
+</dd>
+</dl>
+<dl>
+<dt id="option"><code>&lt;option&gt;</code></dt>
+<dd>
+<p>There are several options which can be specified to adjust the
+expected behavior of a redirection :</p>
+</dd>
+</dl>
+<div class="manual-item">
+<p>- "drop-query"
+When this keyword is used in a prefix-based redirection, then the
+location will be set without any possible query-string, which is useful
+for directing users to a non-secure page for instance. It has no effect
+with a location-type redirect.</p>
+</div>
+<div class="manual-item">
+<p>- "append-slash"
+This keyword may be used in conjunction with "drop-query" to redirect
+users who use a URL not ending with a '/' to the same one with the '/'.
+It can be useful to ensure that search engines will only see one URL.
+For this, a return code 301 is preferred.</p>
+</div>
+<div class="manual-item">
+<p>- "ignore-empty"
+This keyword only has effect when a location is produced using a log
+format expression (i.e. when used in http-request or http-response).
+It indicates that if the result of the expression is empty, the rule
+should silently be skipped. The main use is to allow mass-redirects
+of known paths using a simple map.</p>
+</div>
+<div class="manual-item">
+<p>- "set-cookie NAME[=value]"
+A "Set-Cookie" header will be added with NAME (and optionally "=value")
+to the response. This is sometimes used to indicate that a user has
+been seen, for instance to protect against some types of DoS. No other
+cookie option is added, so the cookie will be a session cookie. Note
+that for a browser, a sole cookie name without an equal sign is
+different from a cookie with an equal sign.</p>
+</div>
+<div class="manual-item">
+<p>- "clear-cookie NAME[=]"
+A "Set-Cookie" header will be added with NAME (and optionally "="), but
+with the "Max-Age" attribute set to zero. This will tell the browser to
+delete this cookie. It is useful for instance on logout pages. It is
+important to note that clearing the cookie "NAME" will not remove a
+cookie set with "NAME=value". You have to clear the cookie "NAME=" for
+that, because the browser makes the difference.</p>
+</div>
+<pre>Example: move the login URL only to HTTPS.
+      acl clear      dst_port  80
+      acl secure     dst_port  8080
+      acl login_page url_beg   /login
+      acl logout     url_beg   /logout
+      acl uid_given  url_reg   /login?userid=[^&amp;]+
+      acl cookie_set hdr_sub(cookie) SEEN=1</pre>
+<pre>redirect prefix   https://mysite.com set-cookie SEEN=1 if !cookie_set
+redirect prefix   https://mysite.com           if login_page !secure
+redirect prefix   http://mysite.com drop-query if login_page !uid_given
+redirect location http://mysite.com/           if !login_page secure
+redirect location / clear-cookie USERID=       if logout</pre>
+<pre>Example: send redirects for request for articles without a '/'.
+      acl missing_slash path_reg ^/article/[^/]*$
+      redirect code 301 prefix / drop-query append-slash if missing_slash
+
+Example: redirect all HTTP traffic to HTTPS when SSL is handled by HAProxy.
+      redirect scheme https if !{ ssl_fc }
+
+Example: append 'www.' prefix in front of all hosts not having it
+      http-request redirect code 301 location      \
+        http://www.%[hdr(host)]%[capture.req.uri]  \
+        unless { hdr_beg(host) -i www }
+
+Example: permanently redirect only old URLs to new ones
+      http-request redirect code 301 location               \
+        %[path,map_str(old-blog-articles.map)] ignore-empty</pre>
+<p>See section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+<h3 class="keyword" id="retries">retries &lt;value&gt;</h3>
+<p>Set the number of retries to perform on a server after a failure</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="value"><code>&lt;value&gt;</code></dt>
+<dd>
+<p>is the number of times a request or connection attempt should be
+retried on a server after a failure.</p>
+</dd>
+</dl>
+<p>By default, retries apply only to new connection attempts. However, when
+the "<a class="xr" href="#retry-on">retry-on</a>" directive is used, other conditions might trigger a retry
+(e.g. empty response, undesired status code), and each of them will count
+one attempt, and when the total number attempts reaches the value here, an
+error will be returned.</p>
+<p>In order to avoid immediate reconnections to a server which is restarting,
+a turn-around timer of min("timeout connect", one second) is applied before
+a retry occurs on the same server.</p>
+<p>When "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-redispatch">option redispatch</a>" is set, some retries may be performed on another
+server even if a cookie references a different server. By default this will
+only be the last retry unless an argument is passed to "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-redispatch">option redispatch</a>".</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-redispatch">option redispatch</a>"</p>
+<h3 class="keyword" id="retry-on">retry-on [space-delimited list of keywords]</h3>
+<p>Specify when to attempt to automatically retry a failed request.
+This setting is only valid when "mode" is set to http and is silently ignored
+otherwise.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="keywords"><code>&lt;keywords&gt;</code></dt>
+<dd>
+<p>is a space-delimited list of keywords or HTTP status codes, each
+representing a type of failure event on which an attempt to
+retry the request is desired. Please read the notes at the
+bottom before changing this setting. The following keywords are
+supported :</p>
+</dd>
+</dl>
+<pre>none              never retry</pre>
+<dl>
+<dt id="conn-failure"><code>conn-failure</code></dt>
+<dd>
+<p>retry when the connection or the SSL handshake failed
+and the request could not be sent. This is the default.</p>
+</dd>
+</dl>
+<dl>
+<dt id="empty-response"><code>empty-response</code></dt>
+<dd>
+<p>retry when the server connection was closed after part
+of the request was sent, and nothing was received from
+the server. This type of failure may be caused by the
+request timeout on the server side, poor network
+condition, or a server crash or restart while
+processing the request.</p>
+</dd>
+</dl>
+<dl>
+<dt id="junk-response"><code>junk-response</code></dt>
+<dd>
+<p>retry when the server returned something not looking
+like a complete HTTP response. This includes partial
+responses headers as well as non-HTTP contents. It
+usually is a bad idea to retry on such events, which
+may be caused a configuration issue (wrong server port)
+or by the request being harmful to the server (buffer
+overflow attack for example).</p>
+</dd>
+</dl>
+<dl>
+<dt id="response-timeout"><code>response-timeout</code></dt>
+<dd>
+<p>the server timeout stroke while waiting for the server
+to respond to the request. This may be caused by poor
+network condition, the reuse of an idle connection
+which has expired on the path, or by the request being
+extremely expensive to process. It generally is a bad
+idea to retry on such events on servers dealing with
+heavy database processing (full scans, etc) as it may
+amplify denial of service attacks.</p>
+</dd>
+</dl>
+<dl>
+<dt id="0rtt-rejected"><code>0rtt-rejected</code></dt>
+<dd>
+<p>retry requests which were sent over early data and were
+rejected by the server. These requests are generally
+considered to be safe to retry.</p>
+</dd>
+</dl>
+<dl>
+<dt id="status"><code>&lt;status&gt;</code></dt>
+<dd>
+<p>any HTTP status code among "401" (Unauthorized), "403"
+(Forbidden), "404" (Not Found), "408" (Request Timeout),
+"425" (Too Early), "500" (Server Error), "501" (Not
+Implemented), "502" (Bad Gateway), "503" (Service
+Unavailable), "504" (Gateway Timeout).</p>
+</dd>
+</dl>
+<pre>all-retryable-errors
+                  retry request for any error that are considered
+                  retryable. This currently activates "conn-failure",
+                  "empty-response", "junk-response", "response-timeout",
+                  "0rtt-rejected", "500", "502", "503", and "504".</pre>
+<p>Using this directive replaces any previous settings with the new ones; it is
+not cumulative.</p>
+<p>Please note that using anything other than "none" and "conn-failure" requires
+to allocate a buffer and copy the whole request into it, so it has memory and
+performance impacts. Requests not fitting in a single buffer will never be
+retried (see the global tune.bufsize setting).</p>
+<p>You have to make sure the application has a replay protection mechanism built
+in such as a unique transaction IDs passed in requests, or that replaying the
+same request has no consequence, or it is very dangerous to use any retry-on
+value beside "conn-failure" and "none". Static file servers and caches are
+generally considered safe against any type of retry. Using a status code can
+be useful to quickly leave a server showing an abnormal behavior (out of
+memory, file system issues, etc), but in this case it may be a good idea to
+immediately redispatch the connection to another server (please see "option
+redispatch" for this). Last, it is important to understand that most causes
+of failures are the requests themselves and that retrying a request causing a
+server to misbehave will often make the situation even worse for this server,
+or for the whole service in case of redispatch.</p>
+<p>Unless you know exactly how the application deals with replayed requests, you
+should not use this directive.</p>
+<p>The default is "conn-failure".</p>
+<p>Example:</p>
+<pre>retry-on 503 504</pre>
+<p>See also: "<a class="xr" href="#retries">retries</a>", "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-redispatch">option redispatch</a>", "<a class="xr" href="haproxy-3.2.html#tune.bufsize">tune.bufsize</a>"</p>
+<h3 class="keyword" id="server">server &lt;name&gt; &lt;address&gt;[:[port]] [param*]</h3>
+<pre>Declare a server in a backend</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="server-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the internal name assigned to this server. This name will
+appear in logs and alerts. If "<a class="xr" href="haproxy-4.2-http-response.html#http-send-name-header">http-send-name-header</a>" is
+set, it will be added to the request header sent to the server.</p>
+</dd>
+</dl>
+<dl>
+<dt id="address"><code>&lt;address&gt;</code></dt>
+<dd>
+<p>is the IPv4 or IPv6 address of the server. Alternatively, a
+resolvable hostname is supported, but this name will be resolved
+during start-up. Address "0.0.0.0" or "*" has a special meaning.
+It indicates that the connection will be forwarded to the same IP
+address as the one from the client connection. This is useful in
+transparent proxy architectures where the client's connection is
+intercepted and HAProxy must forward to the original destination
+address. This is more or less what the "transparent" keyword does
+except that with a server it's possible to limit concurrency and
+to report statistics. Optionally, an address family prefix may be
+used before the address to force the family regardless of the
+address format, which can be useful to specify a path to a unix
+socket with no slash ('/'). Currently supported prefixes are :</p>
+<div class="manual-item">
+<p>- 'ipv4@'  -&gt; address is always IPv4</p>
+</div>
+<div class="manual-item">
+<p>- 'ipv6@'  -&gt; address is always IPv6</p>
+</div>
+<div class="manual-item">
+<p>- 'unix@'  -&gt; address is a path to a local unix socket</p>
+</div>
+<div class="manual-item">
+<p>- 'abns@'  -&gt; address is in abstract namespace (Linux only)</p>
+</div>
+<div class="manual-item">
+<p>- 'sockpair@' -&gt; address is the FD of a connected unix
+socket or of a socketpair. During a connection, the
+backend creates a pair of connected sockets, and passes
+one of them over the FD. The bind part will use the
+received socket as the client FD. Should be used
+carefully.</p>
+</div>
+<p>You may want to reference some environment variables in the
+address parameter, see section <a class="xr" href="haproxy-2.html#2.3">2.3</a> about environment
+variables. The "<a class="xr" href="haproxy-5.2.html#init-addr">init-addr</a>" setting can be used to modify the way
+IP addresses should be resolved upon startup.</p>
+</dd>
+</dl>
+<dl>
+<dt id="port"><code>&lt;port&gt;</code></dt>
+<dd>
+<p>is an optional port specification. If set, all connections will
+be sent to this port. If unset, the same port the client
+connected to will be used. The port may also be prefixed by a "+"
+or a "-". In this case, the server's port will be determined by
+adding this value to the client's port.</p>
+</dd>
+</dl>
+<dl>
+<dt id="param"><code>&lt;param*&gt;</code></dt>
+<dd>
+<p>is a list of parameters for this server. The "<a class="xr" href="#server">server</a>" keywords
+accepts an important number of options and has a complete section
+dedicated to it. Please refer to section <a class="xr" href="haproxy-5.1.html#5">5</a> for more details.</p>
+</dd>
+</dl>
+<p>Examples :</p>
+<pre>server first  10.1.1.1:1080 cookie first  check inter 1000
+server second 10.1.1.2:1080 cookie second check inter 1000
+server transp ipv4@
+server backup "${SRV_BACKUP}:1080" backup
+server www1_dc1 "${LAN_DC1}.101:80"
+server www1_dc2 "${LAN_DC2}.101:80"</pre>
+<dl>
+<dt id="server-Note"><code>Note:</code></dt>
+<dd>
+<p>regarding Linux's abstract namespace sockets, HAProxy uses the whole
+sun_path length is used for the address length. Some other programs
+such as socat use the string length only by default. Pass the option
+",unix-tightsocklen=0" to any abstract socket definition in socat to
+make it compatible with HAProxy's.</p>
+</dd>
+</dl>
+<pre>See also: "default-server", "http-send-name-header" and section 5 about
+           server options</pre>
+<h3 class="keyword" id="server-state-file-name">server-state-file-name [ { use-backend-name | &lt;file&gt; } ]</h3>
+<p>Set the server state file to read, load and apply to servers available in
+this backend.</p>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+    no   |    no   |   yes  |   yes</pre>
+<p>It only applies when the directive "<a class="xr" href="haproxy-4.2-http-response.html#load-server-state-from-file">load-server-state-from-file</a>" is set to
+"local". When &lt;file&gt; is not provided, if "use-backend-name" is used or if
+this directive is not set, then backend name is used. If &lt;file&gt; starts with a
+slash '/', then it is considered as an absolute path. Otherwise, &lt;file&gt; is
+concatenated to the global directive "<a class="xr" href="haproxy-3.1.html#server-state-base">server-state-base</a>".</p>
+<dl>
+<dt id="server-state-file-name-Example"><code>Example:</code></dt>
+<dd>
+<p>the minimal configuration below would make HAProxy look for the
+state server file '/etc/haproxy/states/bk':</p>
+</dd>
+</dl>
+<pre>global
+  server-state-file-base /etc/haproxy/states
+
+backend bk
+  load-server-state-from-file</pre>
+<p>See also: "<a class="xr" href="haproxy-3.1.html#server-state-base">server-state-base</a>", "<a class="xr" href="haproxy-4.2-http-response.html#load-server-state-from-file">load-server-state-from-file</a>", and
+"show servers state"</p>
+<h3 class="keyword" id="server-template">server-template &lt;prefix&gt; &lt;num | range&gt; &lt;fqdn&gt;[:&lt;port&gt;] [params*]</h3>
+<p>Set a template to initialize servers with shared parameters.
+The names of these servers are built from &lt;prefix&gt; and &lt;num | range&gt; parameters.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>Arguments:</p>
+<pre>&lt;prefix&gt;  A prefix for the server names to be built.
+
+&lt;num | range&gt;
+          If &lt;num&gt; is provided, this template initializes &lt;num&gt; servers
+          with 1 up to &lt;num&gt; as server name suffixes. A range of numbers
+          &lt;num_low&gt;-&lt;num_high&gt; may also be used to use &lt;num_low&gt; up to
+          &lt;num_high&gt; as server name suffixes.
+
+&lt;fqdn&gt;    A FQDN for all the servers this template initializes.
+
+&lt;port&gt;    Same meaning as "server" &lt;port&gt; argument (see "server" keyword).</pre>
+<dl>
+<dt id="params"><code>&lt;params*&gt;</code></dt>
+<dd>
+<p>Remaining server parameters among all those supported by "<a class="xr" href="#server">server</a>"
+keyword.</p>
+</dd>
+</dl>
+<p>Examples:</p>
+<pre># Initializes 3 servers with srv1, srv2 and srv3 as names,
+# google.com as FQDN, and health-check enabled.
+server-template srv 1-3 google.com:80 check
+
+# or
+server-template srv 3 google.com:80 check
+
+# would be equivalent to:
+server srv1 google.com:80 check
+server srv2 google.com:80 check
+server srv3 google.com:80 check</pre>
+<h3 class="keyword" id="source">source &lt;addr&gt;[:&lt;port&gt;] [usesrc { &lt;addr2&gt;[:&lt;port2&gt;] | client | clientip } ]
+<br>source &lt;addr&gt;[:&lt;port&gt;] [usesrc { &lt;addr2&gt;[:&lt;port2&gt;] | hdr_ip(&lt;hdr&gt;[,&lt;occ&gt;]) } ]
+<br>source &lt;addr&gt;[:&lt;port&gt;] [interface &lt;name&gt;]</h3>
+<pre>Set the source address for outgoing connections</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="addr"><code>&lt;addr&gt;</code></dt>
+<dd>
+<p>is the IPv4 address HAProxy will bind to before connecting to a
+server. This address is also used as a source for health checks.</p>
+<p>The default value of 0.0.0.0 means that the system will select
+the most appropriate address to reach its destination. Optionally
+an address family prefix may be used before the address to force
+the family regardless of the address format, which can be useful
+to specify a path to a unix socket with no slash ('/'). Currently
+supported prefixes are :</p>
+<div class="manual-item">
+<p>- 'ipv4@' -&gt; address is always IPv4</p>
+</div>
+<div class="manual-item">
+<p>- 'ipv6@' -&gt; address is always IPv6</p>
+</div>
+<div class="manual-item">
+<p>- 'unix@' -&gt; address is a path to a local unix socket</p>
+</div>
+<div class="manual-item">
+<p>- 'abns@' -&gt; address is in abstract namespace (Linux only)</p>
+</div>
+<p>You may want to reference some environment variables in the
+address parameter, see section <a class="xr" href="haproxy-2.html#2.3">2.3</a> about environment variables.</p>
+</dd>
+</dl>
+<dl>
+<dt id="source-port"><code>&lt;port&gt;</code></dt>
+<dd>
+<p>is an optional port. It is normally not needed but may be useful
+in some very specific contexts. The default value of zero means
+the system will select a free port. Note that port ranges are not
+supported in the backend. If you want to force port ranges, you
+have to specify them on each "<a class="xr" href="#server">server</a>" line.</p>
+</dd>
+</dl>
+<dl>
+<dt id="addr2"><code>&lt;addr2&gt;</code></dt>
+<dd>
+<p>is the IP address to present to the server when connections are
+forwarded in full transparent proxy mode. This is currently only
+supported on some patched Linux kernels. When this address is
+specified, clients connecting to the server will be presented
+with this address, while health checks will still use the address
+&lt;addr&gt;.</p>
+</dd>
+</dl>
+<dl>
+<dt id="port2"><code>&lt;port2&gt;</code></dt>
+<dd>
+<p>is the optional port to present to the server when connections
+are forwarded in full transparent proxy mode (see &lt;addr2&gt; above).
+The default value of zero means the system will select a free
+port.</p>
+</dd>
+</dl>
+<dl>
+<dt id="hdr"><code>&lt;hdr&gt;</code></dt>
+<dd>
+<p>is the name of a HTTP header in which to fetch the IP to bind to.
+This is the name of a comma-separated header list which can
+contain multiple IP addresses. By default, the last occurrence is
+used. This is designed to work with the X-Forwarded-For header
+and to automatically bind to the client's IP address as seen
+by previous proxy, typically Stunnel. In order to use another
+occurrence from the last one, please see the &lt;occ&gt; parameter
+below. When the header (or occurrence) is not found, no binding
+is performed so that the proxy's default IP address is used. Also
+keep in mind that the header name is case insensitive, as for any
+HTTP header.</p>
+</dd>
+</dl>
+<dl>
+<dt id="occ"><code>&lt;occ&gt;</code></dt>
+<dd>
+<p>is the occurrence number of a value to be used in a multi-value
+header. This is to be used in conjunction with "hdr_ip(&lt;hdr&gt;)",
+in order to specify which occurrence to use for the source IP
+address. Positive values indicate a position from the first
+occurrence, 1 being the first one. Negative values indicate
+positions relative to the last one, -1 being the last one. This
+is helpful for situations where an X-Forwarded-For header is set
+at the entry point of an infrastructure and must be used several
+proxy layers away. When this value is not specified, -1 is
+assumed. Passing a zero here disables the feature.</p>
+</dd>
+</dl>
+<dl>
+<dt id="source-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is an optional interface name to which to bind to for outgoing
+traffic. On systems supporting this features (currently, only
+Linux), this allows one to bind all traffic to the server to
+this interface even if it is not the one the system would select
+based on routing tables. This should be used with extreme care.
+Note that using this option requires root privileges.</p>
+</dd>
+</dl>
+<p>The "<a class="xr" href="#source">source</a>" keyword is useful in complex environments where a specific
+address only is allowed to connect to the servers. It may be needed when a
+private address must be used through a public gateway for instance, and it is
+known that the system cannot determine the adequate source address by itself.</p>
+<p>An extension which is available on certain patched Linux kernels may be used
+through the "usesrc" optional keyword. It makes it possible to connect to the
+servers with an IP address which does not belong to the system itself. This
+is called "full transparent proxy mode". For this to work, the destination
+servers have to route their traffic back to this address through the machine
+running HAProxy, and IP forwarding must generally be enabled on this machine.</p>
+<p>In this "full transparent proxy" mode, it is possible to force a specific IP
+address to be presented to the servers. This is not much used in fact. A more
+common use is to tell HAProxy to present the client's IP address. For this,
+there are two methods :</p>
+<div class="manual-item">
+<p>- present the client's IP and port addresses. This is the most transparent
+mode, but it can cause problems when IP connection tracking is enabled on
+the machine, because a same connection may be seen twice with different
+states. However, this solution presents the huge advantage of not
+limiting the system to the 64k outgoing address+port couples, because all
+of the client ranges may be used.</p>
+</div>
+<div class="manual-item">
+<p>- present only the client's IP address and select a spare port. This
+solution is still quite elegant but slightly less transparent (downstream
+firewalls logs will not match upstream's). It also presents the downside
+of limiting the number of concurrent connections to the usual 64k ports.
+However, since the upstream and downstream ports are different, local IP
+connection tracking on the machine will not be upset by the reuse of the
+same session.</p>
+</div>
+<p>This option sets the default source for all servers in the backend. It may
+also be specified in a "defaults" section. Finer source address specification
+is possible at the server level using the "<a class="xr" href="#source">source</a>" server option. Refer to
+section <a class="xr" href="haproxy-5.1.html#5">5</a> for more information.</p>
+<pre>In order to work, "usesrc" requires root privileges.</pre>
+<p>Examples :</p>
+<pre>backend private
+    # Connect to the servers using our 192.168.1.200 source address
+    source 192.168.1.200
+
+backend transparent_ssl1
+    # Connect to the SSL farm from the client's source address
+    source 192.168.1.200 usesrc clientip
+
+backend transparent_ssl2
+    # Connect to the SSL farm from the client's source address and port
+    # not recommended if IP conntrack is present on the local machine.
+    source 192.168.1.200 usesrc client
+
+backend transparent_ssl3
+    # Connect to the SSL farm from the client's source address. It
+    # is more conntrack-friendly.
+    source 192.168.1.200 usesrc clientip
+
+backend transparent_smtp
+    # Connect to the SMTP farm from the client's source address/port
+    # with Tproxy version 4.
+    source 0.0.0.0 usesrc clientip
+
+backend transparent_http
+    # Connect to the servers using the client's IP as seen by previous
+    # proxy.
+    source 0.0.0.0 usesrc hdr_ip(x-forwarded-for,-1)</pre>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>the "<a class="xr" href="#source">source</a>" server option in section <a class="xr" href="haproxy-5.1.html#5">5</a>, the Tproxy patches for
+the Linux kernel on www.balabit.com, the "bind" keyword.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="srvtcpka-cnt">srvtcpka-cnt &lt;count&gt;</h3>
+<p>Sets the maximum number of keepalive probes TCP should send before dropping
+the connection on the server side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;count&gt;   is the maximum number of keepalive probes.</pre>
+<p>This keyword corresponds to the socket option TCP_KEEPCNT. If this keyword
+is not specified, system-wide TCP parameter (tcp_keepalive_probes) is used.
+The availability of this setting depends on the operating system. It is
+known to work on Linux.</p>
+<pre>See also : "option srvtcpka", "srvtcpka-idle", "srvtcpka-intvl".</pre>
+<h3 class="keyword" id="srvtcpka-idle">srvtcpka-idle &lt;timeout&gt;</h3>
+<p>Sets the time the connection needs to remain idle before TCP starts sending
+keepalive probes, if enabled the sending of TCP keepalive packets on the
+server side.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the time the connection needs to remain idle before TCP starts
+sending keepalive probes. It is specified in seconds by default,
+but can be in any other unit if the number is suffixed by the
+unit, as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>This keyword corresponds to the socket option TCP_KEEPIDLE. If this keyword
+is not specified, system-wide TCP parameter (tcp_keepalive_time) is used.
+The availability of this setting depends on the operating system. It is
+known to work on Linux.</p>
+<pre>See also : "option srvtcpka", "srvtcpka-cnt", "srvtcpka-intvl".</pre>
+<h3 class="keyword" id="srvtcpka-intvl">srvtcpka-intvl &lt;timeout&gt;</h3>
+<pre>Sets the time between individual keepalive probes on the server side.</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no    |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="srvtcpka-intvl-timeout"><code>&lt;timeout&gt;</code></dt>
+<dd>
+<p>is the time between individual keepalive probes. It is specified
+in seconds by default, but can be in any other unit if the number
+is suffixed by the unit, as explained at the top of this
+document.</p>
+</dd>
+</dl>
+<p>This keyword corresponds to the socket option TCP_KEEPINTVL. If this keyword
+is not specified, system-wide TCP parameter (tcp_keepalive_intvl) is used.
+The availability of this setting depends on the operating system. It is
+known to work on Linux.</p>
+<pre>See also : "option srvtcpka", "srvtcpka-cnt", "srvtcpka-idle".</pre>
+<h3 class="keyword" id="stats-admin">stats admin { if | unless } &lt;cond&gt;</h3>
+<pre>Enable statistics admin level if/unless a condition is matched</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   no    |    yes   |   yes  |   yes</pre>
+<p>This statement enables the statistics admin level if/unless a condition is
+matched.</p>
+<p>The admin level allows to enable/disable servers from the web interface. By
+default, statistics page is read-only for security reasons.</p>
+<p>Currently, the POST request is limited to the buffer size minus the reserved
+buffer space, which means that if the list of servers is too long, the
+request won't be processed. It is recommended to alter few servers at a
+time.</p>
+<p>Example :</p>
+<pre># statistics admin level only for localhost
+backend stats_localhost
+    stats enable
+    stats admin if LOCALHOST</pre>
+<p>Example :</p>
+<pre># statistics admin level always enabled because of the authentication
+backend stats_auth
+    stats enable
+    stats auth  admin:AdMiN123
+    stats admin if TRUE</pre>
+<p>Example :</p>
+<pre># statistics admin level depends on the authenticated user
+userlist stats-auth
+    group admin    users admin
+    user  admin    insecure-password AdMiN123
+    group readonly users haproxy
+    user  haproxy  insecure-password haproxy
+
+backend stats_auth
+    stats enable
+    acl AUTH       http_auth(stats-auth)
+    acl AUTH_ADMIN http_auth_group(stats-auth) admin
+    stats http-request auth unless AUTH
+    stats admin if AUTH_ADMIN</pre>
+<dl>
+<dt id="stats-admin-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#stats-enable">stats enable</a>", "<a class="xr" href="#stats-auth">stats auth</a>", "<a class="xr" href="#stats-http-request">stats http-request</a>", section <a class="xr" href="haproxy-3.3.html#3.4">3.4</a>
+about userlists and section <a class="xr" href="haproxy-7.1.html#7">7</a> about ACL usage.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="stats-auth">stats auth &lt;user&gt;:&lt;passwd&gt;</h3>
+<pre>Enable statistics with authentication and grant access to an account</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<pre>&lt;user&gt;    is a user name to grant access to
+
+&lt;passwd&gt;  is the cleartext password associated to this user</pre>
+<p>This statement enables statistics with default settings, and restricts access
+to declared users only. It may be repeated as many times as necessary to
+allow as many users as desired. When a user tries to access the statistics
+without a valid account, a "401 Forbidden" response will be returned so that
+the browser asks the user to provide a valid user and password. The real
+which will be returned to the browser is configurable using "<a class="xr" href="#stats-realm">stats realm</a>".</p>
+<p>Since the authentication method is HTTP Basic Authentication, the passwords
+circulate in cleartext on the network. Thus, it was decided that the
+configuration file would also use cleartext passwords to remind the users
+that those ones should not be sensitive and not shared with any other account.</p>
+<p>It is also possible to reduce the scope of the proxies which appear in the
+report using "<a class="xr" href="#stats-scope">stats scope</a>".</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats enable", "stats realm", "stats scope", "stats uri"</pre>
+<h3 class="keyword" id="stats-enable">stats enable</h3>
+<pre>Enable statistics reporting with default settings</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<pre>Arguments : none</pre>
+<p>This statement enables statistics reporting with default settings defined
+at build time. Unless stated otherwise, these settings are used :</p>
+<pre>- stats uri   : /haproxy?stats
+- stats realm : "HAProxy Statistics"
+- stats auth  : no authentication
+- stats scope : no restriction</pre>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats auth", "stats realm", "stats uri"</pre>
+<h3 class="keyword" id="stats-hide-version">stats hide-version</h3>
+<pre>Enable statistics and hide HAProxy version reporting</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<pre>Arguments : none</pre>
+<p>By default, the stats page reports some useful status information along with
+the statistics. Among them is HAProxy's version. However, it is generally
+considered dangerous to report precise version to anyone, as it can help them
+target known weaknesses with specific attacks. The "<a class="xr" href="#stats-hide-version">stats hide-version</a>"
+statement removes the version from the statistics report. This is recommended
+for public sites or any site with a weak login/password.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats auth", "stats enable", "stats realm", "stats uri"</pre>
+<h3 class="keyword" id="stats-http-request">stats http-request { allow | deny | auth [realm &lt;realm&gt;] }
+<br>[ { if | unless } &lt;condition&gt; ]</h3>
+<pre>Access control for statistics</pre>
+<p>May be used in sections:</p>
+<pre>defaults | frontend | listen | backend
+   no    |    no    |   yes  |   yes</pre>
+<p>As "<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>", these set of options allow to fine control access to
+statistics. Each option may be followed by if/unless and acl.
+First option with matched condition (or option without condition) is final.
+For "deny" a 403 error will be returned, for "allow" normal processing is
+performed, for "auth" a 401/407 error code is returned so the client
+should be asked to enter a username and password.</p>
+<p>There is no fixed limit to the number of http-request statements per
+instance.</p>
+<dl>
+<dt id="stats-http-request-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-http-request.html#http-request">http-request</a>", section <a class="xr" href="haproxy-3.3.html#3.4">3.4</a> about userlists and section <a class="xr" href="haproxy-7.1.html#7">7</a>
+about ACL usage.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="stats-realm">stats realm &lt;realm&gt;</h3>
+<pre>Enable statistics and set authentication realm</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="realm"><code>&lt;realm&gt;</code></dt>
+<dd>
+<p>is the name of the HTTP Basic Authentication realm reported to
+the browser. The browser uses it to display it in the pop-up
+inviting the user to enter a valid username and password.</p>
+</dd>
+</dl>
+<p>The realm is read as a single word, so any spaces in it should be escaped
+using a backslash ('\').</p>
+<p>This statement is useful only in conjunction with "<a class="xr" href="#stats-auth">stats auth</a>" since it is
+only related to authentication.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats auth", "stats enable", "stats uri"</pre>
+<h3 class="keyword" id="stats-refresh">stats refresh &lt;delay&gt;</h3>
+<pre>Enable statistics with automatic refresh</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="delay"><code>&lt;delay&gt;</code></dt>
+<dd>
+<p>is the suggested refresh delay, specified in seconds, which will
+be returned to the browser consulting the report page. While the
+browser is free to apply any delay, it will generally respect it
+and refresh the page this every seconds. The refresh interval may
+be specified in any other non-default time unit, by suffixing the
+unit after the value, as explained at the top of this document.</p>
+</dd>
+</dl>
+<p>This statement is useful on monitoring displays with a permanent page
+reporting the load balancer's activity. When set, the HTML report page will
+include a link "refresh"/"stop refresh" so that the user can select whether
+they want automatic refresh of the page or not.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats auth", "stats enable", "stats realm", "stats uri"</pre>
+<h3 class="keyword" id="stats-scope">stats scope { &lt;name&gt; | "." }</h3>
+<pre>Enable statistics and limit access scope</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="stats-scope-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is the name of a listen, frontend or backend section to be
+reported. The special name "." (a single dot) designates the
+section in which the statement appears.</p>
+</dd>
+</dl>
+<p>When this statement is specified, only the sections enumerated with this
+statement will appear in the report. All other ones will be hidden. This
+statement may appear as many times as needed if multiple sections need to be
+reported. Please note that the name checking is performed as simple string
+comparisons, and that it is never checked that a give section name really
+exists.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats auth", "stats enable", "stats realm", "stats uri"</pre>
+<h3 class="keyword" id="stats-show-desc">stats show-desc [ &lt;desc&gt; ]</h3>
+<pre>Enable reporting of a description on the statistics page.</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<dl>
+<dt id="desc"><code>&lt;desc&gt;</code></dt>
+<dd>
+<p>is an optional description to be reported. If unspecified, the
+description from global section is automatically used instead.</p>
+</dd>
+</dl>
+<p>This statement is useful for users that offer shared services to their
+customers, where node or description should be different for each customer.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters. By default description is not shown.</p>
+<p>Example :</p>
+<pre># internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats show-desc Master node for Europe, Asia, Africa
+    stats uri       /admin?stats
+    stats refresh   5s</pre>
+<dl>
+<dt id="stats-show-desc-See"><code>See also:</code></dt>
+<dd>
+<p>"show-node", "<a class="xr" href="#stats-enable">stats enable</a>", "<a class="xr" href="#stats-uri">stats uri</a>" and "description" in
+global section.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="stats-show-legends">stats show-legends</h3>
+<pre>Enable reporting additional information on the statistics page</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<pre>Arguments : none</pre>
+<p>Enable reporting additional information on the statistics page :</p>
+<div class="manual-item">
+<p>- cap: capabilities (proxy)</p>
+</div>
+<div class="manual-item">
+<p>- mode: one of tcp, http or health (proxy)</p>
+</div>
+<div class="manual-item">
+<p>- id: SNMP ID (proxy, socket, server)</p>
+</div>
+<div class="manual-item">
+<p>- IP (socket, server)</p>
+</div>
+<div class="manual-item">
+<p>- cookie (backend, server)</p>
+</div>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters. Default behavior is not to show this information.</p>
+<pre>See also: "stats enable", "stats uri".</pre>
+<h3 class="keyword" id="stats-show-modules">stats show-modules</h3>
+<pre>Enable display of extra statistics module on the statistics page</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<pre>Arguments : none</pre>
+<p>New columns are added at the end of the line containing the extra statistics
+values as a tooltip.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters. Default behavior is not to show this information.</p>
+<pre>See also: "stats enable", "stats uri".</pre>
+<h3 class="keyword" id="stats-show-node">stats show-node [ &lt;name&gt; ]</h3>
+<pre>Enable reporting of a host name on the statistics page.</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments:</p>
+<dl>
+<dt id="stats-show-node-name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>is an optional name to be reported. If unspecified, the
+node name from global section is automatically used instead.</p>
+</dd>
+</dl>
+<p>This statement is useful for users that offer shared services to their
+customers, where node or description might be different on a stats page
+provided for each customer. Default behavior is not to show host name.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example:</p>
+<pre># internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats show-node Europe-1
+    stats uri       /admin?stats
+    stats refresh   5s</pre>
+<dl>
+<dt id="stats-show-node-See"><code>See also:</code></dt>
+<dd>
+<p>"show-desc", "<a class="xr" href="#stats-enable">stats enable</a>", "<a class="xr" href="#stats-uri">stats uri</a>", and "<a class="xr" href="haproxy-3.1.html#node">node</a>" in global
+section.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="stats-uri">stats uri &lt;prefix&gt;</h3>
+<pre>Enable statistics and define the URI prefix to access them</pre>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="prefix"><code>&lt;prefix&gt;</code></dt>
+<dd>
+<p>is the prefix of any URI which will be redirected to stats. This
+prefix may contain a question mark ('?') to indicate part of a
+query string.</p>
+</dd>
+</dl>
+<p>The statistics URI is intercepted on the relayed traffic, so it appears as a
+page within the normal application. It is strongly advised to ensure that the
+selected URI will never appear in the application, otherwise it will never be
+possible to reach it in the application.</p>
+<p>The default URI compiled in HAProxy is "/haproxy?stats", but this may be
+changed at build time, so it's better to always explicitly specify it here.
+It is generally a good idea to include a question mark in the URI so that
+intermediate proxies refrain from caching the results. Also, since any string
+beginning with the prefix will be accepted as a stats request, the question
+mark helps ensuring that no valid URI will begin with the same words.</p>
+<p>It is sometimes very convenient to use "/" as the URI prefix, and put that
+statement in a "listen" instance of its own. That makes it easy to dedicate
+an address or a port to statistics only.</p>
+<p>Though this statement alone is enough to enable statistics reporting, it is
+recommended to set all other settings in order to avoid relying on default
+unobvious parameters.</p>
+<p>Example :</p>
+<pre># public access (limited to this backend only)
+backend public_www
+    server srv1 192.168.0.1:80
+    stats enable
+    stats hide-version
+    stats scope   .
+    stats uri     /admin?stats
+    stats realm   HAProxy\ Statistics
+    stats auth    admin1:AdMiN123
+    stats auth    admin2:AdMiN321
+
+# internal monitoring access (unlimited)
+backend private_monitoring
+    stats enable
+    stats uri     /admin?stats
+    stats refresh 5s</pre>
+<pre>See also : "stats auth", "stats enable", "stats realm"</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "persist rdp-cookie" to "stats uri" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

@@ -1,0 +1,1932 @@
+{
+ "converted_on": "2026-12-28",
+ "distribution": "Debian 12 (bookworm), i386",
+ "platform": "linux/386",
+ "guest_packages": "../../guest/packages.txt",
+ "course": {
+  "name": "Load Balancing Lab",
+  "url": "https://github.com/snowch-labs/load-balancing-lab",
+  "converter": "tools/manuals"
+ },
+ "repositories": {
+  "nginx.org": {
+   "title": "nginx.org",
+   "version": "2022-10-19, the day of nginx 1.22.1"
+  }
+ },
+ "licences": {
+  "curl": {
+   "name": "curl licence",
+   "file": "curl-COPYING.txt",
+   "from": "src:curl:COPYING"
+  },
+  "Apache-2.0": {
+   "name": "Apache License 2.0",
+   "file": "Apache-2.0.txt",
+   "from": "src:apache2:LICENSE"
+  }
+ },
+ "licence_files": {
+  "haproxy-LICENSE.txt": "src:haproxy:LICENSE",
+  "nginx-LICENSE.txt": "src:nginx:LICENSE",
+  "nginx.org-LICENSE.txt": "git:nginx.org:text/LICENSE",
+  "apache2-NOTICE.txt": "src:apache2:NOTICE"
+ },
+ "limits": {
+  "page": 450000,
+  "pages_total": 4000000,
+  "search": 800000,
+  "index": 500000
+ },
+ "notice_md": {
+  "footer": "This product includes software developed by the University of California, Lawrence Berkeley Laboratory and its\ncontributors (tcpdump(8), whose licence asks for this acknowledgement in advertising materials).\n"
+ },
+ "pages": [
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-contents",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "",
+   "title": "HAProxy configuration manual: contents",
+   "description": "What each section is about",
+   "taken": "the beginning and the summary of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "1",
+   "title": "HAProxy 1: HTTP in short",
+   "description": "Requests, responses and their headers",
+   "taken": "section 1 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-2",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "2",
+   "title": "HAProxy 2: the configuration file",
+   "description": "Its format, quotes, variables, conditions and times",
+   "taken": "section 2 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-3.1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "3",
+   "title": "HAProxy 3.1: global, the process",
+   "description": "Keywords of the section global: user, daemon, stats socket, log and others",
+   "taken": "sections 3 and 3.1 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-3.2",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "3.2",
+   "title": "HAProxy 3.2: global, performance",
+   "description": "Keywords of the section global: maxconn, spread-checks and tune.*",
+   "taken": "section 3.2 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-3.3",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "3.3",
+   "title": "HAProxy 3.3 to 3.10: peers, rings and others",
+   "description": "Debugging, userlists, peers, mailers, programs, http-errors, rings and log-forward",
+   "taken": "sections 3.3 to 3.10 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4",
+   "title": "HAProxy 4 and 4.1: which keyword goes where",
+   "description": "defaults, frontend, backend and listen, with a table of all their keywords",
+   "taken": "sections 4 and 4.1 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-acl",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2",
+   "title": "HAProxy 4.2: acl to compression",
+   "description": "Keywords: acl, balance, bind, capture and others",
+   "taken": "section 4.2 from \"acl\" to \"compression offload\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-cookie",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:cookie",
+   "title": "HAProxy 4.2: cookie to hash-type",
+   "description": "Keywords: cookie, default_backend, errorfile, fullconn, hash-type and others",
+   "taken": "section 4.2 from \"cookie\" to \"hash-type\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-http-check",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:http-after-response",
+   "title": "HAProxy 4.2: http-after-response to http-error",
+   "description": "Keywords: http-check connect, expect and send, http-error and others",
+   "taken": "section 4.2 from \"http-after-response\" to \"http-error\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-http-request",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:http-request",
+   "title": "HAProxy 4.2: http-request",
+   "description": "Every action of http-request",
+   "taken": "the part of section 4.2 about \"http-request\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-http-response",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:http-response",
+   "title": "HAProxy 4.2: http-response to monitor-uri",
+   "description": "Keywords: http-response, http-reuse, log, log-format, maxconn, mode and others",
+   "taken": "section 4.2 from \"http-response\" to \"monitor-uri\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-option",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:option abortonclose",
+   "title": "HAProxy 4.2: option abortonclose to http-use-proxy-header",
+   "description": "Keywords: option forwardfor, option http-keep-alive and others",
+   "taken": "section 4.2 from \"option abortonclose\" to \"option http-use-proxy-header\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-option-httpchk",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:option httpchk",
+   "title": "HAProxy 4.2: option httpchk to transparent",
+   "description": "Keywords: option httpchk, httplog, redispatch, tcp-check, tcplog and others",
+   "taken": "section 4.2 from \"option httpchk\" to \"external-check path\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-server",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:persist rdp-cookie",
+   "title": "HAProxy 4.2: persist to stats",
+   "description": "Keywords: redirect, retries, retry-on, server, server-template, stats and others",
+   "taken": "section 4.2 from \"persist rdp-cookie\" to \"stats uri\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-stick-table",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:stick match",
+   "title": "HAProxy 4.2: stick to tcp-check",
+   "description": "Keywords: stick on, stick-table, tcp-check and others",
+   "taken": "section 4.2 from \"stick match\" to \"tcp-check unset-var\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-tcp-request",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:tcp-request connection",
+   "title": "HAProxy 4.2: tcp-request and tcp-response",
+   "description": "Every action of tcp-request and tcp-response",
+   "taken": "section 4.2 from \"tcp-request connection\" to \"tcp-response inspect-delay\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-4.2-timeout",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "4.2:timeout check",
+   "title": "HAProxy 4.2: timeout to use-server",
+   "description": "Keywords: timeout client, connect, queue and server, use_backend, use-server and others",
+   "taken": "section 4.2 from \"timeout check\" to \"use-server\" of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-5.1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "5",
+   "title": "HAProxy 5.1: options of bind",
+   "description": "ssl, crt, alpn, accept-proxy and others",
+   "taken": "sections 5 and 5.1 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-5.2",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "5.2",
+   "title": "HAProxy 5.2: options of server",
+   "description": "check, inter, fall, rise, weight, maxconn, slowstart, backup and others",
+   "taken": "section 5.2 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-5.3",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "5.3",
+   "title": "HAProxy 5.3: servers by name",
+   "description": "DNS and the section resolvers",
+   "taken": "section 5.3 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-6",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "6",
+   "title": "HAProxy 6: cache",
+   "description": "The small cache in HAProxy",
+   "taken": "section 6 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-7.1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "7",
+   "title": "HAProxy 7.1 and 7.2: conditions (ACLs)",
+   "description": "How a condition is written, and how conditions go together",
+   "taken": "sections 7, 7.1 and 7.2 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-7.3.1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "7.3",
+   "title": "HAProxy 7.3.1: converters",
+   "description": "Functions that change a value: lower, field, map, sha1 and others",
+   "taken": "sections 7.3 and 7.3.1 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-7.3.2",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "7.3.2",
+   "title": "HAProxy 7.3.2: values from HAProxy itself",
+   "description": "nbsrv, queue, srv_conn, rand and others",
+   "taken": "section 7.3.2 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-7.3.3",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "7.3.3",
+   "title": "HAProxy 7.3.3: values from the connection",
+   "description": "src, dst, sc_http_req_rate and others",
+   "taken": "section 7.3.3 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-7.3.4",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "7.3.4",
+   "title": "HAProxy 7.3.4 and 7.3.5: values from TLS and from the first bytes",
+   "description": "ssl_fc, ssl_fc_sni, req.ssl_sni and others",
+   "taken": "sections 7.3.4 and 7.3.5 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-7.3.6",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "7.3.6",
+   "title": "HAProxy 7.3.6 to 7.4: values from HTTP",
+   "description": "path, method, req.hdr, req.cook, url_param, status and others",
+   "taken": "sections 7.3.6, 7.3.7 and 7.4 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-8.2",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "8",
+   "title": "HAProxy 8 to 8.2: the log line",
+   "description": "Every field of the TCP log, the HTTP log and a log of your own",
+   "taken": "sections 8 to 8.2 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-8.5",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "8.3",
+   "title": "HAProxy 8.3 to 8.9: times and end codes in the log",
+   "description": "Timers, the codes at the end of a session, captured headers, and examples",
+   "taken": "sections 8.3 to 8.9 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-9",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/configuration.txt",
+   "starts": "9",
+   "title": "HAProxy 9 to 11: filters, FastCGI and addresses",
+   "description": "Compression, SPOE, FastCGI, and how an address is written",
+   "taken": "sections 9 to 11 of the HAProxy Configuration Manual",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-management-3",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/management.txt",
+   "starts": "",
+   "title": "HAProxy management guide 1 to 3: starting",
+   "description": "Contents, how HAProxy works, and its command line options",
+   "taken": "the beginning and sections 1 to 3 of the HAProxy Management Guide",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-management-4",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/management.txt",
+   "starts": "4",
+   "title": "HAProxy management guide 4 to 8: running",
+   "description": "Stopping and restarting, file descriptors, memory, processors and logs",
+   "taken": "sections 4 to 8 of the HAProxy Management Guide",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-management-9.1",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/management.txt",
+   "starts": "9",
+   "title": "HAProxy management guide 9.1 and 9.2: statistics",
+   "description": "Every column of the CSV statistics: scur, qcur, status, chkfail and others",
+   "taken": "sections 9, 9.1 and 9.2 of the HAProxy Management Guide",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-management-9.3",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/management.txt",
+   "starts": "9.3",
+   "title": "HAProxy management guide 9.3: the socket, abort to set",
+   "description": "Commands: add server, clear counters, disable server, set server, set weight and others",
+   "taken": "section 9.3 as far as \"set weight\" of the HAProxy Management Guide",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-management-9.3-show",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/management.txt",
+   "starts": "9.3:show acl",
+   "title": "HAProxy management guide 9.3: the socket, show to trace",
+   "description": "Commands: show stat, show info, show servers state, show sess, show table and others",
+   "taken": "section 9.3 from \"show acl\" to its end of the HAProxy Management Guide",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "format": "haproxy-text",
+   "id": "haproxy-management-9.4",
+   "source": "haproxy",
+   "binary": "haproxy-doc",
+   "path": "doc/management.txt",
+   "starts": "9.4",
+   "title": "HAProxy management guide 9.4 to 13: problems and security",
+   "description": "The master CLI, known traps, how to find a problem, and security",
+   "taken": "sections 9.4 to 13 of the HAProxy Management Guide",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-core",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/ngx_core_module.xml",
+   "title": "nginx: core",
+   "description": "worker_processes, worker_connections, events, error_log, pid and others",
+   "taken": "the document \"Core functionality\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-http-core",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/http/ngx_http_core_module.xml",
+   "title": "nginx: http core",
+   "description": "server, listen, location, keepalive_timeout, error_page and others, and the variables",
+   "taken": "the document \"Module ngx_http_core_module\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-http-proxy",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/http/ngx_http_proxy_module.xml",
+   "title": "nginx: proxy",
+   "description": "proxy_pass, proxy_set_header, proxy_next_upstream, proxy_cache and others",
+   "taken": "the document \"Module ngx_http_proxy_module\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-http-upstream",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/http/ngx_http_upstream_module.xml",
+   "title": "nginx: upstream",
+   "description": "upstream, server, least_conn, ip_hash, hash, random, keepalive and others",
+   "taken": "the document \"Module ngx_http_upstream_module\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-http-log",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/http/ngx_http_log_module.xml",
+   "title": "nginx: log",
+   "description": "access_log and log_format",
+   "taken": "the document \"Module ngx_http_log_module\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-http-ssl",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/http/ngx_http_ssl_module.xml",
+   "title": "nginx: ssl",
+   "description": "ssl_certificate, ssl_protocols, ssl_session_cache and others, and the variables",
+   "taken": "the document \"Module ngx_http_ssl_module\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "kind": "document",
+   "converter": "nginx-xml",
+   "format": "nginx-xml",
+   "id": "nginx-http-limit-req",
+   "repository": "nginx.org",
+   "path": "xml/en/docs/http/ngx_http_limit_req_module.xml",
+   "title": "nginx: limit_req",
+   "description": "limit_req and limit_req_zone",
+   "taken": "the document \"Module ngx_http_limit_req_module\", whole",
+   "attribution": {
+    "title": "nginx documentation",
+    "authors": "the nginx project",
+    "copyright": "(C) Igor Sysoev; (C) Nginx, Inc."
+   },
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "text/LICENSE of the repository",
+    "evidence": [
+     [
+      "text/LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "page",
+      "Copyright (C) Nginx, Inc."
+     ]
+    ],
+    "file": "nginx.org-LICENSE.txt",
+    "note": "The document names the same copyright holders. Since 2024-04-17 the repository's own LICENSE is a link to this file."
+   },
+   "copyright": {
+    "inline_licence": true
+   }
+  },
+  {
+   "name": "haproxy",
+   "section": "1",
+   "binary": "haproxy",
+   "source": "haproxy",
+   "deb_path": "usr/share/man/man1/haproxy.1.gz",
+   "upstream": [
+    "doc/haproxy.1"
+   ],
+   "command": "haproxy",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "All the files provided in\nthis package are covered by the GPL unless expressly stated otherwise in them"
+     ],
+     [
+      "debian/copyright",
+      "License: GPL-2+"
+     ]
+    ],
+    "note": "The file states no other licence. LICENSE adds an exception for OpenSSL.",
+    "extra_files": [
+     "haproxy-LICENSE.txt"
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*",
+    "sections": [
+     "AUTHOR"
+    ]
+   }
+  },
+  {
+   "name": "nginx",
+   "section": "8",
+   "binary": "nginx",
+   "source": "nginx",
+   "deb_path": "usr/share/man/man8/nginx.8.gz",
+   "upstream": [
+    "man/nginx.8"
+   ],
+   "command": "nginx",
+   "licence": {
+    "spdx": "BSD-2-Clause",
+    "read_from": "the page's header and LICENSE",
+    "evidence": [
+     [
+      "page",
+      "Redistribution and use in source and binary forms, with or without"
+     ],
+     [
+      "LICENSE",
+      "Redistribution and use in source and binary forms, with or without"
+     ]
+    ],
+    "file": "nginx-LICENSE.txt"
+   },
+   "copyright": {
+    "header": true,
+    "sections": [
+     "AUTHORS"
+    ]
+   }
+  },
+  {
+   "name": "keepalived.conf",
+   "section": "5",
+   "binary": "keepalived",
+   "source": "keepalived",
+   "deb_path": "usr/share/man/man5/keepalived.conf.5.gz",
+   "upstream": [
+    "doc/man/man5/keepalived.conf.5.in"
+   ],
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "(at your option) any later version"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_file": true,
+    "sections": [
+     "AUTHORS"
+    ]
+   }
+  },
+  {
+   "name": "dnsmasq",
+   "section": "8",
+   "binary": "dnsmasq-base",
+   "source": "dnsmasq",
+   "deb_path": "usr/share/man/man8/dnsmasq.8.gz",
+   "upstream": [
+    "man/dnsmasq.8"
+   ],
+   "command": "dnsmasq",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2 or GPL-3"
+     ]
+    ],
+    "note": "dnsmasq is offered under version 2 or version 3 of the GPL. The course ships the page under version 2."
+   },
+   "copyright": {
+    "debian_stanza": "*",
+    "sections": [
+     "AUTHOR"
+    ]
+   }
+  },
+  {
+   "name": "curl",
+   "section": "1",
+   "binary": "curl",
+   "source": "curl",
+   "deb_path": "usr/share/man/man1/curl.1.gz",
+   "upstream": [
+    "docs/curl.1"
+   ],
+   "command": "curl",
+   "licence": {
+    "spdx": "curl",
+    "read_from": "the page's SPDX line and COPYING",
+    "evidence": [
+     [
+      "page",
+      "SPDX-License-Identifier: curl"
+     ],
+     [
+      "COPYING",
+      "Permission to use, copy, modify, and distribute this software for any purpose"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true,
+    "inline_licence": true
+   }
+  },
+  {
+   "name": "ss",
+   "section": "8",
+   "binary": "iproute2",
+   "source": "iproute2",
+   "deb_path": "usr/share/man/man8/ss.8.gz",
+   "upstream": [
+    "man/man8/ss.8"
+   ],
+   "command": "ss",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*",
+    "sections": [
+     "AUTHOR"
+    ]
+   }
+  },
+  {
+   "name": "tc-netem",
+   "section": "8",
+   "binary": "iproute2",
+   "source": "iproute2",
+   "deb_path": "usr/share/man/man8/tc-netem.8.gz",
+   "upstream": [
+    "man/man8/tc-netem.8"
+   ],
+   "command": "tc",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "License: GPL-2"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_stanza": "*",
+    "sections": [
+     "AUTHOR"
+    ]
+   },
+   "aliases": [
+    "netem"
+   ]
+  },
+  {
+   "name": "nft",
+   "section": "8",
+   "binary": "nftables",
+   "source": "nftables",
+   "deb_path": "usr/share/man/man8/nft.8.gz",
+   "upstream": [
+    "doc/nft.8",
+    "doc/nft.txt",
+    "doc/primary-expression.txt",
+    "doc/payload-expression.txt",
+    "doc/stateful-objects.txt",
+    "doc/statements.txt",
+    "doc/data-types.txt"
+   ],
+   "command": "nft",
+   "licence": {
+    "spdx": "CC-BY-SA-4.0",
+    "read_from": "the page's COPYRIGHT section",
+    "evidence": [
+     [
+      "page",
+      "This documentation is licensed under the terms of the Creative Commons Attribution"
+     ]
+    ],
+    "note": "The program is GPL-2. Its documentation has a licence of its own.",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+   },
+   "copyright": {
+    "debian_stanza": "*",
+    "sections": [
+     "AUTHORS",
+     "COPYRIGHT"
+    ]
+   }
+  },
+  {
+   "name": "ipvsadm",
+   "section": "8",
+   "binary": "ipvsadm",
+   "source": "ipvsadm",
+   "deb_path": "usr/share/man/man8/ipvsadm.8.gz",
+   "upstream": [
+    "ipvsadm.8"
+   ],
+   "command": "ipvsadm",
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "the page's header",
+    "evidence": [
+     [
+      "page",
+      "the Free Software Foundation; either version 2 of the License, or"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true,
+    "sections": [
+     "AUTHORS"
+    ]
+   }
+  },
+  {
+   "name": "exports",
+   "section": "5",
+   "binary": "nfs-kernel-server",
+   "source": "nfs-utils",
+   "deb_path": "usr/share/man/man5/exports.5.gz",
+   "upstream": [
+    "utils/exportfs/exports.man"
+   ],
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "the GNU General Public License, version 2 or later"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ],
+    "note": "The page states no licence of its own. debian/copyright puts everything but the RPC software under the GPL, version 2 or later."
+   },
+   "copyright": {
+    "header": true,
+    "debian_file": true
+   }
+  },
+  {
+   "name": "nfs",
+   "section": "5",
+   "binary": "nfs-common",
+   "source": "nfs-utils",
+   "deb_path": "usr/share/man/man5/nfs.5.gz",
+   "upstream": [
+    "utils/mount/nfs.man"
+   ],
+   "licence": {
+    "spdx": "GPL-2.0-or-later",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "the GNU General Public License, version 2 or later"
+     ],
+     [
+      "COPYING",
+      "GNU GENERAL PUBLIC LICENSE"
+     ]
+    ],
+    "note": "The page states no licence of its own. debian/copyright puts everything but the RPC software under the GPL, version 2 or later."
+   },
+   "copyright": {
+    "header": true,
+    "debian_file": true
+   }
+  },
+  {
+   "name": "socat",
+   "section": "1",
+   "binary": "socat",
+   "source": "socat",
+   "deb_path": "usr/share/man/man1/socat.1.gz",
+   "upstream": [
+    "doc/socat.1",
+    "doc/socat.yo"
+   ],
+   "command": "socat",
+   "licence": {
+    "spdx": "GPL-2.0-only",
+    "read_from": "debian/copyright; COPYING is the text",
+    "evidence": [
+     [
+      "debian/copyright",
+      "socat is licensed under the GPL version 2"
+     ]
+    ]
+   },
+   "copyright": {
+    "debian_file": true,
+    "sections": [
+     "AUTHOR"
+    ]
+   }
+  },
+  {
+   "name": "ab",
+   "section": "1",
+   "binary": "apache2-utils",
+   "source": "apache2",
+   "deb_path": "usr/share/man/man1/ab.1.gz",
+   "upstream": [
+    "docs/man/ab.1"
+   ],
+   "command": "ab",
+   "licence": {
+    "spdx": "Apache-2.0",
+    "read_from": "LICENSE and debian/copyright of the source package",
+    "evidence": [
+     [
+      "LICENSE",
+      "Apache License"
+     ],
+     [
+      "debian/copyright",
+      "License: Apache-2.0"
+     ]
+    ],
+    "extra_files": [
+     "apache2-NOTICE.txt"
+    ],
+    "note": "The source package has the page as made from the XML of the Apache documentation."
+   },
+   "copyright": {
+    "header": true,
+    "debian_stanza": "*"
+   }
+  },
+  {
+   "name": "tcpdump",
+   "section": "8",
+   "binary": "tcpdump",
+   "source": "tcpdump",
+   "deb_path": "usr/share/man/man8/tcpdump.8.gz",
+   "upstream": [
+    "tcpdump.1.in"
+   ],
+   "command": "tcpdump",
+   "licence": {
+    "spdx": "BSD-4-Clause-Shortened",
+    "read_from": "the page's header",
+    "evidence": [
+     [
+      "page",
+      "features or use of this software display the following acknowledgement"
+     ]
+    ]
+   },
+   "copyright": {
+    "header": true,
+    "sections": [
+     "AUTHORS"
+    ]
+   }
+  }
+ ]
+}

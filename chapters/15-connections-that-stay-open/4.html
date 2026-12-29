@@ -1,0 +1,66 @@
+=== intro
+<p>The shop's prices must be the same on every server. So one Redis server is the <strong>primary</strong>: it takes the changes, and sends them to the others. The others are <strong>copies</strong> of it, called replicas.</p>
+
+=== picture
+{"alt": "Programs connect to the balancer, lb, which passes them to web1, the primary, or to web2 and web3, its copies.", "left": [["programs", "10.0.1.10"]], "right": [["web1", "primary"], ["web2", "copy"], ["web3", "copy"]]}
+
+=== read
+<p>The balancer has all three servers in one list, and gives new connections to them in turn. Now a program changes a price three times, each time on a new connection.</p>
+
+=== question
+What do the three changes get?
+
+=== choice A
+All three work. A copy passes the change on to the primary.
+=== choice B
+All three work, but two of them change only a copy, so the servers now have different prices.
+=== choice C
+One works, and two get an error.
+
+=== feedback A
+A copy does not pass changes on. It refuses them.
+=== feedback B
+That would be worse than an error. Redis prevents it: a copy refuses every change that does not come from its primary.
+=== feedback C
+Only the primary takes changes. The two that reached a copy were refused.
+
+=== run
+<p>The command <code>set</code> changes a key. The loop runs it three times:</p>
+=== command
+visitor: for i in 1 2 3; do redis-cli -h shop.example set price 5; done
+
+=== why
+<p>The word <code>READONLY</code> comes from a copy. All three servers work, so an ordinary health check finds no fault. The balancer has to ask each server for its <strong>role</strong>:</p>
+<pre class="code-block">listen write
+  bind :6379
+  option tcp-check
+  tcp-check send info\ replication\r\n
+  tcp-check expect string role:master
+  server web1 10.0.2.11:6379 check
+  server web2 10.0.2.12:6379 check
+  server web3 10.0.2.13:6379 check</pre>
+<ul>
+<li>The <code>option</code> line says that you write the health check yourself.</li>
+<li>The <code>send</code> line sends the Redis command that asks for the role. The backslash keeps the space, and <code>\r\n</code> ends the line.</li>
+<li>The <code>expect</code> line is the text that the answer must contain. A server without it counts as <code>DOWN</code>.</li>
+</ul>
+<p>Redis still uses older words here. The primary and a copy answer:</p>
+<pre class="output">role:master
+role:slave</pre>
+<p>If web1 fails and web2 is made the primary, the check finds it, and nobody has to change the file. Making web2 the primary is not the balancer's work. A person does it, or a program such as Redis Sentinel.</p>
+<p>Reads can go to every server. A copy may be a moment behind the primary.</p>
+<p class="takeaway"><strong>Remember:</strong> writes go to the one server that takes them, and a check that asks for the role finds it.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On web1, web2 or web3, the last command shows the server's role.</p>
+
+=== fix picture
+{"alt": "The balancer, lb, with web1, the primary, and web2 and web3, its copies.", "left": [["programs", "10.0.1.10"]], "right": [["web1", "primary"], ["web2", "copy"], ["web3", "copy"]]}
+
+=== fix
+<p><strong>The primary is busy with changes, so reads should stay away from it.</strong> The balancer's file has two parts now. Programs send changes to port 6379, the part <code>write</code>, and that works. They read from port 6380, the part <code>read</code>, and a third of the reads still go to web1.</p>
+<p><strong>Should work:</strong> reads go only to servers that are copies now, and changes go to the primary.</p>
+<p class="step-how">Correct the balancer's file, choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: option tcp-check", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20tcp-check"}, {"tool": "HAProxy: tcp-check expect", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-tcp-check%20expect"}, {"tool": "Redis: replication", "version": "7.0.15", "docs": "https://redis.io/docs/latest/operate/oss_and_stack/management/replication/"}]

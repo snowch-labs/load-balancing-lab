@@ -1,0 +1,744 @@
+<article class="man-page doc-page" data-page="haproxy-7.3.6" lang="en">
+<h3 id="7.3.6">7.3.6. Fetching HTTP samples (Layer 7)</h3>
+<p>It is possible to fetch samples from HTTP contents, requests and responses.
+This application layer is also called layer 7. It is only possible to fetch the
+data in this section when a full HTTP request or response has been parsed from
+its respective request or response buffer. This is always the case with all
+HTTP specific rules and for sections running with "mode http". When using TCP
+content inspection, it may be necessary to support an inspection delay in order
+to let the request or response come in first. These fetches may require a bit
+more CPU resources than the layer 4 ones, but not much since the request and
+response are indexed.</p>
+<dl>
+<dt id="Note"><code>Note :</code></dt>
+<dd>
+<p>Regarding HTTP processing from the tcp-request content rules, everything
+will work as expected from an HTTP proxy. However, from a TCP proxy,
+without an HTTP upgrade, it will only work for HTTP/1 content. For
+HTTP/2 content, only the preface is visible. Thus, it is only possible
+to rely to "<a class="xr" href="haproxy-7.3.4.html#req.proto_http">req.proto_http</a>", "<a class="xr" href="#req.ver">req.ver</a>" and eventually "<a class="xr" href="#method">method</a>" sample
+fetches. All other L7 sample fetches will fail. After an HTTP upgrade,
+they will work in the same manner than from an HTTP proxy.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="base">base : string</h3>
+<p>This returns the concatenation of the first Host header and the path part of
+the request, which starts at the first slash and ends before the question
+mark. It can be useful in virtual hosted environments to detect URL abuses as
+well as to improve shared caches efficiency. Using this with a limited size
+stick table also allows one to collect statistics about most commonly
+requested objects by host/path. With ACLs it can allow simple content
+switching rules involving the host and the path at the same time, such as
+"www.example.com/favicon.ico". See also "<a class="xr" href="#path">path</a>" and "uri".</p>
+<p>ACL derivatives :</p>
+<pre>base     : exact string match
+base_beg : prefix match
+base_dir : subdir match
+base_dom : domain match
+base_end : suffix match
+base_len : length match
+base_reg : regex match
+base_sub : substring match</pre>
+<h3 class="keyword" id="base32">base32 : integer</h3>
+<p>This returns a 32-bit hash of the value returned by the "<a class="xr" href="#base">base</a>" fetch method
+above. This is useful to track per-URL activity on high traffic sites without
+having to store all URLs. Instead a shorter hash is stored, saving a lot of
+memory. The output type is an unsigned integer. The hash function used is
+SDBM with full avalanche on the output. Technically, base32 is exactly equal
+to "base,sdbm(1)".</p>
+<h3 class="keyword" id="base32+src">base32+src : binary</h3>
+<p>This returns the concatenation of the base32 fetch above and the src fetch
+below. The resulting type is of type binary, with a size of 8 or 20 bytes
+depending on the source address family. This can be used to track per-IP,
+per-URL counters.</p>
+<h3 class="keyword" id="baseq">baseq : string</h3>
+<p>This returns the concatenation of the first Host header and the path part of
+the request with the query-string, which starts at the first slash. Using this
+instead of "<a class="xr" href="#base">base</a>" allows one to properly identify the target resource, for
+statistics or caching use cases. See also "<a class="xr" href="#path">path</a>", "<a class="xr" href="#pathq">pathq</a>" and "<a class="xr" href="#base">base</a>".</p>
+<h3 class="keyword" id="capture.req.hdr">capture.req.hdr(&lt;idx&gt;) : string</h3>
+<p>This extracts the content of the header captured by the "capture request
+header", idx is the position of the capture keyword in the configuration.
+The first entry is an index of 0. See also: "<a class="xr" href="haproxy-4.2-acl.html#capture-request-header">capture request header</a>".</p>
+<h3 class="keyword" id="capture.req.method">capture.req.method : string</h3>
+<p>This extracts the METHOD of an HTTP request. It can be used in both request
+and response. Unlike "<a class="xr" href="#method">method</a>", it can be used in both request and response
+because it's allocated.</p>
+<h3 class="keyword" id="capture.req.uri">capture.req.uri : string</h3>
+<p>This extracts the request's URI, which starts at the first slash and ends
+before the first space in the request (without the host part). Unlike "<a class="xr" href="#path">path</a>"
+and "<a class="xr" href="#url">url</a>", it can be used in both request and response because it's
+allocated.</p>
+<h3 class="keyword" id="capture.req.ver">capture.req.ver : string</h3>
+<p>This extracts the request's HTTP version and returns either "HTTP/1.0" or
+"HTTP/1.1". Unlike "<a class="xr" href="#req.ver">req.ver</a>", it can be used in both request, response, and
+logs because it relies on a persistent flag.</p>
+<h3 class="keyword" id="capture.res.hdr">capture.res.hdr(&lt;idx&gt;) : string</h3>
+<p>This extracts the content of the header captured by the "capture response
+header", idx is the position of the capture keyword in the configuration.
+The first entry is an index of 0.</p>
+<p>See also: "<a class="xr" href="haproxy-4.2-acl.html#capture-response-header">capture response header</a>"</p>
+<h3 class="keyword" id="capture.res.ver">capture.res.ver : string</h3>
+<p>This extracts the response's HTTP version and returns either "HTTP/1.0" or
+"HTTP/1.1". Unlike "<a class="xr" href="#res.ver">res.ver</a>", it can be used in logs because it relies on a
+persistent flag.</p>
+<h3 class="keyword" id="req.body">req.body : binary</h3>
+<p>This returns the HTTP request's available body as a block of data. It is
+recommended to use "<a class="xr" href="haproxy-4.2-option.html#option-http-buffer-request">option http-buffer-request</a>" to be sure to wait, as much
+as possible, for the request's body.</p>
+<h3 class="keyword" id="req.body_param">req.body_param([&lt;name&gt;) : string</h3>
+<p>This fetch assumes that the body of the POST request is url-encoded. The user
+can check if the "content-type" contains the value
+"application/x-www-form-urlencoded". This extracts the first occurrence of the
+parameter &lt;name&gt; in the body, which ends before '&amp;'. The parameter name is
+case-sensitive. If no name is given, any parameter will match, and the first
+one will be returned. The result is a string corresponding to the value of the
+parameter &lt;name&gt; as presented in the request body (no URL decoding is
+performed). Note that the ACL version of this fetch iterates over multiple
+parameters and will iteratively report all parameters values if no name is
+given.</p>
+<h3 class="keyword" id="req.body_len">req.body_len : integer</h3>
+<p>This returns the length of the HTTP request's available body in bytes. It may
+be lower than the advertised length if the body is larger than the buffer. It
+is recommended to use "<a class="xr" href="haproxy-4.2-option.html#option-http-buffer-request">option http-buffer-request</a>" to be sure to wait, as
+much as possible, for the request's body.</p>
+<h3 class="keyword" id="req.body_size">req.body_size : integer</h3>
+<p>This returns the advertised length of the HTTP request's body in bytes. It
+will represent the advertised Content-Length header, or the size of the
+available data in case of chunked encoding.</p>
+<h3 class="keyword" id="req.cook">req.cook([&lt;name&gt;]) : string
+<br>cook([&lt;name&gt;]) : string (deprecated)</h3>
+<p>This extracts the last occurrence of the cookie name &lt;name&gt; on a "Cookie"
+header line from the request, and returns its value as string. If no name is
+specified, the first cookie value is returned. When used with ACLs, all
+matching cookies are evaluated. Spaces around the name and the value are
+ignored as requested by the Cookie header specification (RFC6265). The cookie
+name is case-sensitive. Empty cookies are valid, so an empty cookie may very
+well return an empty value if it is present. Use the "found" match to detect
+presence. Use the res.cook() variant for response cookies sent by the server.</p>
+<p>ACL derivatives :</p>
+<pre>req.cook([&lt;name&gt;])     : exact string match
+req.cook_beg([&lt;name&gt;]) : prefix match
+req.cook_dir([&lt;name&gt;]) : subdir match
+req.cook_dom([&lt;name&gt;]) : domain match
+req.cook_end([&lt;name&gt;]) : suffix match
+req.cook_len([&lt;name&gt;]) : length match
+req.cook_reg([&lt;name&gt;]) : regex match
+req.cook_sub([&lt;name&gt;]) : substring match</pre>
+<h3 class="keyword" id="req.cook_cnt">req.cook_cnt([&lt;name&gt;]) : integer
+<br>cook_cnt([&lt;name&gt;]) : integer (deprecated)</h3>
+<p>Returns an integer value representing the number of occurrences of the cookie
+&lt;name&gt; in the request, or all cookies if &lt;name&gt; is not specified.</p>
+<h3 class="keyword" id="req.cook_val">req.cook_val([&lt;name&gt;]) : integer
+<br>cook_val([&lt;name&gt;]) : integer (deprecated)</h3>
+<p>This extracts the last occurrence of the cookie name &lt;name&gt; on a "Cookie"
+header line from the request, and converts its value to an integer which is
+returned. If no name is specified, the first cookie value is returned. When
+used in ACLs, all matching names are iterated over until a value matches.</p>
+<h3 class="keyword" id="cookie">cookie([&lt;name&gt;]) : string (deprecated)</h3>
+<p>This extracts the last occurrence of the cookie name &lt;name&gt; on a "Cookie"
+header line from the request, or a "Set-Cookie" header from the response, and
+returns its value as a string. A typical use is to get multiple clients
+sharing a same profile use the same server. This can be similar to what
+"appsession" did with the "request-learn" statement, but with support for
+multi-peer synchronization and state keeping across restarts. If no name is
+specified, the first cookie value is returned. This fetch should not be used
+anymore and should be replaced by req.cook() or res.cook() instead as it
+ambiguously uses the direction based on the context where it is used.</p>
+<h3 class="keyword" id="hdr">hdr([&lt;name&gt;[,&lt;occ&gt;]]) : string</h3>
+<p>This is equivalent to req.hdr() when used on requests, and to res.hdr() when
+used on responses. Please refer to these respective fetches for more details.
+In case of doubt about the fetch direction, please use the explicit ones.
+Note that contrary to the hdr() sample fetch method, the hdr_* ACL keywords
+unambiguously apply to the request headers.</p>
+<h3 class="keyword" id="req.fhdr">req.fhdr(&lt;name&gt;[,&lt;occ&gt;]) : string</h3>
+<p>This returns the full value of the last occurrence of header &lt;name&gt; in an
+HTTP request. It differs from req.hdr() in that any commas present in the
+value are returned and are not used as delimiters. This is sometimes useful
+with headers such as User-Agent.</p>
+<p>When used from an ACL, all occurrences are iterated over until a match is
+found.</p>
+<p>Optionally, a specific occurrence might be specified as a position number.
+Positive values indicate a position from the first occurrence, with 1 being
+the first one. Negative values indicate positions relative to the last one,
+with -1 being the last one.</p>
+<h3 class="keyword" id="req.fhdr_cnt">req.fhdr_cnt([&lt;name&gt;]) : integer</h3>
+<p>Returns an integer value representing the number of occurrences of request
+header field name &lt;name&gt;, or the total number of header fields if &lt;name&gt; is
+not specified. Like req.fhdr() it differs from res.hdr_cnt() by not splitting
+headers at commas.</p>
+<h3 class="keyword" id="req.hdr">req.hdr([&lt;name&gt;[,&lt;occ&gt;]]) : string</h3>
+<p>This returns the last comma-separated value of the header &lt;name&gt; in an HTTP
+request. The fetch considers any comma as a delimiter for distinct values.
+This is useful if you need to process headers that are defined to be a list
+of values, such as Accept, or X-Forwarded-For. If full-line headers are
+desired instead, use req.fhdr(). Please carefully check RFC 7231 to know how
+certain headers are supposed to be parsed. Also, some of them are case
+insensitive (e.g. Connection).</p>
+<p>When used from an ACL, all occurrences are iterated over until a match is
+found.</p>
+<p>Optionally, a specific occurrence might be specified as a position number.
+Positive values indicate a position from the first occurrence, with 1 being
+the first one. Negative values indicate positions relative to the last one,
+with -1 being the last one.</p>
+<p>A typical use is with the X-Forwarded-For header once converted to IP,
+associated with an IP stick-table.</p>
+<p>ACL derivatives :</p>
+<pre>hdr([&lt;name&gt;[,&lt;occ&gt;]])     : exact string match
+hdr_beg([&lt;name&gt;[,&lt;occ&gt;]]) : prefix match
+hdr_dir([&lt;name&gt;[,&lt;occ&gt;]]) : subdir match
+hdr_dom([&lt;name&gt;[,&lt;occ&gt;]]) : domain match
+hdr_end([&lt;name&gt;[,&lt;occ&gt;]]) : suffix match
+hdr_len([&lt;name&gt;[,&lt;occ&gt;]]) : length match
+hdr_reg([&lt;name&gt;[,&lt;occ&gt;]]) : regex match
+hdr_sub([&lt;name&gt;[,&lt;occ&gt;]]) : substring match</pre>
+<h3 class="keyword" id="req.hdr_cnt">req.hdr_cnt([&lt;name&gt;]) : integer
+<br>hdr_cnt([&lt;header&gt;]) : integer (deprecated)</h3>
+<p>Returns an integer value representing the number of occurrences of request
+header field name &lt;name&gt;, or the total number of header field values if
+&lt;name&gt; is not specified. Like req.hdr() it counts each comma separated
+part of the header's value. If counting of full-line headers is desired,
+then req.fhdr_cnt() should be used instead.</p>
+<p>With ACLs, it can be used to detect presence, absence or abuse of a specific
+header, as well as to block request smuggling attacks by rejecting requests
+which contain more than one of certain headers.</p>
+<p>Refer to req.hdr() for more information on header matching.</p>
+<h3 class="keyword" id="req.hdr_ip">req.hdr_ip([&lt;name&gt;[,&lt;occ&gt;]]) : ip
+<br>hdr_ip([&lt;name&gt;[,&lt;occ&gt;]]) : ip (deprecated)</h3>
+<p>This extracts the last occurrence of header &lt;name&gt; in an HTTP request,
+converts it to an IPv4 or IPv6 address and returns this address. When used
+with ACLs, all occurrences are checked, and if &lt;name&gt; is omitted, every value
+of every header is checked. The parser strictly adheres to the format
+described in RFC7239, with the extension that IPv4 addresses may optionally
+be followed by a colon (':') and a valid decimal port number (0 to 65535),
+which will be silently dropped. All other forms will not match and will
+cause the address to be ignored.</p>
+<p>The &lt;occ&gt; parameter is processed as with req.hdr().</p>
+<p>A typical use is with the X-Forwarded-For and X-Client-IP headers.</p>
+<h3 class="keyword" id="req.hdr_val">req.hdr_val([&lt;name&gt;[,&lt;occ&gt;]]) : integer
+<br>hdr_val([&lt;name&gt;[,&lt;occ&gt;]]) : integer (deprecated)</h3>
+<p>This extracts the last occurrence of header &lt;name&gt; in an HTTP request, and
+converts it to an integer value. When used with ACLs, all occurrences are
+checked, and if &lt;name&gt; is omitted, every value of every header is checked.</p>
+<p>The &lt;occ&gt; parameter is processed as with req.hdr().</p>
+<p>A typical use is with the X-Forwarded-For header.</p>
+<h3 class="keyword" id="req.hdrs">req.hdrs : string</h3>
+<p>Returns the current request headers as string including the last empty line
+separating headers from the request body. The last empty line can be used to
+detect a truncated header block. This sample fetch is useful for some SPOE
+headers analyzers and for advanced logging.</p>
+<h3 class="keyword" id="req.hdrs_bin">req.hdrs_bin : binary</h3>
+<p>Returns the current request headers contained in preparsed binary form. This
+is useful for offloading some processing with SPOE. Each string is described
+by a length followed by the number of bytes indicated in the length. The
+length is represented using the variable integer encoding detailed in the
+SPOE documentation. The end of the list is marked by a couple of empty header
+names and values (length of 0 for both).</p>
+<p>*(&lt;str:header-name&gt;&lt;str:header-value&gt;)&lt;empty string&gt;&lt;empty string&gt;</p>
+<dl>
+<dt id="int"><code>int:</code></dt>
+<dd>
+<p>refer to the SPOE documentation for the encoding</p>
+</dd>
+</dl>
+<dl>
+<dt id="str"><code>str:</code></dt>
+<dd>
+<p>&lt;int:length&gt;&lt;bytes&gt;</p>
+</dd>
+</dl>
+<h3 class="keyword" id="http_auth">http_auth(&lt;userlist&gt;) : boolean</h3>
+<p>Returns a boolean indicating whether the authentication data received from
+the client match a username &amp; password stored in the specified userlist. This
+fetch function is not really useful outside of ACLs. Currently only http
+basic auth is supported.</p>
+<h3 class="keyword" id="http_auth_bearer">http_auth_bearer([&lt;header&gt;]) : string</h3>
+<p>Returns the client-provided token found in the authorization data when the
+Bearer scheme is used (to send JSON Web Tokens for instance). No check is
+performed on the data sent by the client.
+If a specific &lt;header&gt; is supplied, it will parse this header instead of the
+Authorization one.</p>
+<h3 class="keyword" id="http_auth_group">http_auth_group(&lt;userlist&gt;) : string</h3>
+<p>Returns a string corresponding to the user name found in the authentication
+data received from the client if both the user name and password are valid
+according to the specified userlist. The main purpose is to use it in ACLs
+where it is then checked whether the user belongs to any group within a list.
+This fetch function is not really useful outside of ACLs. Currently only http
+basic auth is supported.</p>
+<p>ACL derivatives :</p>
+<pre>http_auth_group(&lt;userlist&gt;) : group ...
+Returns true when the user extracted from the request and whose password is
+valid according to the specified userlist belongs to at least one of the
+groups.</pre>
+<h3 class="keyword" id="http_auth_pass">http_auth_pass : string</h3>
+<p>Returns the user's password found in the authentication data received from
+the client, as supplied in the Authorization header. Not checks are
+performed by this sample fetch. Only Basic authentication is supported.</p>
+<h3 class="keyword" id="http_auth_type">http_auth_type : string</h3>
+<p>Returns the authentication method found in the authentication data received from
+the client, as supplied in the Authorization header. Not checks are
+performed by this sample fetch. Only Basic authentication is supported.</p>
+<h3 class="keyword" id="http_auth_user">http_auth_user : string</h3>
+<p>Returns the user name found in the authentication data received from the
+client, as supplied in the Authorization header. Not checks are performed by
+this sample fetch. Only Basic authentication is supported.</p>
+<h3 class="keyword" id="http_first_req">http_first_req : boolean</h3>
+<p>Returns true when the request being processed is the first one of the
+connection. This can be used to add or remove headers that may be missing
+from some requests when a request is not the first one, or to help grouping
+requests in the logs.</p>
+<h3 class="keyword" id="method">method : integer + string</h3>
+<p>Returns an integer value corresponding to the method in the HTTP request. For
+example, "GET" equals 1 (check sources to establish the matching). Value 9
+means "other method" and may be converted to a string extracted from the
+stream. This should not be used directly as a sample, this is only meant to
+be used from ACLs, which transparently convert methods from patterns to these
+integer + string values. Some predefined ACL already check for most common
+methods.</p>
+<p>ACL derivatives :</p>
+<pre>method : case insensitive method match</pre>
+<p>Example :</p>
+<pre># only accept GET and HEAD requests
+acl valid_method method GET HEAD
+http-request deny if ! valid_method</pre>
+<h3 class="keyword" id="path">path : string</h3>
+<p>This extracts the request's URL path, which starts at the first slash and
+ends before the question mark (without the host part). A typical use is with
+prefetch-capable caches, and with portals which need to aggregate multiple
+information from databases and keep them in caches. Note that with outgoing
+caches, it would be wiser to use "<a class="xr" href="#url">url</a>" instead. With ACLs, it's typically
+used to match exact file names (e.g. "/login.php"), or directory parts using
+the derivative forms. See also the "<a class="xr" href="#url">url</a>" and "<a class="xr" href="#base">base</a>" fetch methods. Please
+note that any fragment reference in the URI ('#' after the path) is strictly
+forbidden by the HTTP standard and will be rejected. However, if the frontend
+receiving the request has "<a class="xr" href="haproxy-4.2-option.html#option-accept-invalid-http-request">option accept-invalid-http-request</a>", then this
+fragment part will be accepted and will also appear in the path.</p>
+<p>ACL derivatives :</p>
+<pre>path     : exact string match
+path_beg : prefix match
+path_dir : subdir match
+path_dom : domain match
+path_end : suffix match
+path_len : length match
+path_reg : regex match
+path_sub : substring match</pre>
+<h3 class="keyword" id="pathq">pathq : string</h3>
+<p>This extracts the request's URL path with the query-string, which starts at
+the first slash. This sample fetch is pretty handy to always retrieve a
+relative URI, excluding the scheme and the authority part, if any. Indeed,
+while it is the common representation for an HTTP/1.1 request target, in
+HTTP/2, an absolute URI is often used. This sample fetch will return the same
+result in both cases. Please note that any fragment reference in the URI ('#'
+after the path) is strictly forbidden by the HTTP standard and will be
+rejected. However, if the frontend receiving the request has "option
+accept-invalid-http-request", then this fragment part will be accepted and
+will also appear in the path.</p>
+<h3 class="keyword" id="query">query : string</h3>
+<p>This extracts the request's query string, which starts after the first
+question mark. If no question mark is present, this fetch returns nothing. If
+a question mark is present but nothing follows, it returns an empty string.
+This means it's possible to easily know whether a query string is present
+using the "found" matching method. This fetch is the complement of "<a class="xr" href="#path">path</a>"
+which stops before the question mark.</p>
+<h3 class="keyword" id="req.hdr_names">req.hdr_names([&lt;delim&gt;]) : string</h3>
+<p>This builds a string made from the concatenation of all header names as they
+appear in the request when the rule is evaluated. The default delimiter is
+the comma (',') but it may be overridden as an optional argument &lt;delim&gt;. In
+this case, only the first character of &lt;delim&gt; is considered.</p>
+<h3 class="keyword" id="req.ver">req.ver : string
+<br>req_ver : string (deprecated)</h3>
+<p>Returns the version string from the HTTP request, for example "1.1". This can
+be useful for logs, but is mostly there for ACL. Some predefined ACL already
+check for versions 1.0 and 1.1.</p>
+<p>ACL derivatives :</p>
+<pre>req.ver : exact string match</pre>
+<h3 class="keyword" id="res.body">res.body : binary</h3>
+<p>This returns the HTTP response's available body as a block of data. Unlike
+the request side, there is no directive to wait for the response's body. This
+sample fetch is really useful (and usable) in the health-check context.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.body_len">res.body_len : integer</h3>
+<p>This returns the length of the HTTP response available body in bytes. Unlike
+the request side, there is no directive to wait for the response's body. This
+sample fetch is really useful (and usable) in the health-check context.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.body_size">res.body_size : integer</h3>
+<p>This returns the advertised length of the HTTP response body in bytes. It
+will represent the advertised Content-Length header, or the size of the
+available data in case of chunked encoding. Unlike the request side, there is
+no directive to wait for the response body. This sample fetch is really
+useful (and usable) in the health-check context.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.cache_hit">res.cache_hit : boolean</h3>
+<p>Returns the boolean "true" value if the response has been built out of an
+HTTP cache entry, otherwise returns boolean "false".</p>
+<h3 class="keyword" id="res.cache_name">res.cache_name : string</h3>
+<p>Returns a string containing the name of the HTTP cache that was used to
+build the HTTP response if res.cache_hit is true, otherwise returns an
+empty string.</p>
+<h3 class="keyword" id="res.comp">res.comp : boolean</h3>
+<p>Returns the boolean "true" value if the response has been compressed by
+HAProxy, otherwise returns boolean "false". This may be used to add
+information in the logs.</p>
+<h3 class="keyword" id="res.comp_algo">res.comp_algo : string</h3>
+<p>Returns a string containing the name of the algorithm used if the response
+was compressed by HAProxy, for example : "deflate". This may be used to add
+some information in the logs.</p>
+<h3 class="keyword" id="res.cook">res.cook([&lt;name&gt;]) : string
+<br>scook([&lt;name&gt;]) : string (deprecated)</h3>
+<p>This extracts the last occurrence of the cookie name &lt;name&gt; on a "Set-Cookie"
+header line from the response, and returns its value as string. If no name is
+specified, the first cookie value is returned.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<p>ACL derivatives :</p>
+<pre>res.scook([&lt;name&gt;] : exact string match</pre>
+<h3 class="keyword" id="res.cook_cnt">res.cook_cnt([&lt;name&gt;]) : integer
+<br>scook_cnt([&lt;name&gt;]) : integer (deprecated)</h3>
+<p>Returns an integer value representing the number of occurrences of the cookie
+&lt;name&gt; in the response, or all cookies if &lt;name&gt; is not specified. This is
+mostly useful when combined with ACLs to detect suspicious responses.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.cook_val">res.cook_val([&lt;name&gt;]) : integer
+<br>scook_val([&lt;name&gt;]) : integer (deprecated)</h3>
+<p>This extracts the last occurrence of the cookie name &lt;name&gt; on a "Set-Cookie"
+header line from the response, and converts its value to an integer which is
+returned. If no name is specified, the first cookie value is returned.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.fhdr">res.fhdr([&lt;name&gt;[,&lt;occ&gt;]]) : string</h3>
+<p>This fetch works like the req.fhdr() fetch with the difference that it acts
+on the headers within an HTTP response.</p>
+<p>Like req.fhdr() the res.fhdr() fetch returns full values. If the header is
+defined to be a list you should use res.hdr().</p>
+<p>This fetch is sometimes useful with headers such as Date or Expires.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.fhdr_cnt">res.fhdr_cnt([&lt;name&gt;]) : integer</h3>
+<p>This fetch works like the req.fhdr_cnt() fetch with the difference that it
+acts on the headers within an HTTP response.</p>
+<p>Like req.fhdr_cnt() the res.fhdr_cnt() fetch acts on full values. If the
+header is defined to be a list you should use res.hdr_cnt().</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.hdr">res.hdr([&lt;name&gt;[,&lt;occ&gt;]]) : string
+<br>shdr([&lt;name&gt;[,&lt;occ&gt;]]) : string (deprecated)</h3>
+<p>This fetch works like the req.hdr() fetch with the difference that it acts
+on the headers within an HTTP response.</p>
+<p>Like req.hdr() the res.hdr() fetch considers the comma to be a delimiter. If
+this is not desired res.fhdr() should be used.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<p>ACL derivatives :</p>
+<pre>res.hdr([&lt;name&gt;[,&lt;occ&gt;]])     : exact string match
+res.hdr_beg([&lt;name&gt;[,&lt;occ&gt;]]) : prefix match
+res.hdr_dir([&lt;name&gt;[,&lt;occ&gt;]]) : subdir match
+res.hdr_dom([&lt;name&gt;[,&lt;occ&gt;]]) : domain match
+res.hdr_end([&lt;name&gt;[,&lt;occ&gt;]]) : suffix match
+res.hdr_len([&lt;name&gt;[,&lt;occ&gt;]]) : length match
+res.hdr_reg([&lt;name&gt;[,&lt;occ&gt;]]) : regex match
+res.hdr_sub([&lt;name&gt;[,&lt;occ&gt;]]) : substring match</pre>
+<h3 class="keyword" id="res.hdr_cnt">res.hdr_cnt([&lt;name&gt;]) : integer
+<br>shdr_cnt([&lt;name&gt;]) : integer (deprecated)</h3>
+<p>This fetch works like the req.hdr_cnt() fetch with the difference that it
+acts on the headers within an HTTP response.</p>
+<p>Like req.hdr_cnt() the res.hdr_cnt() fetch considers the comma to be a
+delimiter. If this is not desired res.fhdr_cnt() should be used.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.hdr_ip">res.hdr_ip([&lt;name&gt;[,&lt;occ&gt;]]) : ip
+<br>shdr_ip([&lt;name&gt;[,&lt;occ&gt;]]) : ip (deprecated)</h3>
+<p>This fetch works like the req.hdr_ip() fetch with the difference that it
+acts on the headers within an HTTP response.</p>
+<p>This can be useful to learn some data into a stick table.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.hdr_names">res.hdr_names([&lt;delim&gt;]) : string</h3>
+<p>This builds a string made from the concatenation of all header names as they
+appear in the response when the rule is evaluated. The default delimiter is
+the comma (',') but it may be overridden as an optional argument &lt;delim&gt;. In
+this case, only the first character of &lt;delim&gt; is considered.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.hdr_val">res.hdr_val([&lt;name&gt;[,&lt;occ&gt;]]) : integer
+<br>shdr_val([&lt;name&gt;[,&lt;occ&gt;]]) : integer (deprecated)</h3>
+<p>This fetch works like the req.hdr_val() fetch with the difference that it
+acts on the headers within an HTTP response.</p>
+<p>This can be useful to learn some data into a stick table.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.hdrs">res.hdrs : string</h3>
+<p>Returns the current response headers as string including the last empty line
+separating headers from the request body. The last empty line can be used to
+detect a truncated header block. This sample fetch is useful for some SPOE
+headers analyzers and for advanced logging.</p>
+<p>It may also be used in tcp-check based expect rules.</p>
+<h3 class="keyword" id="res.hdrs_bin">res.hdrs_bin : binary</h3>
+<p>Returns the current response headers contained in preparsed binary form. This
+is useful for offloading some processing with SPOE. It may be used in
+tcp-check based expect rules. Each string is described by a length followed
+by the number of bytes indicated in the length. The length is represented
+using the variable integer encoding detailed in the SPOE documentation. The
+end of the list is marked by a couple of empty header names and values
+(length of 0 for both).</p>
+<p>*(&lt;str:header-name&gt;&lt;str:header-value&gt;)&lt;empty string&gt;&lt;empty string&gt;</p>
+<dl>
+<dt id="res.hdrs_bin-int"><code>int:</code></dt>
+<dd>
+<p>refer to the SPOE documentation for the encoding</p>
+</dd>
+</dl>
+<dl>
+<dt id="res.hdrs_bin-str"><code>str:</code></dt>
+<dd>
+<p>&lt;int:length&gt;&lt;bytes&gt;</p>
+</dd>
+</dl>
+<h3 class="keyword" id="res.ver">res.ver : string
+<br>resp_ver : string (deprecated)</h3>
+<p>Returns the version string from the HTTP response, for example "1.1". This
+can be useful for logs, but is mostly there for ACL.</p>
+<p>It may be used in tcp-check based expect rules.</p>
+<p>ACL derivatives :</p>
+<pre>resp.ver : exact string match</pre>
+<h3 class="keyword" id="set-cookie">set-cookie([&lt;name&gt;]) : string (deprecated)</h3>
+<p>This extracts the last occurrence of the cookie name &lt;name&gt; on a "Set-Cookie"
+header line from the response and uses the corresponding value to match. This
+can be comparable to what "appsession" did with default options, but with
+support for multi-peer synchronization and state keeping across restarts.</p>
+<p>This fetch function is deprecated and has been superseded by the "<a class="xr" href="#res.cook">res.cook</a>"
+fetch. This keyword will disappear soon.</p>
+<h3 class="keyword" id="status">status : integer</h3>
+<p>Returns an integer containing the HTTP status code in the HTTP response, for
+example, 302. It is mostly used within ACLs and integer ranges, for example,
+to remove any Location header if the response is not a 3xx.</p>
+<pre>It may be used in tcp-check based expect rules.</pre>
+<h3 class="keyword" id="unique-id">unique-id : string</h3>
+<p>Returns the unique-id attached to the request. The directive
+"<a class="xr" href="haproxy-4.2-timeout.html#unique-id-format">unique-id-format</a>" must be set. If it is not set, the unique-id sample fetch
+fails. Note that the unique-id is usually used with HTTP requests, however this
+sample fetch can be used with other protocols. Obviously, if it is used with
+other protocols than HTTP, the unique-id-format directive must not contain
+HTTP parts. See: unique-id-format and unique-id-header</p>
+<h3 class="keyword" id="url">url : string</h3>
+<p>This extracts the request's URL as presented in the request. A typical use is
+with prefetch-capable caches, and with portals which need to aggregate
+multiple information from databases and keep them in caches. With ACLs, using
+"<a class="xr" href="#path">path</a>" is preferred over using "<a class="xr" href="#url">url</a>", because clients may send a full URL as
+is normally done with proxies. The only real use is to match "*" which does
+not match in "<a class="xr" href="#path">path</a>", and for which there is already a predefined ACL. See
+also "<a class="xr" href="#path">path</a>" and "<a class="xr" href="#base">base</a>". Please note that any fragment reference in the URI
+('#' after the path) is strictly forbidden by the HTTP standard and will be
+rejected. However, if the frontend receiving the request has "option
+accept-invalid-http-request", then this fragment part will be accepted and
+will also appear in the url.</p>
+<p>ACL derivatives :</p>
+<pre>url     : exact string match
+url_beg : prefix match
+url_dir : subdir match
+url_dom : domain match
+url_end : suffix match
+url_len : length match
+url_reg : regex match
+url_sub : substring match</pre>
+<h3 class="keyword" id="url_ip">url_ip : ip</h3>
+<p>This extracts the IP address from the request's URL when the host part is
+presented as an IP address. Its use is very limited. For instance, a
+monitoring system might use this field as an alternative for the source IP in
+order to test what path a given source address would follow, or to force an
+entry in a table for a given source address. It may be used in combination
+with 'http-request set-dst' to emulate the older 'option http_proxy'.</p>
+<h3 class="keyword" id="url_port">url_port : integer</h3>
+<p>This extracts the port part from the request's URL. Note that if the port is
+not specified in the request, port 80 is assumed..</p>
+<h3 class="keyword" id="urlp">urlp([&lt;name&gt;[,&lt;delim&gt;]]) : string
+<br>url_param([&lt;name&gt;[,&lt;delim&gt;]]) : string</h3>
+<p>This extracts the first occurrence of the parameter &lt;name&gt; in the query
+string, which begins after either '?' or &lt;delim&gt;, and which ends before '&amp;',
+';' or &lt;delim&gt;. The parameter name is case-sensitive. If no name is given,
+any parameter will match, and the first one will be returned. The result is
+a string corresponding to the value of the parameter &lt;name&gt; as presented in
+the request (no URL decoding is performed). This can be used for session
+stickiness based on a client ID, to extract an application cookie passed as a
+URL parameter, or in ACLs to apply some checks. Note that the ACL version of
+this fetch iterates over multiple parameters and will iteratively report all
+parameters values if no name is given</p>
+<p>ACL derivatives :</p>
+<pre>urlp(&lt;name&gt;[,&lt;delim&gt;])     : exact string match
+urlp_beg(&lt;name&gt;[,&lt;delim&gt;]) : prefix match
+urlp_dir(&lt;name&gt;[,&lt;delim&gt;]) : subdir match
+urlp_dom(&lt;name&gt;[,&lt;delim&gt;]) : domain match
+urlp_end(&lt;name&gt;[,&lt;delim&gt;]) : suffix match
+urlp_len(&lt;name&gt;[,&lt;delim&gt;]) : length match
+urlp_reg(&lt;name&gt;[,&lt;delim&gt;]) : regex match
+urlp_sub(&lt;name&gt;[,&lt;delim&gt;]) : substring match</pre>
+<p>Example :</p>
+<pre># match http://example.com/foo?PHPSESSIONID=some_id
+stick on urlp(PHPSESSIONID)
+# match http://example.com/foo;JSESSIONID=some_id
+stick on urlp(JSESSIONID,;)</pre>
+<h3 class="keyword" id="urlp_val">urlp_val([&lt;name&gt;[,&lt;delim&gt;]]) : integer</h3>
+<p>See "<a class="xr" href="#urlp">urlp</a>" above. This one extracts the URL parameter &lt;name&gt; in the request
+and converts it to an integer value. This can be used for session stickiness
+based on a user ID for example, or with ACLs to match a page number or price.</p>
+<h3 class="keyword" id="url32">url32 : integer</h3>
+<p>This returns a 32-bit hash of the value obtained by concatenating the first
+Host header and the whole URL including parameters (not only the path part of
+the request, as in the "<a class="xr" href="#base32">base32</a>" fetch above). This is useful to track per-URL
+activity. A shorter hash is stored, saving a lot of memory. The output type
+is an unsigned integer.</p>
+<h3 class="keyword" id="url32+src">url32+src : binary</h3>
+<p>This returns the concatenation of the "<a class="xr" href="#url32">url32</a>" fetch and the "<a class="xr" href="haproxy-7.3.3.html#src">src</a>" fetch. The
+resulting type is of type binary, with a size of 8 or 20 bytes depending on
+the source address family. This can be used to track per-IP, per-URL counters.</p>
+<h3 id="7.3.7">7.3.7. Fetching samples for developers</h3>
+<p>This set of sample fetch methods is reserved to developers and must never be
+used on a production environment, except on developer demand, for debugging
+purposes. Moreover, no special care will be taken on backwards compatibility.
+There is no warranty the following sample fetches will never change, be renamed
+or simply removed. So be really careful if you should use one of them. To avoid
+any ambiguity, these sample fetches are placed in the dedicated scope "internal",
+for instance "<a class="xr" href="#internal.strm.is_htx">internal.strm.is_htx</a>".</p>
+<h3 class="keyword" id="internal.htx.data">internal.htx.data : integer</h3>
+<p>Returns the size in bytes used by data in the HTX message associated to a
+channel. The channel is chosen depending on the sample direction.</p>
+<h3 class="keyword" id="internal.htx.free">internal.htx.free : integer</h3>
+<p>Returns the free space (size - used) in bytes in the HTX message associated
+to a channel. The channel is chosen depending on the sample direction.</p>
+<h3 class="keyword" id="internal.htx.free_data">internal.htx.free_data : integer</h3>
+<p>Returns the free space for the data in bytes in the HTX message associated to
+a channel. The channel is chosen depending on the sample direction.</p>
+<h3 class="keyword" id="internal.htx.has_eom">internal.htx.has_eom : boolean</h3>
+<p>Returns true if the HTX message associated to a channel contains the
+end-of-message flag (EOM). Otherwise, it returns false. The channel is chosen
+depending on the sample direction.</p>
+<h3 class="keyword" id="internal.htx.nbblks">internal.htx.nbblks : integer</h3>
+<p>Returns the number of blocks present in the HTX message associated to a
+channel. The channel is chosen depending on the sample direction.</p>
+<h3 class="keyword" id="internal.htx.size">internal.htx.size : integer</h3>
+<p>Returns the total size in bytes of the HTX message associated to a
+channel. The channel is chosen depending on the sample direction.</p>
+<h3 class="keyword" id="internal.htx.used">internal.htx.used : integer</h3>
+<p>Returns the total size used in bytes (data + metadata) in the HTX message
+associated to a channel. The channel is chosen depending on the sample
+direction.</p>
+<h3 class="keyword" id="internal.htx_blk.size">internal.htx_blk.size(&lt;idx&gt;) : integer</h3>
+<p>Returns the size of the block at the position &lt;idx&gt; in the HTX message
+associated to a channel or 0 if it does not exist. The channel is chosen
+depending on the sample direction. &lt;idx&gt; may be any positive integer or one
+of the special value :</p>
+<div class="manual-item">
+<p>* head  : The oldest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* tail  : The newest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* first : The first block where to (re)start the analysis</p>
+</div>
+<h3 class="keyword" id="internal.htx_blk.type">internal.htx_blk.type(&lt;idx&gt;) : string</h3>
+<p>Returns the type of the block at the position &lt;idx&gt; in the HTX message
+associated to a channel or "HTX_BLK_UNUSED" if it does not exist. The channel
+is chosen depending on the sample direction. &lt;idx&gt; may be any positive
+integer or one of the special value :</p>
+<div class="manual-item">
+<p>* head  : The oldest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* tail  : The newest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* first : The first block where to (re)start the analysis</p>
+</div>
+<h3 class="keyword" id="internal.htx_blk.data">internal.htx_blk.data(&lt;idx&gt;) : binary</h3>
+<p>Returns the value of the DATA block at the position &lt;idx&gt; in the HTX message
+associated to a channel or an empty string if it does not exist or if it is
+not a DATA block. The channel is chosen depending on the sample direction.
+&lt;idx&gt; may be any positive integer or one of the special value :</p>
+<div class="manual-item">
+<p>* head  : The oldest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* tail  : The newest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* first : The first block where to (re)start the analysis</p>
+</div>
+<h3 class="keyword" id="internal.htx_blk.hdrname">internal.htx_blk.hdrname(&lt;idx&gt;) : string</h3>
+<p>Returns the header name of the HEADER block at the position &lt;idx&gt; in the HTX
+message associated to a channel or an empty string if it does not exist or if
+it is not an HEADER block. The channel is chosen depending on the sample
+direction.  &lt;idx&gt; may be any positive integer or one of the special value :</p>
+<div class="manual-item">
+<p>* head  : The oldest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* tail  : The newest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* first : The first block where to (re)start the analysis</p>
+</div>
+<h3 class="keyword" id="internal.htx_blk.hdrval">internal.htx_blk.hdrval(&lt;idx&gt;) : string</h3>
+<p>Returns the header value of the HEADER block at the position &lt;idx&gt; in the HTX
+message associated to a channel or an empty string if it does not exist or if
+it is not an HEADER block. The channel is chosen depending on the sample
+direction.  &lt;idx&gt; may be any positive integer or one of the special value :</p>
+<div class="manual-item">
+<p>* head  : The oldest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* tail  : The newest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* first : The first block where to (re)start the analysis</p>
+</div>
+<h3 class="keyword" id="internal.htx_blk.start_line">internal.htx_blk.start_line(&lt;idx&gt;) : string</h3>
+<p>Returns the value of the REQ_SL or RES_SL block at the position &lt;idx&gt; in the
+HTX message associated to a channel or an empty string if it does not exist
+or if it is not a SL block. The channel is chosen depending on the sample
+direction.  &lt;idx&gt; may be any positive integer or one of the special value :</p>
+<div class="manual-item">
+<p>* head  : The oldest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* tail  : The newest inserted block</p>
+</div>
+<div class="manual-item">
+<p>* first : The first block where to (re)start the analysis</p>
+</div>
+<h3 class="keyword" id="internal.strm.is_htx">internal.strm.is_htx : boolean</h3>
+<p>Returns true if the current stream is an HTX stream. It means the data in the
+channels buffers are stored using the internal HTX representation. Otherwise,
+it returns false.</p>
+<h3 id="7.4">7.4. Pre-defined ACLs</h3>
+<p>Some predefined ACLs are hard-coded so that they do not have to be declared in
+every frontend which needs them. They all have their names in upper case in
+order to avoid confusion. Their equivalence is provided below.</p>
+<pre>ACL name          Equivalent to                Usage
+---------------+----------------------------------+------------------------------------------------------
+FALSE            always_false                       never match
+HTTP             req.proto_http                     match if request protocol is valid HTTP
+HTTP_1.0         req.ver 1.0                        match if HTTP request version is 1.0
+HTTP_1.1         req.ver 1.1                        match if HTTP request version is 1.1
+HTTP_2.0         req.ver 2.0                        match if HTTP request version is 2.0
+HTTP_CONTENT     req.hdr_val(content-length) gt 0   match an existing content-length in the HTTP request
+HTTP_URL_ABS     url_reg ^[^/:]*://                 match absolute URL with scheme
+HTTP_URL_SLASH   url_beg /                          match URL beginning with "/"
+HTTP_URL_STAR    url     *                          match URL equal to "*"
+LOCALHOST        src 127.0.0.1/8 ::1                match connection from local host
+METH_CONNECT     method  CONNECT                    match HTTP CONNECT method
+METH_DELETE      method  DELETE                     match HTTP DELETE method
+METH_GET         method  GET HEAD                   match HTTP GET or HEAD method
+METH_HEAD        method  HEAD                       match HTTP HEAD method
+METH_OPTIONS     method  OPTIONS                    match HTTP OPTIONS method
+METH_POST        method  POST                       match HTTP POST method
+METH_PUT         method  PUT                        match HTTP PUT method
+METH_TRACE       method  TRACE                      match HTTP TRACE method
+RDP_COOKIE       req.rdp_cookie_cnt gt 0            match presence of an RDP cookie in the request buffer
+REQ_CONTENT      req.len gt 0                       match data in the request buffer
+TRUE             always_true                        always match
+WAIT_END         wait_end                           wait for end of content analysis
+---------------+----------------------------------+------------------------------------------------------</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: sections 7.3.6, 7.3.7 and 7.4 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

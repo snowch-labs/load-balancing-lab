@@ -1,0 +1,72 @@
+=== intro
+<p>HAProxy and nginx can both share visitors between servers. So the choice depends on what else the job needs. Here is one job.</p>
+<p>The shop keeps each visitor's basket on the server that the visitor came to first. So a visitor has to <strong>come back to the same server</strong>, and still the three servers should share the work.</p>
+
+=== picture
+{"alt": "An office of six people with one address uses HAProxy on lb, or nginx on lb2. Both pass visitors to web1, web2 and web3.", "left": [["office", "10.0.1.10"]], "middle": [["lb", "HAProxy"], ["lb2", "nginx"]]}
+
+=== read
+<p>HAProxy on lb gives each browser a cookie with the name of its server, and the browser sends it back. nginx on lb2 has the line <code>ip_hash</code>, and works out the server from the visitor's address.</p>
+<p>Six people in one office visit the shop twice. Their router gives all of them the same address.</p>
+
+=== question
+Which balancer does this job?
+
+=== choice A
+Both of them
+=== choice B
+Only HAProxy
+=== choice C
+Only nginx
+
+=== feedback A
+Everybody came back to the same server with both. But nginx saw one address, so it sent the whole office to one server.
+=== feedback B
+With both, everybody came back to the same server. But nginx saw one address and sent the whole office to one server, while HAProxy shared the people between all three.
+=== feedback C
+nginx saw one address, so it sent the whole office to one server. HAProxy shared the people between all three, and its cookie brought each one back.
+
+=== run
+<p>This small script visits the shop as six people, each with a browser of their own. For each person it prints which server answered the first and the second visit, with HAProxy and then with nginx.</p>
+=== command
+visitor: sh /etc/lab/office
+
+=== why
+<ol>
+<li><strong>HAProxy knew the browsers.</strong> At the first visit it took the servers in turn. At the second visit, each cookie named the server.</li>
+<li><strong>nginx knew only the address.</strong> It is the same for the whole office. Of an address like 10.0.1.10, <code>ip_hash</code> even uses only the first three numbers.</li>
+</ol>
+<p>This nginx, 1.22, cannot give out such a cookie. The free nginx can since version 1.29.6. So look at the version that you have, and not only at the name of the program.</p>
+<p>Here are four jobs, with a good choice for each:</p>
+<ul>
+<li><strong>Bring visitors back, or find a broken server early:</strong> HAProxy. It is made only for balancing, and has cookies, checks and a page of statistics.</li>
+<li><strong>Balance a few servers for a team that knows nginx:</strong> nginx. It is a web server that can also balance.</li>
+<li><strong>Run no machine for it yourself:</strong> the balancer of a cloud provider. Somebody else looks after it.</li>
+<li><strong>Hundreds of small services that move all the time:</strong> Envoy. It can get its settings from another program while it runs.</li>
+</ul>
+<p class="takeaway"><strong>Remember:</strong> write down what the job needs, and then try whether the balancer does it.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The last command shows the cookie that HAProxy gives to a browser.</p>
+
+=== fix picture
+{"alt": "Visitors come to lb, which passes them to web1, web2 or web3. lb also has a folder with pictures.", "caption": "The new job for lb", "middle": [["lb", "pictures"]]}
+
+=== fix
+<p><strong>A new job: lb also hands out the shop's pictures.</strong> Two balancers are prepared on lb. No balancer runs yet, so visitors get no answer.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>Visitors get every picture in the folder <code>/srv/pictures</code> on lb.</li>
+<li>The shop adds pictures all day. A new one can be seen at once, and nobody touches the balancer.</li>
+<li>All other pages come from web1, web2 and web3.</li>
+</ul>
+<p class="step-how">Read both files on lb, and start the balancer that fits the job. The pictures are small text files here. Then choose <strong>Check</strong>.</p>
+<p>These commands start and stop the two programs. Only one of them can listen on port 80, so stop the first before you start the other:</p>
+<pre class="code-block">haproxy -D -f /etc/haproxy/haproxy.cfg
+killall haproxy
+nginx
+nginx -s stop</pre>
+
+=== manuals
+[{"tool": "HAProxy: cookie, in a backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-cookie"},
+ {"tool": "nginx: ip_hash", "version": "1.22.1", "docs": "https://nginx.org/en/docs/http/ngx_http_upstream_module.html#ip_hash"}]

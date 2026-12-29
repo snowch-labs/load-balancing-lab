@@ -1,0 +1,737 @@
+<article class="man-page doc-page" data-page="haproxy-4.2-option" lang="en">
+<h3 class="keyword" id="option-abortonclose">option abortonclose
+<br>no option abortonclose</h3>
+<p>Enable or disable early dropping of aborted requests pending in queues.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |     no   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>In presence of very high loads, the servers will take some time to respond.
+The per-instance connection queue will inflate, and the response time will
+increase respective to the size of the queue times the average per-session
+response time. When clients will wait for more than a few seconds, they will
+often hit the "STOP" button on their browser, leaving a useless request in
+the queue, and slowing down other users, and the servers as well, because the
+request will eventually be served, then aborted at the first error
+encountered while delivering the response.</p>
+<p>As there is no way to distinguish between a full STOP and a simple output
+close on the client side, HTTP agents should be conservative and consider
+that the client might only have closed its output channel while waiting for
+the response. However, this introduces risks of congestion when lots of users
+do the same, and is completely useless nowadays because probably no client at
+all will close the session while waiting for the response. Some HTTP agents
+support this behavior (Squid, Apache, HAProxy), and others do not (TUX, most
+hardware-based load balancers). So the probability for a closed input channel
+to represent a user hitting the "STOP" button is close to 100%, and the risk
+of being the single component to break rare but valid traffic is extremely
+low, which adds to the temptation to be able to abort a session early while
+still not served and not pollute the servers.</p>
+<p>In HAProxy, the user can choose the desired behavior using the option
+"abortonclose". By default (without the option) the behavior is HTTP
+compliant and aborted requests will be served. But when the option is
+specified, a session with an incoming channel closed will be aborted while
+it is still possible, either pending in the queue for a connection slot, or
+during the connection establishment if the server has not yet acknowledged
+the connection request. This considerably reduces the queue size and the load
+on saturated servers when users are tempted to click on STOP, which in turn
+reduces the response time for other users.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-timeout.html#timeout-queue">timeout queue</a>" and server's "maxconn" and "<a class="xr" href="haproxy-5.2.html#maxqueue">maxqueue</a>" parameters</p>
+<h3 class="keyword" id="option-accept-invalid-http-request">option accept-invalid-http-request
+<br>no option accept-invalid-http-request</h3>
+<p>Enable or disable relaxing of HTTP request parsing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>By default, HAProxy complies with RFC7230 in terms of message parsing. This
+means that invalid characters in header names are not permitted and cause an
+error to be returned to the client. This is the desired behavior as such
+forbidden characters are essentially used to build attacks exploiting server
+weaknesses, and bypass security filtering. Sometimes, a buggy browser or
+server will emit invalid header names for whatever reason (configuration,
+implementation) and the issue will not be immediately fixed. In such a case,
+it is possible to relax HAProxy's header name parser to accept any character
+even if that does not make sense, by specifying this option. Similarly, the
+list of characters allowed to appear in a URI is well defined by RFC3986, and
+chars 0-31, 32 (space), 34 ('"'), 60 ('&lt;'), 62 ('&gt;'), 92 ('\'), 94 ('^'), 96
+('`'), 123 ('{'), 124 ('|'), 125 ('}'), 127 (delete) and anything above are
+not allowed at all. HAProxy always blocks a number of them (0..32, 127). The
+remaining ones are blocked by default unless this option is enabled. This
+option also relaxes the test on the HTTP version, it allows HTTP/0.9 requests
+to pass through (no version specified), as well as different protocol names
+(e.g. RTSP), and multiple digits for both the major and the minor version.
+Finally, this option also allows incoming URLs to contain fragment references
+('#' after the path).</p>
+<p>This option should never be enabled by default as it hides application bugs
+and open security breaches. It should only be deployed after a problem has
+been confirmed.</p>
+<p>When this option is enabled, erroneous header names will still be accepted in
+requests, but the complete request will be captured in order to permit later
+analysis using the "show errors" request on the UNIX stats socket. Similarly,
+requests containing invalid chars in the URI part will be logged. Doing this
+also helps confirming that the issue has been solved.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-accept-invalid-http-response">option accept-invalid-http-response</a>" and "show errors" on the
+stats socket.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-accept-invalid-http-response">option accept-invalid-http-response
+<br>no option accept-invalid-http-response</h3>
+<p>Enable or disable relaxing of HTTP response parsing</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |     no   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>By default, HAProxy complies with RFC7230 in terms of message parsing. This
+means that invalid characters in header names are not permitted and cause an
+error to be returned to the client. This is the desired behavior as such
+forbidden characters are essentially used to build attacks exploiting server
+weaknesses, and bypass security filtering. Sometimes, a buggy browser or
+server will emit invalid header names for whatever reason (configuration,
+implementation) and the issue will not be immediately fixed. In such a case,
+it is possible to relax HAProxy's header name parser to accept any character
+even if that does not make sense, by specifying this option. This option also
+relaxes the test on the HTTP version format, it allows multiple digits for
+both the major and the minor version.</p>
+<p>This option should never be enabled by default as it hides application bugs
+and open security breaches. It should only be deployed after a problem has
+been confirmed.</p>
+<p>When this option is enabled, erroneous header names will still be accepted in
+responses, but the complete response will be captured in order to permit
+later analysis using the "show errors" request on the UNIX stats socket.
+Doing this also helps confirming that the issue has been solved.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-accept-invalid-http-response-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-accept-invalid-http-request">option accept-invalid-http-request</a>" and "show errors" on the
+stats socket.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-allbackups">option allbackups
+<br>no option allbackups</h3>
+<p>Use either all backup servers at a time or only the first one</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |     no   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>By default, the first operational backup server gets all traffic when normal
+servers are all down. Sometimes, it may be preferred to use multiple backups
+at once, because one will not be enough. When "<a class="xr" href="#option-allbackups">option allbackups</a>" is enabled,
+the load balancing will be performed among all backup servers when all normal
+ones are unavailable. The same load balancing algorithm will be used and the
+servers' weights will be respected. Thus, there will not be any priority
+order between the backup servers anymore.</p>
+<p>This option is mostly used with static server farms dedicated to return a
+"sorry" page when an application is completely offline.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<h3 class="keyword" id="option-checkcache">option checkcache
+<br>no option checkcache</h3>
+<p>Analyze all server responses and block responses with cacheable cookies</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |     no   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>Some high-level frameworks set application cookies everywhere and do not
+always let enough control to the developer to manage how the responses should
+be cached. When a session cookie is returned on a cacheable object, there is a
+high risk of session crossing or stealing between users traversing the same
+caches. In some situations, it is better to block the response than to let
+some sensitive session information go in the wild.</p>
+<p>The option "checkcache" enables deep inspection of all server responses for
+strict compliance with HTTP specification in terms of cacheability. It
+carefully checks "Cache-control", "Pragma" and "Set-cookie" headers in server
+response to check if there's a risk of caching a cookie on a client-side
+proxy. When this option is enabled, the only responses which can be delivered
+to the client are :</p>
+<div class="manual-item">
+<p>- all those without "Set-Cookie" header;</p>
+</div>
+<div class="manual-item">
+<p>- all those with a return code other than 200, 203, 204, 206, 300, 301,
+404, 405, 410, 414, 501, provided that the server has not set a
+"Cache-control: public" header field;</p>
+</div>
+<div class="manual-item">
+<p>- all those that result from a request using a method other than GET, HEAD,
+OPTIONS, TRACE, provided that the server has not set a 'Cache-Control:
+public' header field;</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Pragma: no-cache' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: private' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: no-store' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: max-age=0' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: s-maxage=0' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: no-cache' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: no-cache="<a class="xr" href="haproxy-7.3.6.html#set-cookie">set-cookie</a>"' header</p>
+</div>
+<div class="manual-item">
+<p>- those with a 'Cache-control: no-cache="set-cookie,' header
+(allowing other fields after set-cookie)</p>
+</div>
+<p>If a response doesn't respect these requirements, then it will be blocked
+just as if it was from an "<a class="xr" href="haproxy-4.2-http-response.html#http-response-deny">http-response deny</a>" rule, with an "HTTP 502 bad
+gateway". The session state shows "PH--" meaning that the proxy blocked the
+response during headers processing. Additionally, an alert will be sent in
+the logs so that admins are informed that there's something to be fixed.</p>
+<p>Due to the high impact on the application, the application should be tested
+in depth with the option enabled before going to production. It is also a
+good practice to always activate it during tests, even if it is not used in
+production, as it will report potentially dangerous application behaviors.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<h3 class="keyword" id="option-clitcpka">option clitcpka
+<br>no option clitcpka</h3>
+<p>Enable or disable the sending of TCP keepalive packets on the client side</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>When there is a firewall or any session-aware component between a client and
+a server, and when the protocol involves very long sessions with long idle
+periods (e.g. remote desktops), there is a risk that one of the intermediate
+components decides to expire a session which has remained idle for too long.</p>
+<p>Enabling socket-level TCP keep-alives makes the system regularly send packets
+to the other end of the connection, leaving it active. The delay between
+keep-alive probes is controlled by the system only and depends both on the
+operating system and its tuning parameters.</p>
+<p>It is important to understand that keep-alive packets are neither emitted nor
+received at the application level. It is only the network stacks which sees
+them. For this reason, even if one side of the proxy already uses keep-alives
+to maintain its connection alive, those keep-alive packets will not be
+forwarded to the other side of the proxy.</p>
+<p>Please note that this has nothing to do with HTTP keep-alive.</p>
+<p>Using option "clitcpka" enables the emission of TCP keep-alive probes on the
+client side of a connection, which should help when session expirations are
+noticed between HAProxy and a client.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-srvtcpka">option srvtcpka</a>", "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-tcpka">option tcpka</a>"</p>
+<h3 class="keyword" id="option-contstats">option contstats</h3>
+<p>Enable continuous traffic statistics updates</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>By default, counters used for statistics calculation are incremented
+only when a session finishes. It works quite well when serving small
+objects, but with big ones (for example large images or archives) or
+with A/V streaming, a graph generated from HAProxy counters looks like
+a hedgehog. With this option enabled counters get incremented frequently
+along the session, typically every 5 seconds, which is often enough to
+produce clean graphs. Recounting touches a hotpath directly so it is not
+not enabled by default, as it can cause a lot of wakeups for very large
+session counts and cause a small performance drop.</p>
+<h3 class="keyword" id="option-disable-h2-upgrade">option disable-h2-upgrade
+<br>no option disable-h2-upgrade</h3>
+<p>Enable or disable the implicit HTTP/2 upgrade from an HTTP/1.x client
+connection.</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>By default, HAProxy is able to implicitly upgrade an HTTP/1.x client
+connection to an HTTP/2 connection if the first request it receives from a
+given HTTP connection matches the HTTP/2 connection preface (i.e. the string
+"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"). This way, it is possible to support
+HTTP/1.x and HTTP/2 clients on a non-SSL connections. This option must be
+used to disable the implicit upgrade. Note this implicit upgrade is only
+supported for HTTP proxies, thus this option too. Note also it is possible to
+force the HTTP/2 on clear connections by specifying "proto h2" on the bind
+line. Finally, this option is applied on all bind lines. To disable implicit
+HTTP/2 upgrades for a specific bind line, it is possible to use "proto h1".</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<h3 class="keyword" id="option-dontlog-normal">option dontlog-normal
+<br>no option dontlog-normal</h3>
+<p>Enable or disable logging of normal, successful connections</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>There are large sites dealing with several thousand connections per second
+and for which logging is a major pain. Some of them are even forced to turn
+logs off and cannot debug production issues. Setting this option ensures that
+normal connections, those which experience no error, no timeout, no retry nor
+redispatch, will not be logged. This leaves disk space for anomalies. In HTTP
+mode, the response status code is checked and return codes 5xx will still be
+logged.</p>
+<p>It is strongly discouraged to use this option as most of the time, the key to
+complex issues is in the normal logs which will not be logged here. If you
+need to separate logs, see the "log-separate-errors" option instead.</p>
+<dl>
+<dt id="option-dontlog-normal-See"><code>See also :</code></dt>
+<dd>
+<p>"log", "dontlognull", "log-separate-errors" and section <a class="xr" href="haproxy-8.2.html#8">8</a> about
+logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-dontlognull">option dontlognull
+<br>no option dontlognull</h3>
+<p>Enable or disable logging of null connections</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>In certain environments, there are components which will regularly connect to
+various systems to ensure that they are still alive. It can be the case from
+another load balancer as well as from monitoring systems. By default, even a
+simple port probe or scan will produce a log. If those connections pollute
+the logs too much, it is possible to enable option "dontlognull" to indicate
+that a connection on which no data has been transferred will not be logged,
+which typically corresponds to those probes. Note that errors will still be
+returned to the client and accounted for in the stats. If this is not what is
+desired, option http-ignore-probes can be used instead.</p>
+<p>It is generally recommended not to use this option in uncontrolled
+environments (e.g. internet), otherwise scans and other malicious activities
+would not be logged.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-dontlognull-See"><code>See also :</code></dt>
+<dd>
+<p>"log", "http-ignore-probes", "<a class="xr" href="haproxy-4.2-http-response.html#monitor-uri">monitor-uri</a>", and
+section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-forwardfor">option forwardfor [ except &lt;network&gt; ] [ header &lt;name&gt; ] [ if-none ]</h3>
+<p>Enable insertion of the X-Forwarded-For header to requests sent to servers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="network"><code>&lt;network&gt;</code></dt>
+<dd>
+<p>is an optional argument used to disable this option for sources
+matching &lt;network&gt;</p>
+</dd>
+</dl>
+<dl>
+<dt id="name"><code>&lt;name&gt;</code></dt>
+<dd>
+<p>an optional argument to specify a different "X-Forwarded-For"
+header name.</p>
+</dd>
+</dl>
+<p>Since HAProxy works in reverse-proxy mode, the servers see its IP address as
+their client address. This is sometimes annoying when the client's IP address
+is expected in server logs. To solve this problem, the well-known HTTP header
+"X-Forwarded-For" may be added by HAProxy to all requests sent to the server.
+This header contains a value representing the client's IP address. Since this
+header is always appended at the end of the existing header list, the server
+must be configured to always use the last occurrence of this header only. See
+the server's manual to find how to enable use of this standard header. Note
+that only the last occurrence of the header must be used, since it is really
+possible that the client has already brought one.</p>
+<p>The keyword "header" may be used to supply a different header name to replace
+the default "X-Forwarded-For". This can be useful where you might already
+have a "X-Forwarded-For" header from a different application (e.g. stunnel),
+and you need preserve it. Also if your backend server doesn't use the
+"X-Forwarded-For" header and requires different one (e.g. Zeus Web Servers
+require "X-Cluster-Client-IP").</p>
+<p>Sometimes, a same HAProxy instance may be shared between a direct client
+access and a reverse-proxy access (for instance when an SSL reverse-proxy is
+used to decrypt HTTPS traffic). It is possible to disable the addition of the
+header for a known source address or network by adding the "except" keyword
+followed by the network address. In this case, any source IP matching the
+network will not cause an addition of this header. Most common uses are with
+private networks or 127.0.0.1. IPv4 and IPv6 are both supported.</p>
+<p>Alternatively, the keyword "if-none" states that the header will only be
+added if it is not present. This should only be used in perfectly trusted
+environment, as this might cause a security issue if headers reaching HAProxy
+are under the control of the end-user.</p>
+<p>This option may be specified either in the frontend or in the backend. If at
+least one of them uses it, the header will be added. Note that the backend's
+setting of the header subargument takes precedence over the frontend's if
+both are defined. In the case of the "if-none" argument, if at least one of
+the frontend or the backend does not specify it, it wants the addition to be
+mandatory, so it wins.</p>
+<p>Example :</p>
+<pre># Public HTTP address also used by stunnel on the same machine
+frontend www
+    mode http
+    option forwardfor except 127.0.0.1  # stunnel already adds the header
+
+# Those servers want the IP Address in X-Client
+backend www
+    mode http
+    option forwardfor header X-Client</pre>
+<dl>
+<dt id="option-forwardfor-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>", "<a class="xr" href="#option-http-server-close">option http-server-close</a>",
+"<a class="xr" href="#option-http-keep-alive">option http-keep-alive</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-h1-case-adjust-bogus-client">option h1-case-adjust-bogus-client
+<br>no option h1-case-adjust-bogus-client</h3>
+<p>Enable or disable the case adjustment of HTTP/1 headers sent to bogus clients</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>There is no standard case for header names because, as stated in RFC7230,
+they are case-insensitive. So applications must handle them in a case-
+insensitive manner. But some bogus applications violate the standards and
+erroneously rely on the cases most commonly used by browsers. This problem
+becomes critical with HTTP/2 because all header names must be exchanged in
+lower case, and HAProxy follows the same convention. All header names are
+sent in lower case to clients and servers, regardless of the HTTP version.</p>
+<p>When HAProxy receives an HTTP/1 response, its header names are converted to
+lower case and manipulated and sent this way to the clients. If a client is
+known to violate the HTTP standards and to fail to process a response coming
+from HAProxy, it is possible to transform the lower case header names to a
+different format when the response is formatted and sent to the client, by
+enabling this option and specifying the list of headers to be reformatted
+using the global directives "<a class="xr" href="haproxy-3.1.html#h1-case-adjust">h1-case-adjust</a>" or "<a class="xr" href="haproxy-3.1.html#h1-case-adjust-file">h1-case-adjust-file</a>". This
+must only be a temporary workaround for the time it takes the client to be
+fixed, because clients which require such workarounds might be vulnerable to
+content smuggling attacks and must absolutely be fixed.</p>
+<p>Please note that this option will not affect standards-compliant clients.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also: "<a class="xr" href="#option-h1-case-adjust-bogus-server">option h1-case-adjust-bogus-server</a>", "<a class="xr" href="haproxy-3.1.html#h1-case-adjust">h1-case-adjust</a>",
+"<a class="xr" href="haproxy-3.1.html#h1-case-adjust-file">h1-case-adjust-file</a>".</p>
+<h3 class="keyword" id="option-h1-case-adjust-bogus-server">option h1-case-adjust-bogus-server
+<br>no option h1-case-adjust-bogus-server</h3>
+<p>Enable or disable the case adjustment of HTTP/1 headers sent to bogus servers</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>There is no standard case for header names because, as stated in RFC7230,
+they are case-insensitive. So applications must handle them in a case-
+insensitive manner. But some bogus applications violate the standards and
+erroneously rely on the cases most commonly used by browsers. This problem
+becomes critical with HTTP/2 because all header names must be exchanged in
+lower case, and HAProxy follows the same convention. All header names are
+sent in lower case to clients and servers, regardless of the HTTP version.</p>
+<p>When HAProxy receives an HTTP/1 request, its header names are converted to
+lower case and manipulated and sent this way to the servers. If a server is
+known to violate the HTTP standards and to fail to process a request coming
+from HAProxy, it is possible to transform the lower case header names to a
+different format when the request is formatted and sent to the server, by
+enabling this option and specifying the list of headers to be reformatted
+using the global directives "<a class="xr" href="haproxy-3.1.html#h1-case-adjust">h1-case-adjust</a>" or "<a class="xr" href="haproxy-3.1.html#h1-case-adjust-file">h1-case-adjust-file</a>". This
+must only be a temporary workaround for the time it takes the server to be
+fixed, because servers which require such workarounds might be vulnerable to
+content smuggling attacks and must absolutely be fixed.</p>
+<p>Please note that this option will not affect standards-compliant servers.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also: "<a class="xr" href="#option-h1-case-adjust-bogus-client">option h1-case-adjust-bogus-client</a>", "<a class="xr" href="haproxy-3.1.html#h1-case-adjust">h1-case-adjust</a>",
+"<a class="xr" href="haproxy-3.1.html#h1-case-adjust-file">h1-case-adjust-file</a>".</p>
+<h3 class="keyword" id="option-http-buffer-request">option http-buffer-request
+<br>no option http-buffer-request</h3>
+<p>Enable or disable waiting for whole HTTP request body before proceeding</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>It is sometimes desirable to wait for the body of an HTTP request before
+taking a decision. This is what is being done by "<a class="xr" href="haproxy-4.2-acl.html#balance">balance url_param</a>" for
+example. The first use case is to buffer requests from slow clients before
+connecting to the server. Another use case consists in taking the routing
+decision based on the request body's contents. This option placed in a
+frontend or backend forces the HTTP processing to wait until either the whole
+body is received or the request buffer is full. It can have undesired side
+effects with some applications abusing HTTP by expecting unbuffered
+transmissions between the frontend and the backend, so this should definitely
+not be used by default.</p>
+<dl>
+<dt id="option-http-buffer-request-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="#option-http-no-delay">option http-no-delay</a>", "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-request">timeout http-request</a>",
+"<a class="xr" href="haproxy-4.2-http-request.html#http-request-wait-for-body">http-request wait-for-body</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-http-ignore-probes">option http-ignore-probes
+<br>no option http-ignore-probes</h3>
+<p>Enable or disable logging of null connections and request timeouts</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>Recently some browsers started to implement a "pre-connect" feature
+consisting in speculatively connecting to some recently visited web sites
+just in case the user would like to visit them. This results in many
+connections being established to web sites, which end up in 408 Request
+Timeout if the timeout strikes first, or 400 Bad Request when the browser
+decides to close them first. These ones pollute the log and feed the error
+counters. There was already "<a class="xr" href="#option-dontlognull">option dontlognull</a>" but it's insufficient in
+this case. Instead, this option does the following things :</p>
+<div class="manual-item">
+<p>- prevent any 400/408 message from being sent to the client if nothing
+was received over a connection before it was closed;</p>
+</div>
+<div class="manual-item">
+<p>- prevent any log from being emitted in this situation;</p>
+</div>
+<div class="manual-item">
+<p>- prevent any error counter from being incremented</p>
+</div>
+<p>That way the empty connection is silently ignored. Note that it is better
+not to use this unless it is clear that it is needed, because it will hide
+real problems. The most common reason for not receiving a request and seeing
+a 408 is due to an MTU inconsistency between the client and an intermediary
+element such as a VPN, which blocks too large packets. These issues are
+generally seen with POST requests as well as GET with large cookies. The logs
+are often the only way to detect them.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<p>See also : "log", "dontlognull", "errorfile", and section <a class="xr" href="haproxy-8.2.html#8">8</a> about logging.</p>
+<h3 class="keyword" id="option-http-keep-alive">option http-keep-alive
+<br>no option http-keep-alive</h3>
+<p>Enable or disable HTTP keep-alive from client to server for HTTP/1.x
+connections</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>By default HAProxy operates in keep-alive mode with regards to persistent
+HTTP/1.x connections: for each connection it processes each request and
+response, and leaves the connection idle on both sides. This mode may be
+changed by several options such as "<a class="xr" href="#option-http-server-close">option http-server-close</a>" or "option
+httpclose". This option allows to set back the keep-alive mode, which can be
+useful when another mode was used in a defaults section.</p>
+<p>Setting "<a class="xr" href="#option-http-keep-alive">option http-keep-alive</a>" enables HTTP keep-alive mode on the client-
+and server- sides. This provides the lowest latency on the client side (slow
+network) and the fastest session reuse on the server side at the expense
+of maintaining idle connections to the servers. In general, it is possible
+with this option to achieve approximately twice the request rate that the
+"http-server-close" option achieves on small objects. There are mainly two
+situations where this option may be useful :</p>
+<div class="manual-item">
+<p>- when the server is non-HTTP compliant and authenticates the connection
+instead of requests (e.g. NTLM authentication)</p>
+</div>
+<div class="manual-item">
+<p>- when the cost of establishing the connection to the server is significant
+compared to the cost of retrieving the associated object from the server.</p>
+</div>
+<p>This last case can happen when the server is a fast static server of cache.</p>
+<p>At the moment, logs will not indicate whether requests came from the same
+session or not. The accept date reported in the logs corresponds to the end
+of the previous request, and the request time corresponds to the time spent
+waiting for a new request. The keep-alive request time is still bound to the
+timeout defined by "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-keep-alive">timeout http-keep-alive</a>" or "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-request">timeout http-request</a>" if
+not set.</p>
+<p>This option disables and replaces any previous "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>" or "option
+http-server-close".</p>
+<dl>
+<dt id="option-http-keep-alive-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>",, "<a class="xr" href="#option-http-server-close">option http-server-close</a>",
+"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-prefer-last-server">option prefer-last-server</a>" and "<a class="xr" href="#option-http-pretend-keepalive">option http-pretend-keepalive</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-http-no-delay">option http-no-delay
+<br>no option http-no-delay</h3>
+<p>Instruct the system to favor low interactive delays over performance in HTTP</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>In HTTP, each payload is unidirectional and has no notion of interactivity.
+Any agent is expected to queue data somewhat for a reasonably low delay.
+There are some very rare server-to-server applications that abuse the HTTP
+protocol and expect the payload phase to be highly interactive, with many
+interleaved data chunks in both directions within a single request. This is
+absolutely not supported by the HTTP specification and will not work across
+most proxies or servers. When such applications attempt to do this through
+HAProxy, it works but they will experience high delays due to the network
+optimizations which favor performance by instructing the system to wait for
+enough data to be available in order to only send full packets. Typical
+delays are around 200 ms per round trip. Note that this only happens with
+abnormal uses. Normal uses such as CONNECT requests nor WebSockets are not
+affected.</p>
+<p>When "<a class="xr" href="#option-http-no-delay">option http-no-delay</a>" is present in either the frontend or the backend
+used by a connection, all such optimizations will be disabled in order to
+make the exchanges as fast as possible. Of course this offers no guarantee on
+the functionality, as it may break at any other place. But if it works via
+HAProxy, it will work as fast as possible. This option should never be used
+by default, and should never be used at all unless such a buggy application
+is discovered. The impact of using this option is an increase of bandwidth
+usage and CPU usage, which may significantly lower performance in high
+latency environments.</p>
+<p>See also : "<a class="xr" href="#option-http-buffer-request">option http-buffer-request</a>"</p>
+<h3 class="keyword" id="option-http-pretend-keepalive">option http-pretend-keepalive
+<br>no option http-pretend-keepalive</h3>
+<p>Define whether HAProxy will announce keepalive for HTTP/1.x connection to the
+server or not</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    no   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>When running with "<a class="xr" href="#option-http-server-close">option http-server-close</a>" or "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>", HAProxy
+adds a "Connection: close" header to the HTTP/1.x request forwarded to the
+server. Unfortunately, when some servers see this header, they automatically
+refrain from using the chunked encoding for responses of unknown length,
+while this is totally unrelated. The effect is that a client or a cache could
+receive an incomplete response without being aware of it, and consider the
+response complete.</p>
+<p>By setting "<a class="xr" href="#option-http-pretend-keepalive">option http-pretend-keepalive</a>", HAProxy will make the server
+believe it will keep the connection alive. The server will then not fall back
+to the abnormal undesired above. When HAProxy gets the whole response, it
+will close the connection with the server just as it would do with the
+"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>". That way the client gets a normal response and the
+connection is correctly closed on the server side.</p>
+<p>It is recommended not to enable this option by default, because most servers
+will more efficiently close the connection themselves after the last packet,
+and release its buffers slightly earlier. Also, the added packet on the
+network could slightly reduce the overall peak performance. However it is
+worth noting that when this option is enabled, HAProxy will have slightly
+less work to do. So if HAProxy is the bottleneck on the whole architecture,
+enabling this option might save a few CPU cycles.</p>
+<p>This option may be set in backend and listen sections. Using it in a frontend
+section will be ignored and a warning will be reported during startup. It is
+a backend related option, so there is no real reason to set it on a
+frontend.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-http-pretend-keepalive-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>", "<a class="xr" href="#option-http-server-close">option http-server-close</a>", and
+"<a class="xr" href="#option-http-keep-alive">option http-keep-alive</a>"</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-http-restrict-req-hdr-names">option http-restrict-req-hdr-names { preserve | delete | reject }</h3>
+<p>Set HAProxy policy about HTTP request header names containing characters
+outside the "[a-zA-Z0-9-]" charset</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments :</p>
+<dl>
+<dt id="preserve"><code>preserve</code></dt>
+<dd>
+<p>disable the filtering. It is the default mode for HTTP proxies
+with no FastCGI application configured.</p>
+</dd>
+</dl>
+<dl>
+<dt id="delete"><code>delete</code></dt>
+<dd>
+<p>remove request headers with a name containing a character
+outside the "[a-zA-Z0-9-]" charset. It is the default mode for
+HTTP backends with a configured FastCGI application.</p>
+</dd>
+</dl>
+<dl>
+<dt id="reject"><code>reject</code></dt>
+<dd>
+<p>reject the request with a 403-Forbidden response if it contains a
+header name with a character outside the "[a-zA-Z0-9-]" charset.</p>
+</dd>
+</dl>
+<p>This option may be used to restrict the request header names to alphanumeric
+and hyphen characters ([A-Za-z0-9-]). This may be mandatory to interoperate
+with non-HTTP compliant servers that fail to handle some characters in header
+names. It may also be mandatory for FastCGI applications because all
+non-alphanumeric characters in header names are replaced by an underscore
+('_'). Thus, it is easily possible to mix up header names and bypass some
+rules. For instance, "X-Forwarded-For" and "X_Forwarded-For" headers are both
+converted to "HTTP_X_FORWARDED_FOR" in FastCGI.</p>
+<p>Note this option is evaluated per proxy and after the http-request rules
+evaluation.</p>
+<h3 class="keyword" id="option-http-server-close">option http-server-close
+<br>no option http-server-close</h3>
+<p>Enable or disable HTTP/1.x connection closing on the server side</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   yes</pre>
+<p>Arguments : none</p>
+<p>By default HAProxy operates in keep-alive mode with regards to persistent
+HTTP/1.x connections: for each connection it processes each request and
+response, and leaves the connection idle on both sides. This mode may be
+changed by several options such as "<a class="xr" href="#option-http-server-close">option http-server-close</a>" or "option
+httpclose". Setting "<a class="xr" href="#option-http-server-close">option http-server-close</a>" enables HTTP connection-close
+mode on the server side while keeping the ability to support HTTP keep-alive
+and pipelining on the client side. This provides the lowest latency on the
+client side (slow network) and the fastest session reuse on the server side
+to save server resources, similarly to "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>".  It also permits
+non-keepalive capable servers to be served in keep-alive mode to the clients
+if they conform to the requirements of RFC7230. Please note that some servers
+do not always conform to those requirements when they see "Connection: close"
+in the request. The effect will be that keep-alive will never be used. A
+workaround consists in enabling "<a class="xr" href="#option-http-pretend-keepalive">option http-pretend-keepalive</a>".</p>
+<p>At the moment, logs will not indicate whether requests came from the same
+session or not. The accept date reported in the logs corresponds to the end
+of the previous request, and the request time corresponds to the time spent
+waiting for a new request. The keep-alive request time is still bound to the
+timeout defined by "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-keep-alive">timeout http-keep-alive</a>" or "<a class="xr" href="haproxy-4.2-timeout.html#timeout-http-request">timeout http-request</a>" if
+not set.</p>
+<p>This option may be set both in a frontend and in a backend. It is enabled if
+at least one of the frontend or backend holding a connection has it enabled.
+It disables and replaces any previous "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>" or "option
+http-keep-alive". Please check section <a class="xr" href="haproxy-4.1.html#4">4</a> ("Proxies") to see how this option
+combines with others when frontend and backend options differ.</p>
+<p>If this option has been enabled in a "defaults" section, it can be disabled
+in a specific instance by prepending the "no" keyword before it.</p>
+<dl>
+<dt id="option-http-server-close-See"><code>See also :</code></dt>
+<dd>
+<p>"<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>", "<a class="xr" href="#option-http-pretend-keepalive">option http-pretend-keepalive</a>" and
+"<a class="xr" href="#option-http-keep-alive">option http-keep-alive</a>".</p>
+</dd>
+</dl>
+<h3 class="keyword" id="option-http-use-proxy-header">option http-use-proxy-header
+<br>no option http-use-proxy-header</h3>
+<p>Make use of non-standard Proxy-Connection header instead of Connection</p>
+<p>May be used in sections :</p>
+<pre>defaults | frontend | listen | backend
+   yes   |    yes   |   yes  |   no</pre>
+<p>Arguments : none</p>
+<p>While RFC7230 explicitly states that HTTP/1.1 agents must use the
+Connection header to indicate their wish of persistent or non-persistent
+connections, both browsers and proxies ignore this header for proxied
+connections and make use of the undocumented, non-standard Proxy-Connection
+header instead. The issue begins when trying to put a load balancer between
+browsers and such proxies, because there will be a difference between what
+HAProxy understands and what the client and the proxy agree on.</p>
+<p>By setting this option in a frontend, HAProxy can automatically switch to use
+that non-standard header if it sees proxied requests. A proxied request is
+defined here as one where the URI begins with neither a '/' nor a '*'. This
+is incompatible with the HTTP tunnel mode. Note that this option can only be
+specified in a frontend and will affect the request along its whole life.</p>
+<p>Also, when this option is set, a request which requires authentication will
+automatically switch to use proxy authentication headers if it is itself a
+proxied request. That makes it possible to check or enforce authentication in
+front of an existing proxy.</p>
+<p>This option should normally never be used, except in front of a proxy.</p>
+<p>See also : "<a class="xr" href="haproxy-4.2-option-httpchk.html#option-httpclose">option httpclose</a>", and "<a class="xr" href="#option-http-server-close">option http-server-close</a>".</p>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 4.2 from "option abortonclose" to "option http-use-proxy-header" of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>

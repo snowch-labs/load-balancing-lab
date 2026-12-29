@@ -1,0 +1,67 @@
+=== intro
+<p>When a server stops, the balancer needs some seconds to find out: three <strong>health checks</strong> in a row have to fail. Until then it still sends visitors to that server.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3."}
+
+=== read
+<p>The balancer here is HAProxy, and its file has this extra line for those seconds:</p>
+<pre class="code-block">option redispatch</pre>
+<p>To dispatch is to send off, so "redispatch" means to send off again. Now the web server on web2 stops.</p>
+
+=== question
+What happens to a visitor whom the balancer sends to web2 before it has found out?
+
+=== choice A
+The visitor gets an error.
+=== choice B
+The visitor waits a few seconds, and then gets a page from another server.
+=== choice C
+The visitor gets a page from another server, and hardly waits.
+
+=== feedback A
+That is what happens without the extra line. With it, the balancer sent the visitor on to another server.
+=== feedback B
+The balancer did not wait for web2. It chose another server as soon as web2 had refused the connection.
+=== feedback C
+web2 refused the connection, and the balancer chose another server at once.
+
+=== run
+<p>This command stops the web server on web2. With <code>quit</code> it first finishes the answers that it is sending:</p>
+=== command
+web2: nginx -s quit
+
+=== why
+<ol>
+<li><strong>The balancer tried to connect to web2.</strong> Nothing listened there any more, so web2 refused at once.</li>
+<li><strong>It tried again, with another server.</strong> The visitor got a page from there and did not see that anything was wrong.</li>
+<li><strong>The health check failed three times.</strong> Then web2 was marked as <code>DOWN</code>, and the balancer sent nobody there any more.</li>
+</ol>
+<p>Two settings work together:</p>
+<pre class="code-block">backend servers
+  balance roundrobin
+  option redispatch
+  retries 3
+  server web1 10.0.2.11:80 check
+  server web2 10.0.2.12:80 check
+  server web3 10.0.2.13:80 check</pre>
+<ul>
+<li><code>retries</code> says how often the balancer may try again when it cannot connect. It is 3, also when the file does not say so.</li>
+<li><code>redispatch</code> lets such a new try go to another server. Without it, the balancer tries the same server again.</li>
+</ul>
+<p>This helps only while the balancer cannot connect. When a server stops in the middle of an answer, its visitor still gets an error.</p>
+<p class="takeaway"><strong>Remember:</strong> a health check needs time to find a fault. Until then, a new try with another server saves the visitor.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. The first command, on lb, prints a number for each server: how many visitors the balancer took away from it and sent to another one. To start web2 again, run <code>nginx</code> on web2.</p>
+
+=== fix picture
+{"alt": "The same network. The web server on web3 stops and starts, again and again.", "caption": "Now web3 stops and starts, again and again", "right": ["web1", "web2", ["web3", "on and off"]]}
+
+=== fix
+<p><strong>Now web3 gets new software.</strong> Its web server stops and starts again and again, and each time it is off for two or three seconds. That is too short for the health check, so web3 stays in use. Some visitors get the error <code>503</code>, although the file has the line with <code>redispatch</code>.</p>
+<p><strong>Should work:</strong> every visitor gets a page without a wait while web3 goes on like this, and web3 gets visitors when it is on.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>, which takes about 20 seconds.</p>
+
+=== manuals
+[{"tool": "HAProxy: option redispatch", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20redispatch"}, {"tool": "HAProxy: retries", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-retries"}]

@@ -1,0 +1,59 @@
+=== intro
+<p>When a page does not come, the kind of error already says where to look.</p>
+
+=== picture
+<svg class="net-picture net-3" viewBox="0 0 368 84" role="img" aria-label="The visitor's computer, address 10.0.1.10, is connected to web1, address 10.0.2.11."><line class="net-wire" x1="124" y1="36" x2="244" y2="36"/><rect class="net-box" x="40" y="16" width="84" height="40" rx="8"/><text class="net-name" x="82" y="42" text-anchor="middle">visitor</text><text class="net-addr" x="82" y="74" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="244" y="16" width="84" height="40" rx="8"/><text class="net-name" x="286" y="42" text-anchor="middle">web1</text><text class="net-addr" x="286" y="74" text-anchor="middle">10.0.2.11</text></svg>
+
+=== read
+<p>The computer web1 is on, and the network works. But its web server, the program that sends the pages, has stopped. Now a visitor asks web1 for a page.</p>
+
+=== question
+What does the visitor get?
+
+=== choice A
+An error page from the web server, with a number.
+=== choice B
+Nothing for a long time. Then the visitor gives up.
+=== choice C
+An error at once.
+
+=== feedback A
+An error page comes from the web server too, and that program does not run. The computer itself refused the connection.
+=== feedback B
+The computer still runs, and it says at once that no program listens at port 80.
+=== feedback C
+The computer still runs, and it says at once that no program listens at port 80.
+
+=== run
+<p>With <code>-v</code>, <code>curl</code> shows each thing that it does:</p>
+=== command
+visitor: curl -v http://10.0.2.11/
+
+=== why
+<p>The output says "Connection refused". The computer web1 itself sent this refusal, and it came almost at once. There are two other kinds of error. In this lesson, web2 and web3 show them.</p>
+<h3>Refused: no program listens there</h3>
+<pre class="net-command">connect to 10.0.2.11 port 80 failed: Connection refused</pre>
+<p>The computer is on, and you can reach it. Look for a program that is stopped, or for a wrong port. On web1, this command starts the web server, a program called nginx:</p>
+<pre class="code-block">nginx</pre>
+<h3>Silence: nothing comes back</h3>
+<pre class="net-command"><span class="net-on">visitor#</span> curl -m 3 http://10.0.2.12/
+curl: (28) Connection timed out after 3001 milliseconds</pre>
+<p>With <code>-m</code> and a number, <code>curl</code> gives up after that many seconds. No answer, and no refusal either: the computer may be off, or something on the way drops what you send. Check whether the computer is on, and then the network on the way to it.</p>
+<h3>A status from 500 to 599: the server failed</h3>
+<pre class="net-command">&lt; HTTP/1.1 500 Internal Server Error</pre>
+<p>The web server on web3 sends this number, its <strong>status</strong>. The connection worked and a program answered, but it could not do its job. Look at that program and its log.</p>
+<p class="takeaway"><strong>Remember:</strong> a refusal means that no program listens. Silence means that nothing came back. A status means that a program did answer.</p>
+
+=== try
+<p>Ask the three servers and compare. Then start the web server on web1, and ask it again.</p>
+
+=== fix picture
+<svg class="net-picture net-3" viewBox="0 0 368 236" role="img" aria-label="The visitor's computer is connected to web1, web2 and web3."><line class="net-wire" x1="124" y1="112" x2="244" y2="36"/><line class="net-wire" x1="124" y1="112" x2="244" y2="112"/><line class="net-wire" x1="124" y1="112" x2="244" y2="188"/><rect class="net-box" x="40" y="92" width="84" height="40" rx="8"/><text class="net-name" x="82" y="118" text-anchor="middle">visitor</text><text class="net-addr" x="82" y="150" text-anchor="middle">10.0.1.10</text><rect class="net-box" x="244" y="16" width="84" height="40" rx="8"/><text class="net-name" x="286" y="42" text-anchor="middle">web1</text><text class="net-addr" x="286" y="74" text-anchor="middle">10.0.2.11</text><rect class="net-box" x="244" y="92" width="84" height="40" rx="8"/><text class="net-name" x="286" y="118" text-anchor="middle">web2</text><text class="net-addr" x="286" y="150" text-anchor="middle">10.0.2.12</text><rect class="net-box" x="244" y="168" width="84" height="40" rx="8"/><text class="net-name" x="286" y="194" text-anchor="middle">web3</text><text class="net-addr" x="286" y="226" text-anchor="middle">10.0.2.13</text></svg>
+
+=== fix
+<p><strong>The faults have moved.</strong> No server sends its page now: one web server is stopped, one server is silent, and one answers with an error. You do not know which is which.</p>
+<p><strong>Should work:</strong> the web server that was stopped runs again, and the visitor gets its page. Leave the other two as they are.</p>
+<p class="step-how">Ask each server from visitor, and read the errors. Then start the web server that is stopped, on its own computer, and choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "curl: errors and their numbers", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "command": "curl --help"}, {"tool": "nginx: start and stop", "version": "1.22.1", "docs": "https://nginx.org/en/docs/beginners_guide.html", "command": "nginx -h"}]

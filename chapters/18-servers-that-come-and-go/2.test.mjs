@@ -5,6 +5,6 @@ export default {
     {file: text => text.replace('hold obsolete 5m', 'hold obsolete 5m\n  hold valid 1s'), hint: /how long it keeps/},
     {file: text => text.replace('hold obsolete 5m', 'hold obsolete 1s').replace('1-5', '1-2'), hint: /a place for each server/},
   ],
-  solve: {file: text => text.replace('hold obsolete 5m', 'hold obsolete 5s')},
+  solve: {file: text => text.replace('hold obsolete 5m', 'hold obsolete 3s')},
   also: [{file: text => text.replace(/\n  hold obsolete 5m/, '')}],
 };

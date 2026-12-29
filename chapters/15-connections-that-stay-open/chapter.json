@@ -1,0 +1,10 @@
+{
+ "needs": "You need to know how a balancer shares visitors between servers, and what a health check does.",
+ "lessons": [
+  {"title": "One connection, many commands", "objective": "See how often a balancer picks a server when one connection carries many commands."},
+  {"title": "A new server gets no work", "objective": "Give a new server its share of connections that are already open."},
+  {"title": "A quiet connection is cut off", "objective": "Let a program wait on an open connection without losing it."},
+  {"title": "Writes to one, reads from several", "objective": "Let the balancer find the server that takes writes."}
+ ],
+ "task": {"title": "Workers that wait for jobs", "objective": "Mend a balancer in front of a queue, and find a setting in HAProxy's manual."}
+}

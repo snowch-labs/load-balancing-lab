@@ -1,0 +1,10 @@
+{
+ "needs": "You need to know what a balancer does, what its file looks like, and that a request is a line and some headers.",
+ "lessons": [
+  {"title": "End HTTPS at the balancer", "objective": "Let the balancer hold the certificate, and see what the web servers receive."},
+  {"title": "Pass it through unopened", "objective": "Send each name to its own servers when the balancer has no key."},
+  {"title": "Who is the visitor?", "objective": "Tell the web servers the visitor's address, in a way that a visitor cannot fake."},
+  {"title": "A new certificate", "objective": "Replace a certificate that has expired, so that visitors get the new one."}
+ ],
+ "task": {"title": "A shop without visitors", "objective": "Find the two faults that keep every visitor out, and answer one question from the manual."}
+}

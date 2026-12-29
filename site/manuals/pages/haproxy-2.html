@@ -1,0 +1,564 @@
+<article class="man-page doc-page" data-page="haproxy-2" lang="en">
+<h1 id="2">2. Configuring HAProxy</h1>
+<h3 id="2.1">2.1. Configuration file format</h3>
+<p>HAProxy's configuration process involves 3 major sources of parameters :</p>
+<div class="manual-item">
+<p>- the arguments from the command-line, which always take precedence</p>
+</div>
+<div class="manual-item">
+<p>- the configuration file(s), whose format is described here</p>
+</div>
+<div class="manual-item">
+<p>- the running process's environment, in case some environment variables are
+explicitly referenced</p>
+</div>
+<p>The configuration file follows a fairly simple hierarchical format which obey
+a few basic rules:</p>
+<div class="manual-item">
+<p>1. a configuration file is an ordered sequence of statements</p>
+</div>
+<div class="manual-item">
+<p>2. a statement is a single non-empty line before any unprotected "#" (hash)</p>
+</div>
+<div class="manual-item">
+<p>3. a line is a series of tokens or "words" delimited by unprotected spaces or
+tab characters</p>
+</div>
+<div class="manual-item">
+<p>4. the first word or sequence of words of a line is one of the keywords or
+keyword sequences listed in this document</p>
+</div>
+<div class="manual-item">
+<p>5. all other words are all arguments of the first one, some being well-known
+keywords listed in this document, others being values, references to other
+parts of the configuration, or expressions</p>
+</div>
+<div class="manual-item">
+<p>6. certain keywords delimit a section inside which only a subset of keywords
+are supported</p>
+</div>
+<div class="manual-item">
+<p>7. a section ends at the end of a file or on a special keyword starting a new
+section</p>
+</div>
+<p>This is all that is needed to know to write a simple but reliable configuration
+generator, but this is not enough to reliably parse any configuration nor to
+figure how to deal with certain corner cases.</p>
+<p>First, there are a few consequences of the rules above. Rule 6 and 7 imply that
+the keywords used to define a new section are valid everywhere and cannot have
+a different meaning in a specific section. These keywords are always a single
+word (as opposed to a sequence of words), and traditionally the section that
+follows them is designated using the same name. For example when speaking about
+the "global section", it designates the section of configuration that follows
+the "global" keyword. This usage is used a lot in error messages to help locate
+the parts that need to be addressed.</p>
+<p>A number of sections create an internal object or configuration space, which
+requires to be distinguished from other ones. In this case they will take an
+extra word which will set the name of this particular section. For some of them
+the section name is mandatory. For example "frontend foo" will create a new
+section of type "frontend" named "foo". Usually a name is specific to its
+section and two sections of different types may use the same name, but this is
+not recommended as it tends to complexify configuration management.</p>
+<p>A direct consequence of rule 7 is that when multiple files are read at once,
+each of them must start with a new section, and the end of each file will end
+a section. A file cannot contain sub-sections nor end an existing section and
+start a new one.</p>
+<p>Rule 1 mentioned that ordering matters. Indeed, some keywords create directives
+that can be repeated multiple times to create ordered sequences of rules to be
+applied in a certain order. For example "tcp-request" can be used to alternate
+"accept" and "reject" rules on varying criteria. As such, a configuration file
+processor must always preserve a section's ordering when editing a file. The
+ordering of sections usually does not matter except for the global section
+which must be placed before other sections, but it may be repeated if needed.
+In addition, some automatic identifiers may automatically be assigned to some
+of the created objects (e.g. proxies), and by reordering sections, their
+identifiers will change. These ones appear in the statistics for example. As
+such, the configuration below will assign "foo" ID number 1 and "bar" ID number
+2, which will be swapped if the two sections are reversed:</p>
+<pre>listen foo
+    bind :80
+
+listen bar
+    bind :81</pre>
+<p>Another important point is that according to rules 2 and 3 above, empty lines,
+spaces, tabs, and comments following and unprotected "#" character are not part
+of the configuration as they are just used as delimiters. This implies that the
+following configurations are strictly equivalent:</p>
+<pre>    global#this is the global section
+daemon#daemonize
+    frontend         foo
+mode             http   # or tcp</pre>
+<p>and:</p>
+<pre>global
+    daemon
+
+# this is the public web frontend
+frontend foo
+    mode http</pre>
+<p>The common practice is to align to the left only the keyword that initiates a
+new section, and indent (i.e. prepend a tab character or a few spaces) all
+other keywords so that it's instantly visible that they belong to the same
+section (as done in the second example above). Placing comments before a new
+section helps the reader decide if it's the desired one. Leaving a blank line
+at the end of a section also visually helps spotting the end when editing it.</p>
+<p>Tabs are very convenient for indent but they do not copy-paste well. If spaces
+are used instead, it is recommended to avoid placing too many (2 to 4) so that
+editing in field doesn't become a burden with limited editors that do not
+support automatic indent.</p>
+<p>In the early days it used to be common to see arguments split at fixed tab
+positions because most keywords would not take more than two arguments. With
+modern versions featuring complex expressions this practice does not stand
+anymore, and is not recommended.</p>
+<h3 id="2.2">2.2. Quoting and escaping</h3>
+<p>In modern configurations, some arguments require the use of some characters
+that were previously considered as pure delimiters. In order to make this
+possible, HAProxy supports character escaping by prepending a backslash ('\')
+in front of the character to be escaped, weak quoting within double quotes
+('"') and strong quoting within single quotes ("'").</p>
+<p>This is pretty similar to what is done in a number of programming languages and
+very close to what is commonly encountered in Bourne shell. The principle is
+the following: while the configuration parser cuts the lines into words, it
+also takes care of quotes and backslashes to decide whether a character is a
+delimiter or is the raw representation of this character within the current
+word. The escape character is then removed, the quotes are removed, and the
+remaining word is used as-is as a keyword or argument for example.</p>
+<p>If a backslash is needed in a word, it must either be escaped using itself
+(i.e. double backslash) or be strongly quoted.</p>
+<p>Escaping outside quotes is achieved by preceding a special character by a
+backslash ('\'):</p>
+<dl>
+<dt id="part"><code>\</code></dt>
+<dd>
+<p>to mark a space and differentiate it from a delimiter</p>
+</dd>
+</dl>
+<dl>
+<dt id="s2.2-part"><code>\#</code></dt>
+<dd>
+<p>to mark a hash and differentiate it from a comment</p>
+</dd>
+</dl>
+<dl>
+<dt id="s2.2-part-2"><code>\\</code></dt>
+<dd>
+<p>to use a backslash</p>
+</dd>
+</dl>
+<dl>
+<dt id="s2.2-part-3"><code>\'</code></dt>
+<dd>
+<p>to use a single quote and differentiate it from strong quoting</p>
+</dd>
+</dl>
+<dl>
+<dt id="s2.2-part-4"><code>\"</code></dt>
+<dd>
+<p>to use a double quote and differentiate it from weak quoting</p>
+</dd>
+</dl>
+<p>In addition, a few non-printable characters may be emitted using their usual
+C-language representation:</p>
+<pre>\n   to insert a line feed (LF, character \x0a or ASCII 10 decimal)
+\r   to insert a carriage return (CR, character \x0d or ASCII 13 decimal)
+\t   to insert a tab (character \x09 or ASCII 9 decimal)
+\xNN to insert character having ASCII code hex NN (e.g \x0a for LF).</pre>
+<p>Weak quoting is achieved by surrounding double quotes ("") around the character
+or sequence of characters to protect. Weak quoting prevents the interpretation
+of:</p>
+<pre>     space or tab as a word separator
+'    single quote as a strong quoting delimiter
+#    hash as a comment start</pre>
+<p>Weak quoting permits the interpretation of environment variables (which are not
+evaluated outside of quotes) by preceding them with a dollar sign ('$'). If a
+dollar character is needed inside double quotes, it must be escaped using a
+backslash.</p>
+<p>Strong quoting is achieved by surrounding single quotes ('') around the
+character or sequence of characters to protect. Inside single quotes, nothing
+is interpreted, it's the efficient way to quote regular expressions.</p>
+<p>As a result, here is the matrix indicating how special characters can be
+entered in different contexts (unprintable characters are replaced with their
+name within angle brackets). Note that some characters that may only be
+represented escaped have no possible representation inside single quotes,
+hence the '-' there:</p>
+<pre>Character  |  Unquoted     |  Weakly quoted              |  Strongly quoted
+-----------+---------------+-----------------------------+-----------------
+  &lt;TAB&gt;    |  \&lt;TAB&gt;, \x09 |  "&lt;TAB&gt;", "\&lt;TAB&gt;", "\x09"  |  '&lt;TAB&gt;'
+  &lt;LF&gt;     |  \n, \x0a     |  "\n", "\x0a"               |   -
+  &lt;CR&gt;     |  \r, \x0d     |  "\r", "\x0d"               |   -
+  &lt;SPC&gt;    |  \&lt;SPC&gt;, \x20 |  "&lt;SPC&gt;", "\&lt;SPC&gt;", "\x20"  |  '&lt;SPC&gt;'
+  "        |  \", \x22     |  "\"", "\x22"               |  '"'
+  #        |  \#, \x23     |  "#", "\#", "\x23"          |  '#'
+  $        |  $, \$, \x24  |  "\$", "\x24"               |  '$'
+  '        |  \', \x27     |  "'", "\'", "\x27"          |   -
+  \        |  \\, \x5c     |  "\\", "\x5c"               |  '\'</pre>
+<p>Example:</p>
+<pre># those are all strictly equivalent:
+log-format %{+Q}o\ %t\ %s\ %{-Q}r
+log-format "%{+Q}o %t %s %{-Q}r"
+log-format '%{+Q}o %t %s %{-Q}r'
+log-format "%{+Q}o %t"' %s %{-Q}r'
+log-format "%{+Q}o %t"' %s'\ %{-Q}r</pre>
+<p>There is one particular case where a second level of quoting or escaping may be
+necessary. Some keywords take arguments within parenthesis, sometimes delimited
+by commas. These arguments are commonly integers or predefined words, but when
+they are arbitrary strings, it may be required to perform a separate level of
+escaping to disambiguate the characters that belong to the argument from the
+characters that are used to delimit the arguments themselves. A pretty common
+case is the "<a class="xr" href="haproxy-7.3.1.html#regsub">regsub</a>" converter. It takes a regular expression in argument, and
+if a closing parenthesis is needed inside, this one will require to have its
+own quotes.</p>
+<p>The keyword argument parser is exactly the same as the top-level one regarding
+quotes, except that the \#, \$, and \xNN escapes are not processed. But what is
+not always obvious is that the delimiters used inside must first be escaped or
+quoted so that they are not resolved at the top level.</p>
+<p>Let's take this example making use of the "<a class="xr" href="haproxy-7.3.1.html#regsub">regsub</a>" converter which takes 3
+arguments, one regular expression, one replacement string and one set of flags:</p>
+<p># replace all occurrences of "foo" with "blah" in the path:
+http-request set-path %[path,regsub(foo,blah,g)]</p>
+<p>Here no special quoting was necessary. But if now we want to replace either
+"foo" or "bar" with "blah", we'll need the regular expression "(foo|bar)". We
+cannot write:</p>
+<pre>http-request set-path %[path,regsub((foo|bar),blah,g)]</pre>
+<p>because we would like the string to cut like this:</p>
+<pre>http-request set-path %[path,regsub((foo|bar),blah,g)]
+                                   |---------|----|-|
+                             arg1 _/         /    /
+                             arg2 __________/    /
+                             arg3 ______________/</pre>
+<p>but actually what is passed is a string between the opening and closing
+parenthesis then garbage:</p>
+<pre>http-request set-path %[path,regsub((foo|bar),blah,g)]
+                                   |--------|--------|
+                    arg1=(foo|bar _/        /
+                trailing garbage  _________/</pre>
+<p>The obvious solution here seems to be that the closing parenthesis needs to be
+quoted, but alone this will not work, because as mentioned above, quotes are
+processed by the top-level parser which will resolve them before processing
+this word:</p>
+<pre>http-request set-path %[path,regsub("(foo|bar)",blah,g)]
+------------ -------- ----------------------------------
+   word1       word2    word3=%[path,regsub((foo|bar),blah,g)]</pre>
+<p>So we didn't change anything for the argument parser at the second level which
+still sees a truncated regular expression as the only argument, and garbage at
+the end of the string. By escaping the quotes they will be passed unmodified to
+the second level:</p>
+<pre>http-request set-path %[path,regsub(\"(foo|bar)\",blah,g)]
+------------ -------- ------------------------------------
+   word1       word2    word3=%[path,regsub("(foo|bar)",blah,g)]
+                                            |---------||----|-|
+                            arg1=(foo|bar) _/          /    /
+                                arg2=blah  ___________/    /
+                                    arg3=g _______________/</pre>
+<p>Another approach consists in using single quotes outside the whole string and
+double quotes inside (so that the double quotes are not stripped again):</p>
+<pre>http-request set-path '%[path,regsub("(foo|bar)",blah,g)]'
+------------ --------  ----------------------------------
+   word1       word2    word3=%[path,regsub("(foo|bar)",blah,g)]
+                                            |---------||----|-|
+                            arg1=(foo|bar) _/          /    /
+                                      arg2 ___________/    /
+                                      arg3 _______________/</pre>
+<p>When using regular expressions, it can happen that the dollar ('$') character
+appears in the expression or that a backslash ('\') is used in the replacement
+string. In this case these ones will also be processed inside the double quotes
+thus single quotes are preferred (or double escaping). Example:</p>
+<pre>http-request set-path '%[path,regsub("^/(here)(/|$)","my/\1",g)]'
+------------ --------  -----------------------------------------
+   word1       word2    word3=%[path,regsub("^/(here)(/|$)","my/\1",g)]
+                                            |-------------| |-----||-|
+                          arg1=(here)(/|$) _/               /      /
+                                arg2=my/\1 ________________/      /
+                                      arg3 ______________________/</pre>
+<p>Remember that backslashes are not escape characters within single quotes and
+that the whole word above is already protected against them using the single
+quotes. Conversely, if double quotes had been used around the whole expression,
+single the dollar character and the backslashes would have been resolved at top
+level, breaking the argument contents at the second level.</p>
+<p>Unfortunately, since single quotes can't be escaped inside of strong quoting,
+if you need to include single quotes in your argument, you will need to escape
+or quote them twice. There are a few ways to do this:</p>
+<pre>http-request set-var(txn.foo) str("\\'foo\\'")
+http-request set-var(txn.foo) str(\"\'foo\'\")
+http-request set-var(txn.foo) str(\\\'foo\\\')</pre>
+<p>When in doubt, simply do not use quotes anywhere, and start to place single or
+double quotes around arguments that require a comma or a closing parenthesis,
+and think about escaping these quotes using a backslash if the string contains
+a dollar or a backslash. Again, this is pretty similar to what is used under
+a Bourne shell when double-escaping a command passed to "eval". For API writers
+the best is probably to place escaped quotes around each and every argument,
+regardless of their contents. Users will probably find that using single quotes
+around the whole expression and double quotes around each argument provides
+more readable configurations.</p>
+<h3 id="2.3">2.3. Environment variables</h3>
+<p>HAProxy's configuration supports environment variables. Those variables are
+interpreted only within double quotes. Variables are expanded during the
+configuration parsing. Variable names must be preceded by a dollar ("$") and
+optionally enclosed with braces ("{}") similarly to what is done in Bourne
+shell. Variable names can contain alphanumerical characters or the character
+underscore ("_") but should not start with a digit. If the variable contains a
+list of several values separated by spaces, it can be expanded as individual
+arguments by enclosing the variable with braces and appending the suffix '[*]'
+before the closing brace. It is also possible to specify a default value to
+use when the variable is not set, by appending that value after a dash '-'
+next to the variable name. Note that the default value only replaces non
+existing variables, not empty ones.</p>
+<p>Example:</p>
+<pre>bind "fd@${FD_APP1}"
+
+log "${LOCAL_SYSLOG-127.0.0.1}:514" local0 notice  # send to local server
+
+user "$HAPROXY_USER"</pre>
+<p>Some variables are defined by HAProxy, they can be used in the configuration
+file, or could be inherited by a program (See 3.7. Programs):</p>
+<div class="manual-item">
+<p>* HAPROXY_LOCALPEER: defined at the startup of the process which contains the
+name of the local peer. (See "-L" in the management guide.)</p>
+</div>
+<div class="manual-item">
+<p>* HAPROXY_CFGFILES: list of the configuration files loaded by HAProxy,
+separated by semicolons. Can be useful in the case you specified a
+directory.</p>
+</div>
+<div class="manual-item">
+<p>* HAPROXY_MWORKER: In master-worker mode, this variable is set to 1.</p>
+</div>
+<div class="manual-item">
+<p>* HAPROXY_CLI: configured listeners addresses of the stats socket for every
+processes, separated by semicolons.</p>
+</div>
+<div class="manual-item">
+<p>* HAPROXY_MASTER_CLI: In master-worker mode, listeners addresses of the master
+CLI, separated by semicolons.</p>
+</div>
+<div class="manual-item">
+<p>* HAPROXY_STARTUP_VERSION: contains the version used to start, in master-worker
+mode this is the version which was used to start the master, even after
+updating the binary and reloading.</p>
+</div>
+<p>In addition, some pseudo-variables are internally resolved and may be used as
+regular variables. Pseudo-variables always start with a dot ('.'), and are the
+only ones where the dot is permitted. The current list of pseudo-variables is:</p>
+<div class="manual-item">
+<p>* .FILE: the name of the configuration file currently being parsed.</p>
+</div>
+<div class="manual-item">
+<p>* .LINE: the line number of the configuration file currently being parsed,
+starting at one.</p>
+</div>
+<div class="manual-item">
+<p>* .SECTION: the name of the section currently being parsed, or its type if the
+section doesn't have a name (e.g. "global"), or an empty string before the
+first section.</p>
+</div>
+<p>These variables are resolved at the location where they are parsed. For example
+if a ".LINE" variable is used in a "<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" directive located in a defaults
+section, its line number will be resolved before parsing and compiling the
+"<a class="xr" href="haproxy-4.2-http-response.html#log-format">log-format</a>" directive, so this same line number will be reused by subsequent
+proxies.</p>
+<p>This way it is possible to emit information to help locate a rule in variables,
+logs, error statuses, health checks, header values, or even to use line numbers
+to name some config objects like servers for example.</p>
+<p>See also "<a class="xr" href="haproxy-4.2-option-httpchk.html#external-check-command">external-check command</a>" for other variables.</p>
+<h3 id="2.4">2.4. Conditional blocks</h3>
+<p>It may sometimes be convenient to be able to conditionally enable or disable
+some arbitrary parts of the configuration, for example to enable/disable SSL or
+ciphers, enable or disable some pre-production listeners without modifying the
+configuration, or adjust the configuration's syntax to support two distinct
+versions of HAProxy during a migration.. HAProxy brings a set of nestable
+preprocessor-like directives which allow to integrate or ignore some blocks of
+text. These directives must be placed on their own line and they act on the
+lines that follow them. Two of them support an expression, the other ones only
+switch to an alternate block or end a current level. The 4 following directives
+are defined to form conditional blocks:</p>
+<div class="manual-item">
+<p>- .if &lt;condition&gt;</p>
+</div>
+<div class="manual-item">
+<p>- .elif &lt;condition&gt;</p>
+</div>
+<div class="manual-item">
+<p>- .else</p>
+</div>
+<div class="manual-item">
+<p>- .endif</p>
+</div>
+<p>The ".if" directive nests a new level, ".elif" stays at the same level, ".else"
+as well, and ".endif" closes a level. Each ".if" must be terminated by a
+matching ".endif". The ".elif" may only be placed after ".if" or ".elif", and
+there is no limit to the number of ".elif" that may be chained. There may be
+only one ".else" per ".if" and it must always be after the ".if" or the last
+".elif" of a block.</p>
+<p>Comments may be placed on the same line if needed after a '#', they will be
+ignored. The directives are tokenized like other configuration directives, and
+as such it is possible to use environment variables in conditions.</p>
+<p>Conditions can also be evaluated on startup with the -cc parameter.
+See "3. Starting HAProxy" in the management doc.</p>
+<p>The conditions are either an empty string (which then returns false), or an
+expression made of any combination of:</p>
+<div class="manual-item">
+<p>- the integer zero ('0'), always returns "false"</p>
+</div>
+<div class="manual-item">
+<p>- a non-nul integer (e.g. '1'), always returns "true".</p>
+</div>
+<div class="manual-item">
+<p>- a predicate optionally followed by argument(s) in parenthesis.</p>
+</div>
+<div class="manual-item">
+<p>- a condition placed between a pair of parenthesis '(' and ')'</p>
+</div>
+<div class="manual-item">
+<p>- an exclamation mark ('!') preceding any of the non-empty elements above,
+and which will negate its status.</p>
+</div>
+<div class="manual-item">
+<p>- expressions combined with a logical AND ('&amp;&amp;'), which will be evaluated
+from left to right until one returns false</p>
+</div>
+<div class="manual-item">
+<p>- expressions combined with a logical OR ('||'), which will be evaluated
+from right to left until one returns true</p>
+</div>
+<p>Note that like in other languages, the AND operator has precedence over the OR
+operator, so that "A &amp;&amp; B || C &amp;&amp; D" evalues as "(A &amp;&amp; B) || (C &amp;&amp; D)".</p>
+<p>The list of currently supported predicates is the following:</p>
+<pre>- defined(&lt;name&gt;)       : returns true if an environment variable &lt;name&gt;
+                          exists, regardless of its contents
+
+- feature(&lt;name&gt;)       : returns true if feature &lt;name&gt; is listed as present
+                          in the features list reported by "haproxy -vv"
+                          (which means a &lt;name&gt; appears after a '+')</pre>
+<div class="manual-item">
+<p>- streq(&lt;str1&gt;,&lt;str2&gt;)  : returns true only if the two strings are equal</p>
+</div>
+<div class="manual-item">
+<p>- strneq(&lt;str1&gt;,&lt;str2&gt;) : returns true only if the two strings differ</p>
+</div>
+<div class="manual-item">
+<p>- version_atleast(&lt;ver&gt;): returns true if the current haproxy version is
+at least as recent as &lt;ver&gt; otherwise false. The
+version syntax is the same as shown by "haproxy -v"
+and missing components are assumed as being zero.</p>
+</div>
+<div class="manual-item">
+<p>- version_before(&lt;ver&gt;) : returns true if the current haproxy version is
+strictly older than &lt;ver&gt; otherwise false. The
+version syntax is the same as shown by "haproxy -v"
+and missing components are assumed as being zero.</p>
+</div>
+<p>Example:</p>
+<pre>.if defined(HAPROXY_MWORKER)
+    listen mwcli_px
+       bind :1111
+       ...
+.endif
+
+.if strneq("$SSL_ONLY",yes)
+       bind :80
+.endif
+
+.if streq("$WITH_SSL",yes)
+  .if feature(OPENSSL)
+       bind :443 ssl crt ...
+  .endif
+.endif
+
+.if feature(OPENSSL) &amp;&amp; (streq("$WITH_SSL",yes) || streq("$SSL_ONLY",yes))
+       bind :443 ssl crt ...
+.endif
+
+.if version_atleast(2.4-dev19)
+    profiling.memory on
+.endif
+
+.if !feature(OPENSSL)
+    .alert "SSL support is mandatory"
+.endif</pre>
+<p>Four other directives are provided to report some status:</p>
+<pre>- .diag "message"    : emit this message only when in diagnostic mode (-dD)
+- .notice "message"  : emit this message at level NOTICE
+- .warning "message" : emit this message at level WARNING
+- .alert "message"   : emit this message at level ALERT</pre>
+<p>Messages emitted at level WARNING may cause the process to fail to start if the
+"strict-mode" is enabled. Messages emitted at level ALERT will always cause a
+fatal error. These can be used to detect some inappropriate conditions and
+provide advice to the user.</p>
+<p>Example:</p>
+<pre>.if "${A}"
+  .if "${B}"
+     .notice "A=1, B=1"
+  .elif "${C}"
+     .notice "A=1, B=0, C=1"
+  .elif "${D}"
+     .warning "A=1, B=0, C=0, D=1"
+  .else
+     .alert "A=1, B=0, C=0, D=0"
+  .endif
+.else
+     .notice "A=0"
+.endif
+
+.diag "WTA/2021-05-07: replace 'redirect' with 'return' after switch to 2.4"
+      http-request redirect location /goaway if ABUSE</pre>
+<h3 id="2.5">2.5. Time format</h3>
+<p>Some parameters involve values representing time, such as timeouts. These
+values are generally expressed in milliseconds (unless explicitly stated
+otherwise) but may be expressed in any other unit by suffixing the unit to the
+numeric value. It is important to consider this because it will not be repeated
+for every keyword. Supported units are :</p>
+<pre>- us : microseconds. 1 microsecond = 1/1000000 second
+- ms : milliseconds. 1 millisecond = 1/1000 second. This is the default.
+- s  : seconds. 1s = 1000ms
+- m  : minutes. 1m = 60s = 60000ms
+- h  : hours.   1h = 60m = 3600s = 3600000ms
+- d  : days.    1d = 24h = 1440m = 86400s = 86400000ms</pre>
+<h3 id="2.6">2.6. Examples</h3>
+<pre># Simple configuration for an HTTP proxy listening on port 80 on all
+# interfaces and forwarding requests to a single backend "servers" with a
+# single server "server1" listening on 127.0.0.1:8000
+global
+    daemon
+    maxconn 256
+
+defaults
+    mode http
+    timeout connect 5000ms
+    timeout client 50000ms
+    timeout server 50000ms
+
+frontend http-in
+    bind *:80
+    default_backend servers
+
+backend servers
+    server server1 127.0.0.1:8000 maxconn 32
+
+# The same configuration defined with a single listen block. Shorter but
+# less expressive, especially in HTTP mode.
+global
+    daemon
+    maxconn 256
+
+defaults
+    mode http
+    timeout connect 5000ms
+    timeout client 50000ms
+    timeout server 50000ms
+
+listen http-in
+    bind *:80
+    server server1 127.0.0.1:8000 maxconn 32</pre>
+<p>Assuming haproxy is in $PATH, test these configurations in a shell with:</p>
+<pre>$ sudo haproxy -f configuration.conf -c</pre>
+<footer class="man-notice" id="licence-notice">
+<h2 class="notice-title">Licence and source</h2>
+<p>From the Debian 12 (bookworm) package <b>haproxy-doc</b> version <b>2.6.12-1+deb12u4</b> (source package haproxy 2.6.12-1+deb12u4).</p>
+<p>Licence: <a class="licence" href="../licences/GPL-2.0.txt">GNU General Public License, version 2 or any later version</a> (SPDX: <code>GPL-2.0-or-later</code>), as stated in LICENSE and debian/copyright of the source package.</p>
+<p>See also: <a class="licence" href="../licences/haproxy-LICENSE.txt">haproxy-LICENSE.txt</a>.</p>
+<p>Copyright, from Debian's copyright file for this package (<a href="../licences/debian/haproxy_2.6.12-1+deb12u4.copyright.txt">debian/copyright</a>, "Files: *"):</p>
+<pre class="notice-copyright">Copyright 2000-2021  Willy Tarreau &lt;w@1wt.eu&gt;.</pre>
+<p>Source of this page, unmodified: <a class="source" href="../source/haproxy-2.6.12-1+deb12u4/doc/configuration.txt">doc/configuration.txt</a> (source package, with Debian's patches). Online: <a href="https://sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt/">sources.debian.org/src/haproxy/2.6.12-1+deb12u4/doc/configuration.txt</a>.</p>
+<p class="notice-modified">Converted from the original text document to HTML on 2026-12-28: anchors and links added; text unchanged. Taken: section 2 of the HAProxy Configuration Manual. Converted by the Load Balancing Lab course (<a href="https://github.com/snowch-labs/load-balancing-lab">github.com/snowch-labs/load-balancing-lab</a>, tools/manuals).</p>
+<p>Rendering notes (formatting only; no text was removed):</p><ul class="notice-changes"><li>the rows of dashes under the headings are not shown: the headings are set as headings</li><li>lines of running text are joined, and the lines of examples and tables are kept</li><li>the file is cut into 31 pages, which follow one another and hold all of it</li></ul>
+</footer>
+</article>
