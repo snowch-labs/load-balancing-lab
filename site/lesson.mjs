@@ -175,6 +175,7 @@ export function mountLesson({right, example, fix}) {
     if (running) return;
     running = true;
     odd = '';
+    if (run.fresh && !run.until) lab.forget();
     show();
     reveal(place, place);
     if (!(await lab.ready())) { machineText.textContent = lab.notReady(); running = false; return show(); }

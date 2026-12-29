@@ -81,7 +81,8 @@ mountLesson({
 
 **The run** has one of two forms, or both:
 
-- `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one.
+- `shows: /…/` : the command prints its output on the page. The pattern says that the run was a usual one. `fresh: true` sets the
+  scene up again before each run, when a second run would show something else.
 - `until(list, seconds)`: the page watches the visitors, and the run ends when this is true. `list` has `{code, server, ms}` for each
   visitor since the command. `before(list)` says when the command may start, `note` is written in the row of visitors, `limit` is the
   longest time in ms.
