@@ -1,0 +1,58 @@
+=== intro
+<p>Six programs look up prices in the shop's Redis, a database that answers short commands. Each program opens one connection, keeps it, and sends a command every half second. The balancer has given three of the connections to web1 and three to web2.</p>
+
+=== picture
+{"alt": "Six programs connect to the balancer, lb. web1 and web2 have three connections each. web3 is new and has none.", "left": [["programs", "6 of them"]], "right": [["web1", "3 open"], ["web2", "3 open"], ["web3", "new"]]}
+
+=== read
+<p>web3 is a new server, to take some of the work. It runs, and it has the same data. Now it is turned on in the balancer, which gives new connections to the servers in turn.</p>
+
+=== question
+How many connections does web3 have five seconds later?
+
+=== choice A
+Two, because the balancer moves open connections until all servers have the same number.
+=== choice B
+None.
+=== choice C
+One or more, because the next commands of the programs go to web3.
+
+=== feedback A
+The balancer cannot move an open connection. It only chooses a server for new ones, and no program opened a new one.
+=== feedback B
+All six programs kept the connection they had. No new connection was opened, so there was nothing to give to web3.
+=== feedback C
+Each program sent about ten commands in that time, but on the connection that it already had. Those lead to web1 and web2.
+
+=== run
+<p>HAProxy takes commands while it runs, through the file <code>/run/haproxy.sock</code>. The program <code>socat</code> passes them on. The first line turns web3 on. The last line asks for HAProxy's statistics, and keeps the names and the number of open connections:</p>
+=== command
+lb: echo "enable server redis/web3" | socat stdio /run/haproxy.sock
+sleep 5
+echo "show stat" | socat stdio /run/haproxy.sock | cut -d, -f1,2,5 | grep web
+
+=== why
+<p>The number at the end of each line counts the open connections. With short connections, as for most web pages, a new server gets work at once. Here the connections last for hours, and so does the uneven share.</p>
+<p>The open connections have to end, so that the programs connect again. This command ends all those on web1. The name <code>redis</code> before the slash is the name of the part in HAProxy's file:</p>
+<pre class="code-block">echo "shutdown sessions server redis/web1" | socat stdio /run/haproxy.sock</pre>
+<p>A few seconds later, web3 has a connection:</p>
+<pre class="output">redis,web1,1
+redis,web2,4
+redis,web3,1</pre>
+<p>The three programs from web1 connected again, and each server got one of them.</p>
+<p>A command that is on its way is lost when its connection ends, and the program must be able to connect again. These do. Many programs can also close each connection by themselves after some time, such as half an hour. Then a new server gets its share without help.</p>
+<p class="takeaway"><strong>Remember:</strong> a new server gets only new connections. Those that are open stay where they are until they end.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On lb, end the connections of web1, and count again.</p>
+
+=== fix picture
+{"alt": "Six programs connect to the balancer, lb. All six connections are on web2. web1 and web3 have none.", "caption": "After the update", "left": [["programs", "6 of them"]], "right": [["web1", "0 open"], ["web2", "6 open"], ["web3", "0 open"]]}
+
+=== fix
+<p><strong>web1 and web3 were turned off for an update, and all six programs went to web2.</strong> Both are back now, but web2 still does all the work.</p>
+<p><strong>Should work:</strong> all six programs have a connection, and each server has at least one of them.</p>
+<p class="step-how">Work on lb. Tap the command to see the connections of each server. Then type the command that is needed, and choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: shutdown sessions server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3"}, {"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}]

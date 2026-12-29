@@ -1,0 +1,76 @@
+=== intro
+<p>A shop keeps its prices in <strong>Redis</strong>, a database that answers short commands over a network connection. Three servers run Redis with the same data, and HAProxy, the load balancer, stands in front of them.</p>
+
+=== picture
+{"alt": "A program connects to the balancer, lb, which passes the connection to Redis on web1, web2 or web3.", "left": [["program", "10.0.1.10"]], "right": [["web1", "Redis"], ["web2", "Redis"], ["web3", "Redis"]]}
+
+=== read
+<p>The balancer uses the servers in turn. To show which server answers, each one keeps its own name under the key <code>name</code>. Its command <code>get</code> reads a key.</p>
+<p>The program <code>redis-cli</code> opens a connection and sends commands on it. Here it sends the same command six times, on one connection.</p>
+
+=== question
+Which servers answer the six commands?
+
+=== choice A
+All three in turn: web1, web2, web3, and then again.
+=== choice B
+One server answers all six.
+=== choice C
+One server answers until it is busy, and then the next one takes over.
+
+=== feedback A
+The balancer took the connection in turn, not the commands on it. It picked a server once, when the connection opened.
+=== feedback B
+The balancer picked a server once, when the connection opened. All six commands went there.
+=== feedback C
+The balancer does not move an open connection to another server, however busy the first one is.
+
+=== run
+<p>The option <code>-h</code> names the host to connect to, and <code>-r</code> says how often to send the command:</p>
+=== command
+visitor: redis-cli -h shop.example -r 6 get name
+
+=== why
+<p>These are the balancer's lines for Redis:</p>
+<pre class="code-block">defaults
+  mode tcp
+
+listen redis
+  bind :6379
+  balance roundrobin
+  server web1 10.0.2.11:6379 check
+  server web2 10.0.2.12:6379 check
+  server web3 10.0.2.13:6379 check</pre>
+<p>In <code>tcp</code> mode the balancer passes on bytes without reading them. It does not know where one command ends and the next begins, so it can only share out <strong>connections</strong>. The setting <code>roundrobin</code> gives each new connection to the next server.</p>
+<p>Three separate runs open three connections, and then every server answers once:</p>
+<pre class="code-block">for i in 1 2 3; do
+  redis-cli -h shop.example get name
+done</pre>
+<pre class="output">"web2"
+"web3"
+"web1"</pre>
+<p>Redis stands here for every service whose connections last.</p>
+<h3>Where you meet this again</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Service</th><th>One connection carries</th></tr></thead>
+<tbody>
+<tr><td>A database, such as PostgreSQL or MySQL</td><td>many queries</td></tr>
+<tr><td>A message queue, such as RabbitMQ</td><td>many messages</td></tr>
+<tr><td>WebSocket, as in a chat on a web page</td><td>every message in both directions</td></tr>
+</tbody></table></div>
+<p class="takeaway"><strong>Remember:</strong> in TCP mode the balancer picks a server once for each connection, however many commands follow.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On lb, the longest command shows how many connections each server has open now.</p>
+
+=== fix picture
+{"alt": "The same network: a program, the balancer, and Redis on web1, web2 and web3.", "left": [["program", "10.0.1.10"]], "right": [["web1", "Redis"], ["web2", "Redis"], ["web3", "Redis"]]}
+
+=== fix
+<p><strong>The shop added web2 and web3 because web1 was busy. Still, web1 does all the work.</strong> The balancer is right this time. The fault is in the program on visitor that looks up the prices.</p>
+<p>In its file, <code>-r</code> with the number -1 means "again and again, for ever", and <code>-i</code> with 0.5 means "every half second".</p>
+<p><strong>Should work:</strong> all three servers get some of the commands.</p>
+<p class="step-how">Correct the program's file and choose <strong>Reload</strong>, which stops the program and starts it again. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-mode"}, {"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}, {"tool": "redis-cli", "version": "7.0.15", "command": "redis-cli --help", "docs": "https://redis.io/docs/latest/develop/tools/cli/"}]

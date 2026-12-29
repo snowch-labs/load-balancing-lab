@@ -1,0 +1,17 @@
+=== intro
+<p>The shop's orders are in a list in Redis. Programs called <strong>workers</strong> take them out one by one. Taking a job out changes the list, so it works only on the primary. Today that is web3, and web1 and web2 are its copies.</p>
+
+=== fix picture
+{"alt": "Workers connect to the balancer, lb. web3 is the primary, and web1 and web2 are its copies.", "left": [["workers", "10.0.1.10"]], "right": [["web1", "copy"], ["web2", "copy"], ["web3", "primary"]]}
+
+=== fix
+<p><strong>The workers get two kinds of errors.</strong> Two in three are refused at once. The others wait for a job, and lose their connection after a few seconds. The balancer's file has two faults.</p>
+<p><strong>Should work:</strong> every worker reaches the primary, whichever server that is, and can wait five minutes for a job.</p>
+<p class="step-how">You can be a worker yourself: open <strong>Terminals</strong>, and tap the first command a few times. Then correct the file, choose <strong>Reload</strong>, and then <strong>Check</strong>.</p>
+
+=== question
+<p>Later web3 becomes a copy, and web1 the primary. The check marks web3 as down, so new connections go to web1. But a program that was already connected to web3 stays there, and its changes are refused.</p>
+<p>Open HAProxy's manual, under <strong>Manuals</strong> at the top of the page. <strong>Which setting on a server's line tells HAProxy to act when that server is marked down, so that it can end these connections?</strong> Type its name.</p>
+
+=== manuals
+[{"tool": "HAProxy: server options", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#5.2"}, {"tool": "HAProxy: tcp-check expect", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-tcp-check%20expect"}, {"tool": "Redis: BLPOP", "version": "7.0.15", "docs": "https://redis.io/docs/latest/commands/blpop/"}]
