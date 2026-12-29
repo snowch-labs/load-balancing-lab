@@ -24,8 +24,8 @@ is not in the guest; the project builds the idea with the course's own tools. Ev
   project was needed because the engine has one editor (see "Engine").
 - Web servers: nginx with `/alive` (always 200) and every other page 503 until `/srv/ready` exists. web2 listens at 8080 in every step.
 - Visitors: `/etc/lab/visit` on visitor, a bash loop that picks a person of `/etc/lab/people` at random and visits with
-  `curl --interface ADDRESS` and a cookie jar per person. `/etc/lab/ask` lets each person visit once and prints name, address, status and server. It runs one curl for all, with `--next`
-  between the visits and `Connection: close` (tried: every visit then has a connection of its own, and the counter takes them in turn);
+  `curl --interface ADDRESS` and a cookie jar per person. `/etc/lab/ask` lets each person visit once and prints name, address, status and server. It runs one curl for each person, all at once, to be quick on a busy machine. (One curl for all, with `--next`, was
+  quicker, but it shares one set of cookies between the visits, and under HAProxy the whole office came to one server.)
   the checks of steps 3 and 4 use it rather than the row of visitors, so that they know who got which server. It keeps its own cookie
   jars: when it shared them with the visitors, a jar read while the visitors wrote it lost its cookie, and in one run of step 4 a person
   moved to another server under HAProxy.

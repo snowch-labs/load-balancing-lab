@@ -115,21 +115,21 @@ while :; do
 done 2>/dev/null
 `;
 // For the checks and the learner: each person visits once, and the line says who, from where, the status and the server. One curl
-// for all is quicker on a busy machine than one for each; Connection: close keeps one visit from using the connection of another. Its cookie
+// for each person, all at once: one curl for all would share one set of cookies between the people. Its cookie
 // jars are its own: the visitors write theirs at the same time, and a jar read while it is written loses its cookie (measured: a person moved).
 const ASK = 'sh /etc/lab/ask';
-const ask = `# Each person visits the shop once, all in one run of curl. --next begins
-# the settings of the next visit. It prints name, address, status, server.
-set --
+const ask = `# Each person visits the shop once, all at the same time. It prints
+# name, address, status and server, in the order of /etc/lab/people.
 while read -r name from; do
   rm -f /tmp/answer-$name
-  [ $# -gt 0 ] && set -- "$@" --next
-  set -- "$@" -s -m 10 -H 'Connection: close' --interface $from -b /tmp/ask-$name -c /tmp/ask-$name -o /tmp/answer-$name -w "$name $from %{http_code}\\n" http://10.0.9.1/
+  curl -s -m 10 --interface $from -b /tmp/ask-$name -c /tmp/ask-$name -o /tmp/answer-$name -w '%{http_code}' http://10.0.9.1/ > /tmp/code-$name &
 done < /etc/lab/people
-curl "$@" | while read -r name from code; do
-  line=-; [ "$code" = 200 ] && read -r line < /tmp/answer-$name
+wait
+while read -r name from; do
+  code=$(cat /tmp/code-$name) line=-
+  [ "$code" = 200 ] && read -r line < /tmp/answer-$name
   echo "$name $from $code \${line##* }"
-done
+done < /etc/lab/people
 `;
 const EIGHT = Array.from({length: 8}, (_, i) => 21 + i), OFFICE = ['ann', 'ben', 'cat', 'dan', 'eve', 'fay'];
 const one = 'you 10.0.1.10\n', eight = EIGHT.map(n => `p${n} 10.0.1.${n}\n`).join(''), office = OFFICE.map(name => `${name} 10.0.1.10\n`).join('');
