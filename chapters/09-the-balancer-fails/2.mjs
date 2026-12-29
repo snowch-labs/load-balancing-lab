@@ -1,6 +1,6 @@
 // 9.2 The program dies, the machine lives. Without a check keepalived goes on, so the address stays on lb for good.
 import { mountLesson } from '../../lesson.mjs';
-import { pair, keepalived, file, holds, held, SCRIPTS, script, START } from './shared.mjs';
+import { pair, keepalived, file, holds, held, settled, SCRIPTS, script, START } from './shared.mjs';
 
 const own = SCRIPTS + script('balancer_works', 'haproxy');
 mountLesson({
@@ -21,7 +21,7 @@ mountLesson({
     },
   },
   fix: {
-    scene: pair({lb: keepalived({state: 'MASTER', priority: 110, before: own}), after: [['lb', 'pkill haproxy']], ready: null}),
+    scene: pair({lb: keepalived({state: 'MASTER', priority: 110, before: own}), after: [['lb', 'pkill haproxy']], ready: settled('lb')}),
     hosts: ['lb', 'lb2', 'visitor'],
     rows: ['lb', 'lb2'],
     chips: [holds, 'pgrep haproxy', 'curl -s http://10.0.1.100/'],

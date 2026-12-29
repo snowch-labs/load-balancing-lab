@@ -2,7 +2,7 @@
 // the command takes a while on a slow computer. The next
 // visitor's first knock is lost, and is repeated after 1 s, 3 s and 7 s: lb2 has the address after about 3.4 s.
 import { mountLesson } from '../../lesson.mjs';
-import { pair, keepalived, file, holds, held } from './shared.mjs';
+import { pair, keepalived, file, holds, held, settled } from './shared.mjs';
 
 const NEW = '10.0.1.150';
 mountLesson({
@@ -24,7 +24,7 @@ mountLesson({
     },
   },
   fix: {
-    scene: pair({address: NEW, lb: keepalived({state: 'MASTER', priority: 110, address: NEW}), after: [['lb', 'ip link set eth0 down']], ready: null}),
+    scene: pair({address: NEW, lb: keepalived({state: 'MASTER', priority: 110, address: NEW}), after: [['lb', 'ip link set eth0 down']], ready: settled('lb2')}),
     hosts: ['lb2', 'lb', 'visitor'],
     rows: ['lb', 'lb2'],
     chips: [holds, 'cat /etc/keepalived/keepalived.conf', `curl -s -m 3 http://${NEW}/`],

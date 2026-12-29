@@ -16,6 +16,9 @@ Both balancers run HAProxy and keepalived. The spare has priority 100, the main 
 In the split of 9.3 the visitors differ from run to run: none to three went to lb2, and now and then one connection was cut. lb still hears lb2, and answers each message of
 the lower priority by telling the network again that the address is on lb. The text says only what was the same in every run, and the page shows both addresses after the run.
 
+A reload within about 0.1 s of keepalived's start left it stuck, without the address, in 3 of 7 tries; from 0.2 s on it always worked (17 of 17). So each scene to fix waits
+until keepalived has given out the address.
+
 ## Where it differs from the plan
 
 - **9.1, the fix.** The plan had different router numbers. With lb off, that fault does not show: lb2 takes the address all the same. So the shop has moved to a new address, and
