@@ -1,0 +1,25 @@
+=== intro
+<p>You take one server out, bring in a new version, and make sure that both changes last.</p>
+
+=== fix picture
+{"alt": "The balancer, lb, before three servers. web1 has the old version, web2 will be repaired, web3 has the new version.", "caption": "The plan for tonight", "right": [["web1", "old version"], ["web2", "repair"], ["web3", "new version"]]}
+
+=== fix
+<p><strong>Tonight web2 is repaired, and web3 has the new version.</strong> The balancer still sends each of the three a third of the visitors. Colleagues reload it several times a night, so what you change has to hold after a reload too.</p>
+<p><strong>Should work:</strong></p>
+<ul>
+<li>web2 gets no new visitors, but stays in the list for tomorrow.</li>
+<li>One visitor in five goes to web3, and the others go to web1.</li>
+<li>Both are still so after a reload.</li>
+</ul>
+<p class="step-how">Change the balancer's file or give it commands, as you think best. <strong>Check</strong> reloads the balancer itself, and then counts 20 visitors.</p>
+
+=== question
+<p>After a reload, the old HAProxy stays until its last visitor has gone. If somebody loads a very large file, that can take hours. A setting in the <code>global</code> part of the file gives the old HAProxy a longest time, after which it ends in any case.</p>
+<p>What is the setting called? Look in <a href="https://docs.haproxy.org/2.6/configuration.html">HAProxy's configuration manual</a>. It calls this way of ending a <strong>soft-stop</strong>, so search the page for that word.</p>
+
+=== manuals
+[{"tool": "HAProxy: configuration", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html"}, {"tool": "HAProxy: commands to the socket", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/management.html#9.3"}]
+
+=== done
+You can now take out a server, bring in a new version and change the settings while visitors keep coming.
