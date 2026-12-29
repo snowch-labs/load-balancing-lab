@@ -14,7 +14,7 @@ mountLesson({
       on: 'visitor', command: rush(), shows: /20 hello from web1\s+20 hello from web2\s+20 hello from web3/,
       async after({stat}) {
         const most = await stat('servers', {field: 'smax'});
-        return +most.web3 > 1 ? {text: `In your run, up to ${most.web3} of the six visitors were waiting at web3 at the same time.`} : {};
+        return +most.web3 > 1 ? {text: `In your run, there was a moment when ${+most.web3 >= 6 ? 'all' : most.web3 + ' of the'} six visitors were waiting at web3.`} : {};
       },
     },
   },

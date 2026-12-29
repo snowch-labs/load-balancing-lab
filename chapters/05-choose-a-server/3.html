@@ -27,7 +27,7 @@ web1 was drawn as often as chance wanted, but it was often the busier of the two
 web1 still gets a request when it is not the busier of the two, for example when nobody is waiting there.
 
 === run
-<p>This command asks for sixty pages, six at a time, and counts how many came from each server. <code>-Z</code> lets curl ask for several pages at once, and <code>--parallel-max</code> says how many. <code>--no-progress-meter</code> hides curl's table of progress.</p>
+<p>This command asks for sixty pages, six at a time, and counts how many came from each server. The option <code>-Z</code> lets curl ask for several pages at once, and <code>--parallel-max</code> says how many. The option <code>--no-progress-meter</code> hides curl's table of progress.</p>
 === command
 visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-60]' | sort | uniq -c
 
