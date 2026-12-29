@@ -50,7 +50,7 @@ dns: sed -i s/10.0.2.11/10.0.2.13/ /etc/lab/servers; pkill -HUP dnsmasq
 
 === fix
 <p><strong>web1 has old prices, so it was taken off the list.</strong> It still runs, and it still gets every third visitor.</p>
-<p><strong>Should work:</strong> a server that is taken off the list gets no more visitors after five seconds.</p>
+<p><strong>Should work:</strong> a server that is taken off the list gets no more visitors after three seconds.</p>
 <p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. A reload begins with a new list, so web1 goes at once, whatever the file says. So <strong>Check</strong> puts web1 on the list again, takes it off, and watches the visitors.</p>
 
 === manuals

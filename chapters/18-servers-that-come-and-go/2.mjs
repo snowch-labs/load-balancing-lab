@@ -1,9 +1,9 @@
 // 18.2 Servers come and go. One change of the list shows both: web3 joins after one or two seconds, web1 leaves after the hold time.
-// The example keeps an old address for 10 s, and the part to fix allows 5 s: copying the example's line does not pass.
+// The example keeps an old address for 10 s, and the part to fix allows 3 s: copying the example's line does not pass.
 import { mountLesson } from '../../lesson.mjs';
 import { found, listOf, setList, dnsmasq, places, inPlaces, untilUp, stays, LIST, address } from './shared.mjs';
 
-const ENOUGH = 7.5;     // seconds: the five that are asked for, and time for the name server and the balancer
+const ENOUGH = 7;       // seconds: the three that are asked for, and up to three on a slow device for the name server and the balancer
 let joined = 0, left = 0;
 
 mountLesson({
@@ -42,8 +42,7 @@ mountLesson({
       for (let i = 0; i < 40 && !all(); i++) { await pause(250); now = await inPlaces(on); }
       if (!all()) return '<p>All three servers were on the list for ten seconds, and the balancer did not use all of them. It needs a place for each server, and the address of the name server. Every web server has to run.</p>';
       await visitors(3, 10000);
-      await on('dns', setList([2, 3]));
-      const last = await stays({on, pause}, 1, ENOUGH);
+      const last = await stays({on, pause}, 1, ENOUGH, 'dns', setList([2, 3]));
       if (last > ENOUGH) return `<p>Check put web1 on the list and took it off again. ${Math.floor(last)} seconds later the balancer still sent visitors to web1. Which line says how long it keeps an address that is no longer on the list?</p>`;
       const list = (await visitors(8, 30000)).slice(2);         // the first two may have been on the way
       return list.length < 6 || list.some(v => v.code !== '200' || v.server === 'web1') ? '<p>web1 went in time, but not every visitor got a page from web2 or web3. Choose <strong>Check</strong> once more.</p>' : null;
