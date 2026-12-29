@@ -39,6 +39,7 @@ printf 'HTTP/1.1 %s\\r\\nContent-Length: %s\\r\\nConnection: close\\r\\n\\r\\n%s
 
 // One visitor after another: each puts tea in the basket, then pays, and sends back the cookies that it got. Each reports how paying went.
 const SHOPPERS = `#!/bin/bash
+trap '' PIPE      # a connection that is cut must not end this script
 mkfifo /tmp/.pause; exec 9<>/tmp/.pause
 ask() {
   code=000 who=-

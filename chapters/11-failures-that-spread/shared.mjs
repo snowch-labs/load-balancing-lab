@@ -4,6 +4,7 @@
 const STEADY = `#!/bin/bash
 # steady EVERY [NTH PATH]: a new visitor every EVERY ms, whether those before have their page or not. Every NTH asks for PATH.
 # One process does it all, because starting a program for each visitor would take most of a phone's time.
+trap '' PIPE      # a connection that is cut must not end this script
 mkfifo /tmp/.steady; exec 9<>/tmp/.steady
 declare -A since
 now() { t=$((\${EPOCHREALTIME/./} / 1000)); }
@@ -32,6 +33,7 @@ done
 `;
 // Forty visitors at once, for the checks (staysOpen).
 const CROWD = `#!/bin/bash
+trap '' PIPE      # a connection that is cut must not end this script
 for i in {1..40}; do exec {fd}<>/dev/tcp/10.0.1.1/80 && printf 'GET / HTTP/1.1\\r\\nHost: shop.example\\r\\nConnection: close\\r\\n\\r\\n' >&$fd; done
 sleep 12
 `;
