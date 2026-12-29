@@ -8,7 +8,7 @@ export const certificate = [
 ];
 
 // nginx on a web server: port 80 speaks HTTP/1.1. secure: port 443 too, HTTPS with HTTP/2. calls: /orders and /slow go to the
-// program below.
+// program below, and a finished answer ends with a status after the data, as in gRPC.
 export const nginx = ({page = 'hello from $hostname\\n', secure = false, calls = false} = {}) => `user www-data;
 worker_processes 1;
 pid /run/nginx.pid;
@@ -21,7 +21,7 @@ http {
 ${secure ? `    listen 443 ssl http2;
     ssl_certificate /etc/lab/shop.pem;
     ssl_certificate_key /etc/lab/shop.pem;
-` : ''}${calls ? '    location ~ ^/(orders|slow) { proxy_pass http://127.0.0.1:9000; proxy_buffering off; }\n' : ''}    location / { return 200 "${page}"; }
+` : ''}${calls ? '    location ~ ^/(orders|slow) { proxy_pass http://127.0.0.1:9000; proxy_buffering off; add_trailer grpc-status 0; }\n' : ''}    location / { return 200 "${page}"; }
   }
 }
 `;
