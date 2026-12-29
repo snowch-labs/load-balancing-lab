@@ -24,14 +24,14 @@ const keepalived = priority => `vrrp_instance shop {
 // A visitor who keeps one connection open. bash alone cannot choose the address that it comes from, so socat connects.
 const KEEP = `#!/bin/bash
 # keep ADDRESS FROM GAP: a visitor with the address FROM keeps one connection open, and asks for a page on it again and
-# again. When the connection breaks, or gives no answer, it reports an error and connects again.
+# again. When the connection breaks, or gives no answer for 20 s (on a slow machine TCP may try again late), it reports an error and connects again.
 say() { printf '\\035V %s %s %s\\037' "$1" "$2" $(((\${EPOCHREALTIME/./} - began) / 1000)) > /dev/ttyS0; }
 page() {
   local line
   printf 'GET / HTTP/1.1\\r\\nHost: shop.example\\r\\n\\r\\n' >&$out || return 1
-  read -r -t 8 line <&$in || return 1
-  while read -r -t 8 line <&$in; do [ "$line" = $'\\r' ] && break; done
-  read -r -t 8 body <&$in
+  read -r -t 20 line <&$in || return 1
+  while read -r -t 20 line <&$in; do [ "$line" = $'\\r' ] && break; done
+  read -r -t 20 body <&$in
 }
 while :; do
   began=\${EPOCHREALTIME/./}

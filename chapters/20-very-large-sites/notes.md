@@ -31,3 +31,6 @@ Tried in the guest on 2026-12-28 and 29, at full speed unless it says otherwise.
 ## Not sure
 
 - `sloppy_tcp` is named in the kernel's ipvs-sysctl document of 6.1, but has no entry of its own there. What the lesson says about it comes from the runs above.
+- In one of the test runs of 20.2 at half speed, while other tests ran beside it, the page called the run unusual. It did not come back in 9 runs at half speed. The visitor
+  then waited 8 s for an answer, which TCP's later and later retries can exceed on a slow machine; it waits 20 s now, and 9 of 9 runs at a third of the speed were usual.
+  That this was the cause is likely, not proven.
