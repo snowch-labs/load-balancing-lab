@@ -1,0 +1,63 @@
+=== intro
+<p>A rule in the kernel of lb shares out the visitors of 10.0.9.1. It sends them to web1, web2 and web3 in turn. No balancer program runs.</p>
+
+=== picture
+{"alt": "Visitors ask 10.0.9.1. Their connections come to lb, where a rule sends each one to web1, web2 or web3.", "middle": [["lb", "the rule"]]}
+
+=== read
+<p>Now the web server on web2 stops, while visitors keep coming. The machine web2 still runs, so it refuses each new connection at once: nothing listens at port 80.</p>
+
+=== question
+What do the visitors get while web2 is stopped?
+
+=== choice A
+A few of them get no page. Then the kernel stops using web2, and all get a page.
+=== choice B
+Every third visitor gets no page, as long as web2 is stopped.
+=== choice C
+All of them get a page: the kernel sees the refusal, and tries the next server.
+
+=== feedback A
+That needs something that checks the servers. The kernel only follows its rule, and web2 is still in it.
+=== feedback B
+The kernel follows its rule, and web2 is still in it. Nothing checks whether web2 works.
+=== feedback C
+The kernel does see the refusal, but only passes it on to the visitor. It has no second try.
+
+=== run
+<p>This command stops the web server on web2:</p>
+=== command
+web2: nginx -s stop
+
+=== why
+<p>This part of the rule chooses the server:</p>
+<pre class="code-block">numgen inc mod 3 map {
+  0 : 10.0.2.11 . 80,
+  1 : 10.0.2.12 . 80,
+  2 : 10.0.2.13 . 80
+}</pre>
+<ul>
+<li>The counter, <code>numgen</code>, goes up by one (<code>inc</code>) for each new connection. With <code>mod</code> and 3 it gives 0, 1, 2, and then 0 again.</li>
+<li>The <code>map</code> gives each number a server and a port. Number 1 is web2, whether web2 works or not.</li>
+</ul>
+<p>So something else has to notice that a server has stopped, and change the rule. In Kubernetes that is the work of three parts:</p>
+<ol>
+<li>The kubelet, a program on each machine, checks the copies of a program that run there. This is called a readiness probe, and it has to be set up.</li>
+<li>When a probe fails, Kubernetes takes the address of that copy out of a list, the EndpointSlice.</li>
+<li>When the list changes, kube-proxy writes new rules on every machine.</li>
+</ol>
+<p class="takeaway"><strong>Remember:</strong> the kernel follows its rule, and checks no server. Something else has to keep the rule right.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. To start web2 again, run <code>nginx</code> on web2.</p>
+
+=== fix picture
+{"alt": "The same network. web3 is off.", "caption": "Now web3 is off", "off": ["web3"], "middle": [["lb", "the rule"]]}
+
+=== fix
+<p><strong>Now web3 is off, for a repair.</strong> The whole machine is off, so nothing refuses the connection. Every third visitor waits three seconds and gives up.</p>
+<p><strong>Should work:</strong> every visitor gets a page from web1 or web2, while web3 is off.</p>
+<p class="step-how">Nothing changes the rule for you here. Correct the rule file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "nft", "version": "1.0.6", "docs": "https://manpages.debian.org/bookworm/nftables/nft.8.en.html"}, {"tool": "Kubernetes: readiness probes", "version": "", "docs": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#readiness-probe"}]
