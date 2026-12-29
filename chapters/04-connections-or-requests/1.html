@@ -1,0 +1,62 @@
+=== intro
+<p>A shop has three web servers behind a <strong>load balancer</strong>, the program HAProxy on the host lb. The balancer sends new connections to web1, web2 and web3 in turn.</p>
+
+=== picture
+{"alt": "A visitor connects to the balancer, lb, which has three servers behind it: web1, web2 and web3."}
+
+=== read
+<p>This balancer works in <strong>TCP mode</strong>. It passes on the bytes of each connection, and does not read what they say.</p>
+<p>A visitor now asks for three pages: shoes, hats and bags. The program <code>curl</code> opens one connection, and keeps it open for all three.</p>
+
+=== question
+Which servers answer?
+
+=== choice A
+Three servers, one page each.
+=== choice B
+One server answers all three.
+=== choice C
+Only the first page comes. For the next one, the visitor has to connect again.
+
+=== feedback A
+The balancer takes turns with connections, and here there was only one. It did not see that three requests went through it.
+=== feedback B
+The balancer chose a server once, when the connection was opened. Everything after that went to the same server.
+=== feedback C
+A connection can carry many requests, one after another. All three went through the same one, to the same server.
+
+=== run
+<p>The visitor asks for the three pages. Each server puts its own name on the page. The option <code>-s</code> stops curl from showing its progress.</p>
+=== command
+visitor: curl -s shop.example/shoes shop.example/hats shop.example/bags
+
+=== why
+<ol>
+<li><strong>The visitor opened a connection.</strong> The balancer chose the next server, and opened a connection to it.</li>
+<li><strong>Bytes went both ways.</strong> The balancer copied them from one connection to the other. That they were three requests for pages, it did not notice.</li>
+<li><strong>The next connection gets the next server.</strong> Run it again, and another server answers all three.</li>
+</ol>
+<p>These lines in the balancer's file set the mode:</p>
+<pre class="code-block">defaults
+  mode tcp</pre>
+<p>What stands under <code>defaults</code> holds for every <code>frontend</code> (where visitors come in) and every <code>backend</code> (a group of servers) below it. One of these can also have a <code>mode</code> line of its own, which then counts instead. A frontend and its backend need the same mode.</p>
+<p>The other mode is <code>http</code>. There the balancer reads every request, and refuses what is not HTTP, the language of web pages. TCP mode carries any language, because it reads none.</p>
+<p>TCP is a protocol of layer 4 in the usual model of networks, so this is also called <strong>layer 4 balancing</strong>.</p>
+<p class="takeaway"><strong>Remember:</strong> in TCP mode the balancer chooses a server once for each connection, and does not know what the bytes mean.</p>
+
+=== try
+<p>Ask for three pages with three commands. Each command opens a connection of its own, so the servers take turns.</p>
+
+=== fix picture
+{"alt": "The same network with a fourth host behind the balancer: inside, where the store runs.", "right": ["web1", "web2", "web3", ["inside", "the store"]], "caption": "Now with a store of data"}
+
+=== fix
+<p><strong>The shop also has a store of data on the host inside.</strong> The store is the program Redis. It listens on port 6379, and speaks a language of its own, not HTTP. The visitor reaches it through the same balancer, but gets an error:</p>
+<pre class="code-block">visitor# redis-cli -h shop.example ping
+Error: Protocol error, got "H" as reply type byte</pre>
+<p>That "H" is the first letter of an answer in HTTP, which came from the balancer.</p>
+<p><strong>Should work:</strong> the store answers <code>PONG</code>, and the shop's pages still come.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. To try it, open <strong>Terminals</strong> below the file. Then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: mode", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-mode"}, {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html"}]
