@@ -1,0 +1,58 @@
+=== intro
+<p>The shop has a sale. The address of a page chooses its server here, so that each page always comes from the same one. But today everybody asks for the same page.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3."}
+
+=== read
+<p>This is how the balancer chooses. The hash is a number that it works out from the address of the page, and it leads to one server:</p>
+<pre class="code-block">  balance uri
+  hash-type consistent</pre>
+<p>Six visitors at a time ask for <code>/sale</code>. A server needs about a third of a second for it.</p>
+
+=== question
+Which servers send the page?
+
+=== choice A
+All three, about twenty times each.
+=== choice B
+One server until it is busy, and then the others help.
+=== choice C
+One server, all sixty times.
+
+=== feedback A
+The balancer does not share out the visitors here. The address chooses the server, and all sixty requests had the same address.
+=== feedback B
+The hash does not look at how busy a server is. It gave the same server for all sixty requests, while the other two had nothing to do.
+=== feedback C
+The same address gives the same hash, and the hash does not look at how busy a server is. So the other two had nothing to do.
+
+=== run
+<p>This command asks for the page sixty times, six at a time, and counts how many answers came from each server. <code>-Z</code> lets curl ask several times at once, and <code>--parallel-max</code> says how many. <code>--no-progress-meter</code> hides curl's table of progress. The balancer leaves out the question mark and what follows it when it works out the hash.</p>
+=== command
+visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/sale?[1-60]' | sort | uniq -c
+
+=== why
+<ol>
+<li><strong>All requests had the same address,</strong> so the hash led all of them to web1.</li>
+<li><strong>web2 and web3 did not help,</strong> although they had nothing to do.</li>
+</ol>
+<p>A limit can change that. It stands in the backend too:</p>
+<pre class="code-block">  hash-balance-factor 150</pre>
+<p>The number is a percentage of the <strong>average</strong>. Six requests at a time on three servers are two each on average. With 150, a server may have one and a half times that: three at a time. When it has them, the next request goes to another server.</p>
+<p>So a popular page comes from more than one server, and a page that few people want still comes from its own. The number has to be above 100. Without the line there is no limit. The limit works only with a consistent hash.</p>
+<p class="takeaway"><strong>Remember:</strong> a hash alone can send all the work to one server. A limit lets the others help when that server has too much.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. Ask for another page than <code>/sale</code> sixty times. Does it come from the same server?</p>
+
+=== fix picture
+{"alt": "The same network, with another file on the balancer.", "caption": "The shop to fix"}
+
+=== fix
+<p><strong>Somebody has already set a limit in this file.</strong> But web1 still sends <code>/sale</code> every time, to all six visitors, and web2 and web3 do nothing.</p>
+<p><strong>Should work:</strong> at least one other server helps with <code>/sale</code>, and a page that few people want still comes from one server.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: hash-balance-factor", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-hash-balance-factor"}, {"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}]

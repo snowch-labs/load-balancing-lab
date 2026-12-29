@@ -1,0 +1,56 @@
+=== intro
+<p>The balancer sends visitors to web1, web2 and web3 in turn. But web3 has become slow: it needs almost a second for each page. The other two answer much faster.</p>
+
+=== picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3. web3 is slow.", "right": ["web1", "web2", ["web3", "slow"]]}
+
+=== read
+<p>Six visitors use the shop at the same time. As soon as one has a page, the next request comes. The balancer's file says how to choose a server:</p>
+<pre class="code-block">  balance roundrobin</pre>
+
+=== question
+Of sixty requests, how many go to the slow web3?
+
+=== choice A
+Only a few, because web3 is often still busy when its turn comes.
+=== choice B
+Twenty, as many as to each of the other two.
+=== choice C
+None, once the balancer has noticed that web3 is slow.
+
+=== feedback A
+In turn means in turn: the balancer does not look whether a server is still busy. So web3 got a third of the requests.
+=== feedback B
+In turn means in turn. The balancer does not look whether a server is still busy, so web3 got as many requests as the others.
+=== feedback C
+The health check only finds servers that do not work. web3 works, but slowly, so the balancer went on sending it a third of the requests.
+
+=== run
+<p>This command asks for sixty pages, six at a time, and counts how many came from each server. <code>-Z</code> lets curl ask for several pages at once, and <code>--parallel-max</code> says how many. <code>--no-progress-meter</code> hides curl's table of progress.</p>
+=== command
+visitor: curl -s --no-progress-meter -Z --parallel-max 6 'http://shop.example/?[1-60]' | sort | uniq -c
+
+=== why
+<ol>
+<li><strong>Every third request went to web3,</strong> also when earlier ones were still waiting there.</li>
+<li><strong>The visitors piled up at web3.</strong> web1 and web2 were soon ready, and then had little to do.</li>
+</ol>
+<p>Another way to choose looks at how busy the servers are:</p>
+<pre class="code-block">  balance leastconn</pre>
+<p>The name is short for "least connections". Each request goes to the server that has the fewest open connections at that moment. At a slow server connections stay open longer, so it gets fewer new ones. When we tried the same sixty requests with it, web3 never got more than 6.</p>
+<p>The balancer does not measure speed. It only counts who is still waiting, and that is enough.</p>
+<p class="takeaway"><strong>Remember:</strong> in turn gives every server the same number of requests. Fewest connections gives a slow server less.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. On lb, the second command shows how many connections each server has now, and the most that it has had at once.</p>
+
+=== fix picture
+{"alt": "The same network. Now web2 is slow.", "caption": "Now web2 is slow", "right": ["web1", ["web2", "slow"], "web3"]}
+
+=== fix
+<p><strong>Now web2 is slow, and a third of the visitors have to wait for it.</strong> Tomorrow it may be another server.</p>
+<p><strong>Should work:</strong> the balancer sends clearly fewer visitors to a server that is slow, without being told which one it is.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Watch the visitors below it, and then choose <strong>Check</strong>.</p>
+
+=== manuals
+[{"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}]

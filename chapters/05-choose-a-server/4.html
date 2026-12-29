@@ -1,0 +1,57 @@
+=== intro
+<p>Each web server keeps the pages that it has made in its memory, so that it can send them again quickly. That helps only when the same page is always asked from the same server.</p>
+
+=== read
+<p>So the balancer now works out a number from the address of the page, called a <strong>hash</strong>, and the number chooses the server. The same address always gives the same number:</p>
+<pre class="code-block">  balance uri</pre>
+<p>These are nine pages of the shop, and their servers:</p>
+<pre class="code-block">web1: /shoes  /boots   /books
+web2: /games  /gloves  /bikes
+web3: /hats   /belts   /skirts</pre>
+
+=== question
+Then web3 stops, and the balancer has noticed it. Which pages now come from another server than before?
+
+=== choice A
+Only the three pages of web3.
+=== choice B
+The three pages of web3, and also some pages of web1 and web2.
+=== choice C
+None. The pages of web3 give an error until it is back.
+
+=== feedback A
+That would be best, but this hash does not do it. With two servers instead of three, the same number often leads to another server.
+=== feedback B
+The numbers were shared among three servers, and now among two. So also pages whose server still runs got another one.
+=== feedback C
+The balancer uses only servers that work, so all nine pages still come. But they do not all come from the server that had them before.
+
+=== run
+<p>web3 has stopped. A small script of this lesson asks for the nine pages with curl. For each page it prints the server from before, when all three servers worked, and the server now.</p>
+=== command
+visitor: /etc/lab/pages
+
+=== why
+<ol>
+<li><strong>The balancer has a list of the servers that work.</strong> The hash of the address chooses a place in this list.</li>
+<li><strong>The list became shorter.</strong> With two places instead of three, the same hash often leads to another place. So pages moved that had nothing to do with web3.</li>
+</ol>
+<p>Each page that moved has to be made again by its new server. On a large site, that is much work at the worst moment, just when a server is missing.</p>
+<p>One more line, below the one that begins with <code>balance</code>, changes it:</p>
+<pre class="code-block">  hash-type consistent</pre>
+<p>Now each server has fixed places on a ring, and the hash of an address is a point on that ring. The page belongs to the next server on the ring. When a server stops, only its own places are gone, so only its own pages go to another server.</p>
+<p class="takeaway"><strong>Remember:</strong> a hash keeps a page on one server. A consistent hash keeps it there also when another server stops.</p>
+
+=== try
+<p>Choose a host, then type a command or tap one. To start web3 again, run <code>nginx</code> on web3. After a few seconds, ask for the pages once more: do they come back to their old servers?</p>
+
+=== fix picture
+{"alt": "Visitors come to the balancer, lb, which passes each one to web1, web2 or web3. All three work.", "caption": "All three servers work"}
+
+=== fix
+<p><strong>All three servers work here. Tonight, web2 will be stopped for a repair.</strong> With this file, pages of web1 and web3 would move too.</p>
+<p><strong>Should work:</strong> each page always comes from the same server, and when a server stops, only the pages of that server move.</p>
+<p class="step-how">Correct the balancer's file and choose <strong>Reload</strong>. Then choose <strong>Check</strong>: it takes web2 away for a moment, and looks which pages move.</p>
+
+=== manuals
+[{"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance"}, {"tool": "HAProxy: hash-type", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-hash-type"}]

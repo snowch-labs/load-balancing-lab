@@ -1,0 +1,11 @@
+{
+ "needs": "You need to know what a balancer does, and how a frontend and a backend look in HAProxy's file.",
+ "lessons": [
+  {"title": "In turn, and by weight", "objective": "Give a larger server a larger share of the visitors."},
+  {"title": "Fewest connections", "objective": "Send visitors to the server that is least busy, so that they do not pile up at a slow one."},
+  {"title": "The better of two", "objective": "See how two servers drawn by chance are enough to avoid a busy one."},
+  {"title": "The same page from the same server", "objective": "Keep pages on their servers when one server stops."},
+  {"title": "One page that everybody wants", "objective": "Limit how much of the work one server gets when one page is very popular."}
+ ],
+ "task": {"title": "The photo shop", "objective": "Choose the settings for three servers that keep photos in memory."}
+}
