@@ -56,6 +56,9 @@ Visits to 10.0.9.1, one after another. The newest is on the right.
 <p>A rule can also calculate its number from a part of each packet. The <a href="?manual=nft.8&manual-at=hash-expressions" data-manual-page="nft.8" data-manual-anchor="hash-expressions">manual of nft</a> explains how, in its part on hash expressions.</p>
 <p><strong>Done when:</strong> each person always comes to the same server, and the people are shared between at least two servers. This must still hold after a server has left the rule and come back, and the Service must still leave out a server that is not ready. <strong>Check</strong> makes web3 not ready for a moment.</p>
 
+=== visitors 3
+Visits to 10.0.9.1 by the eight people, each time one of them at random. The newest is on the right.
+
 === hint 3.1
 <p>The question at the end of <a href="../../lessons/19-task/">task 19</a> was about this. On visitor, the chip with <code>ask</code> lets each of the eight people visit once, and shows their server.</p>
 
@@ -78,6 +81,9 @@ touch /srv/ready</pre><p>Did anything in the rule change, other than the map?</p
 <p>A firm now buys at the shop all day. Six people in its office visit it, and the office's router gives all of them one address, 10.0.1.10. Each of them has a browser that keeps cookies. The eight people of step 3 are gone.</p>
 <p>A file for HAProxy is ready on lb, at <code>/etc/haproxy/haproxy.cfg</code>, but HAProxy does not run. The Service is as you left it. Decide which balancer can do this job, and let it have the visitors of 10.0.9.1.</p>
 <p><strong>Done when:</strong> each person in the office always comes back to the same server, the office is shared between at least two servers, and nobody gets an error when the web server on web2 stops. <strong>Check</strong> stops it for a moment.</p>
+
+=== visitors 4
+Visits to 10.0.9.1 by the six people of the office, each time one of them at random. The newest is on the right.
 
 === hint 4.1
 <p>What can each balancer see of a person? The rule in the kernel sees packets: addresses and ports. <a href="../../lessons/21-3/">Lesson 21.3</a> had such an office.</p>
