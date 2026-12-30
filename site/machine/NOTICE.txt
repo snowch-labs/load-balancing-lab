@@ -1,129 +1,70 @@
 Third-party software in the lessons of the course
 
-libv86.js, v86.wasm: the v86 emulator, version 0.5.530, BSD-2-Clause licence. https://github.com/copy/v86
-seabios.bin, vgabios.bin: SeaBIOS rel-1.16.2 and its VGA BIOS, GNU LGPL version 3. https://www.seabios.org/ and
-https://github.com/copy/v86/tree/master/bios
-lab.bin.gz: a saved state of a running Debian 12 (bookworm) i386 system: the Linux kernel (GNU GPL version 2), HAProxy (GNU GPL
-version 2 or later, with an exception for OpenSSL), nginx (BSD-2-Clause), Redis, keepalived, dnsmasq and the other Debian
-packages below, each under its own licence. It was built by guest/build-image.sh in
-https://github.com/snowch-labs/load-balancing-lab from Debian's binary packages.
+Every lesson runs the files of this folder: the v86 emulator, its BIOS files and one saved state of the emulated
+machine.
 
-The packages in the guest: binary package, version, source package, source version. The source of each is at
-https://snapshot.debian.org/package/SOURCE/VERSION/ and at https://sources.debian.org/
+The complete source of every program in these files whose licence asks for it, and of v86, whose licence does not,
+is on this course's release source-2026-12-30:
+https://github.com/snowch-labs/load-balancing-lab/releases/tag/source-2026-12-30
+SOURCE.txt in this folder lists each source file with its size, SHA-256 and address:
+https://snowch-labs.github.io/load-balancing-lab/machine/SOURCE.txt
+sources.json in https://github.com/snowch-labs/load-balancing-lab says which file is the source of which part, and
+how each was checked against Debian's signed archive or the upstream project's commit.
 
-# The Debian packages whose files are in the guest. Each line: binary package, its version, its source
-# package, the source version. Written by guest/build-image.sh in the same build as the guest
-# image (initrd.img and bzImage), from these archives (the Date of each archive's InRelease file):
-#   deb.debian.org/debian-security bookworm-security: Mon, 28 Dec 2026 21:18:03 UTC
-#   deb.debian.org/debian bookworm-updates: Mon, 28 Dec 2026 20:12:58 UTC
-#   deb.debian.org/debian bookworm: Sat, 11 Jul 2026 10:16:37 UTC
-# Base image: debian:bookworm (linux/386), Debian 12.15.
-# Built at 20261228T231353Z. To repeat the build, run it with
-# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the
-# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/
-apache2-utils 2.4.72-1~deb12u1 apache2 2.4.72-1~deb12u1
-bash 5.2.15-2+b13 bash 5.2.15-2
-busybox-static 1:1.35.0-4+deb12u1+b1 busybox 1:1.35.0-4+deb12u1
-coreutils 9.1-1 coreutils 9.1-1
-curl 7.88.1-10+deb12u15 curl 7.88.1-10+deb12u15
-dash 0.5.12-2 dash 0.5.12-2
-dnsmasq-base 2.90-4~deb12u2 dnsmasq 2.90-4~deb12u2
-haproxy 2.6.12-1+deb12u4 haproxy 2.6.12-1+deb12u4
-hostname 3.23+nmu1 hostname 3.23+nmu1
-iproute2 6.1.0-3 iproute2 6.1.0-3
-iputils-ping 3:20221126-1+deb12u1 iputils 3:20221126-1+deb12u1
-ipvsadm 1:1.31-1 ipvsadm 1:1.31-1
-keepalived 1:2.2.7-1+b2 keepalived 1:2.2.7-1
-kmod 30+20221128-1 kmod 30+20221128-1
-libapr1 1.7.2-3+deb12u1 apr 1.7.2-3+deb12u1
-libaprutil1 1.6.3-1+deb12u1 apr-util 1.6.3-1+deb12u1
-libatomic1 12.2.0-14+deb12u1 gcc-12 12.2.0-14+deb12u1
-libblkid1 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
-libbpf1 1:1.1.2-0+deb12u1 libbpf 1.1.2-0+deb12u1
-libbrotli1 1.0.9-2+deb12u1 brotli 1.0.9-2+deb12u1
-libbsd0 0.11.7-2 libbsd 0.11.7-2
-libc6 2.36-9+deb12u15 glibc 2.36-9+deb12u15
-libcap2 1:2.66-4+deb12u3+b1 libcap2 1:2.66-4+deb12u3
-libcom-err2 1.47.0-2+b2 e2fsprogs 1.47.0-2
-libcrypt1 1:4.4.33-2 libxcrypt 1:4.4.33-2
-libcurl4 7.88.1-10+deb12u15 curl 7.88.1-10+deb12u15
-libdbus-1-3 1.14.10-1~deb12u2 dbus 1.14.10-1~deb12u2
-libedit2 3.1-20221030-2 libedit 3.1-20221030-2
-libelf1 0.188-2.1 elfutils 0.188-2.1
-libexpat1 2.5.0-1+deb12u6 expat 2.5.0-1+deb12u6
-libffi8 3.4.4-1 libffi 3.4.4-1
-libgcc-s1 12.2.0-14+deb12u1 gcc-12 12.2.0-14+deb12u1
-libgcrypt20 1.10.1-3+deb12u1 libgcrypt20 1.10.1-3+deb12u1
-libglib2.0-0 2.74.6-2+deb12u9 glib2.0 2.74.6-2+deb12u9
-libgmp10 2:6.2.1+dfsg1-1.1 gmp 2:6.2.1+dfsg1-1.1
-libgnutls30 3.7.9-2+deb12u7 gnutls28 3.7.9-2+deb12u7
-libgpg-error0 1.46-1 libgpg-error 1.46-1
-libgssapi-krb5-2 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
-libhogweed6 3.8.1-2 nettle 3.8.1-2
-libidn2-0 2.3.3-1+b1 libidn2 2.3.3-1
-libjansson4 2.14-2 jansson 2.14-2
-libjemalloc2 5.3.0-1 jemalloc 5.3.0-1
-libk5crypto3 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
-libkeyutils1 1.6.3-2 keyutils 1.6.3-2
-libkrb5-3 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
-libkrb5support0 1.20.1-2+deb12u5 krb5 1.20.1-2+deb12u5
-libldap-2.5-0 2.5.13+dfsg-5 openldap 2.5.13+dfsg-5
-liblua5.3-0 5.3.6-2 lua5.3 5.3.6-2
-liblz4-1 1.9.4-1 lz4 1.9.4-1
-liblzf1 3.6-3 liblzf 3.6-3
-liblzma5 5.4.1-1+deb12u2 xz-utils 5.4.1-1+deb12u2
-libmd0 1.0.4-2 libmd 1.0.4-2
-libmnl0 1.0.4-3 libmnl 1.0.4-3
-libmount1 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
-libnetfilter-conntrack3 1.0.9-3 libnetfilter-conntrack 1.0.9-3
-libnettle8 3.8.1-2 nettle 3.8.1-2
-libnfnetlink0 1.0.2-2 libnfnetlink 1.0.2-2
-libnftables1 1.0.6-2+deb12u2 nftables 1.0.6-2+deb12u2
-libnftnl11 1.2.4-2 libnftnl 1.2.4-2
-libnghttp2-14 1.52.0-1+deb12u3 nghttp2 1.52.0-1+deb12u3
-libnl-3-200 3.7.0-0.2+b1 libnl3 3.7.0-0.2
-libnl-genl-3-200 3.7.0-0.2+b1 libnl3 3.7.0-0.2
-libnsl2 1.3.0-2 libnsl 1.3.0-2
-libopentracing-c-wrapper0 1.1.3-3+b1 opentracing-c-wrapper 1.1.3-3
-libopentracing1 1.6.0-4 opentracing-cpp 1.6.0-4
-libp11-kit0 0.24.1-2 p11-kit 0.24.1-2
-libpcap0.8 1.10.3-1 libpcap 1.10.3-1
-libpci3 1:3.9.0-4 pciutils 1:3.9.0-4
-libpcre2-8-0 10.42-1+deb12u2 pcre2 10.42-1+deb12u2
-libperl5.36 5.36.0-7+deb12u4 perl 5.36.0-7+deb12u4
-libpopt0 1.19+dfsg-1 popt 1.19+dfsg-1
-libproc2-0 2:4.0.2-3 procps 2:4.0.2-3
-libpsl5 0.21.2-1 libpsl 0.21.2-1
-librtmp1 2.4+20151223.gitfa8646d.1-2+b2 rtmpdump 2.4+20151223.gitfa8646d.1-2
-libsasl2-2 2.1.28+dfsg-10+deb12u1 cyrus-sasl2 2.1.28+dfsg-10+deb12u1
-libselinux1 3.4-1+b6 libselinux 3.4-1
-libsensors5 1:3.6.0-7.1 lm-sensors 1:3.6.0-7.1
-libsnmp40 5.9.3+dfsg-2+deb12u1 net-snmp 5.9.3+dfsg-2+deb12u1
-libssh2-1 1.10.0-3+deb12u1 libssh2 1.10.0-3+deb12u1
-libssl3 3.0.22-1~deb12u2 openssl 3.0.22-1~deb12u2
-libstdc++6 12.2.0-14+deb12u1 gcc-12 12.2.0-14+deb12u1
-libsystemd0 252.39-1~deb12u2 systemd 252.39-1~deb12u2
-libtasn1-6 4.19.0-2+deb12u1 libtasn1-6 4.19.0-2+deb12u1
-libtinfo6 6.4-4 ncurses 6.4-4
-libtirpc3 1.3.3+ds-1 libtirpc 1.3.3+ds-1
-libudev1 252.39-1~deb12u2 systemd 252.39-1~deb12u2
-libunistring2 1.0-2 libunistring 1.0-2
-libuuid1 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
-libwrap0 7.6.q-32 tcp-wrappers 7.6.q-32
-libxtables12 1.8.9-2 iptables 1.8.9-2
-libzstd1 1.5.4+dfsg2-5+deb12u1 libzstd 1.5.4+dfsg2-5+deb12u1
-linux-image-6.1.0-59-686 6.1.195-1 linux-signed-i386 6.1.195+1
-mount 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
-nfs-common 1:2.6.2-4+deb12u1 nfs-utils 1:2.6.2-4+deb12u1
-nfs-kernel-server 1:2.6.2-4+deb12u1 nfs-utils 1:2.6.2-4+deb12u1
-nftables 1.0.6-2+deb12u2 nftables 1.0.6-2+deb12u2
-nginx 1.22.1-9+deb12u12 nginx 1.22.1-9+deb12u12
-openssl 3.0.22-1~deb12u2 openssl 3.0.22-1~deb12u2
-procps 2:4.0.2-3 procps 2:4.0.2-3
-redis-server 5:7.0.15-1~deb12u10 redis 5:7.0.15-1~deb12u10
-redis-tools 5:7.0.15-1~deb12u10 redis 5:7.0.15-1~deb12u10
-socat 1.7.4.4-2 socat 1.7.4.4-2
-tcpdump 4.99.3-1 tcpdump 4.99.3-1
-tini 0.19.0-1+b3 tini 0.19.0-1
-util-linux 2.38.1-5+deb12u4 util-linux 2.38.1-5+deb12u4
-zlib1g 1:1.2.13.dfsg-1+deb12u1 zlib 1:1.2.13.dfsg-1+deb12u1
+libv86.js and v86.wasm
+  The v86 emulator, version 0.5.530, by the v86 contributors: the two files of the npm package v86 0.5.530,
+  unchanged. That version was built from commit 02983caf881d0f6b45552d112bf71487185ec33f of v86
+  (git describe: 0.5-530-g02983caf). BSD-2-Clause licence: see LICENSE-v86.txt.
+  The two files also hold code under other licences, whose notices are in LICENSE-v86.txt too: in libv86.js,
+  the floppy disk controller, with parts ported from QEMU (MIT); in v86.wasm, zstd's decompressor (BSD-3-Clause,
+  or GNU GPL version 2), Berkeley SoftFloat (BSD-3-Clause), and Rust's standard library with the crates it uses
+  (MIT, or Apache-2.0).
+  Source: https://github.com/copy/v86/tree/02983caf881d0f6b45552d112bf71487185ec33f
+
+seabios.bin and vgabios.bin
+  SeaBIOS rel-1.16.2 and its VGA BIOS, unchanged from the v86 repository (bios/seabios.bin and bios/vgabios.bin).
+  GNU LGPL version 3. The two files are the same at v86's commit 02983caf above and at commit
+  b8a39b11dd2076870699e6cac053556271b9bfab, which put them there. That commit's bios/fetch-and-build-seabios.sh
+  built both from SeaBIOS's tag rel-1.16.2, commit ea1b7a0733906b8425d948ae94fba63c32b1d425 (seabios.bin names it:
+  rel-1.16.2-0-gea1b7a0), with that commit's bios/seabios.config. Later commits of v86 up to 02983caf changed
+  bios/seabios.config without building the two files again, so their configuration is the one at b8a39b11.
+  SeaBIOS's source at that tag: https://www.seabios.org/ (git.seabios.org, tag rel-1.16.2), also at
+  https://github.com/coreboot/seabios/tree/ea1b7a0733906b8425d948ae94fba63c32b1d425
+  The configuration and the build script: https://github.com/copy/v86/tree/b8a39b11dd2076870699e6cac053556271b9bfab/bios
+
+lab.bin.gz
+  A saved state of the emulated machine, which holds SeaBIOS and its VGA BIOS (above) in its memory, and a running
+  Debian 12 (bookworm) i386 system: the Linux kernel 6.1.0-59-686 (GNU GPL version 2; Debian's source package
+  linux 6.1.195-1), BusyBox 1.35.0 (GNU GPL version 2), the GNU C library 2.36 (GNU LGPL version 2.1 or later),
+  HAProxy 2.6.12 (GNU GPL version 2 or later, and GNU LGPL version 2.1 for its headers), keepalived 2.2.7 (GNU GPL
+  version 2 or later), dnsmasq 2.90 (GNU GPL version 2 or 3), iproute2, nftables, ipvsadm, tcpdump, socat, kmod,
+  procps, util-linux, bash, dash and coreutils (GNU GPL), nginx 1.22.1 (BSD-2-Clause), Redis 7.0.15 (BSD-3-Clause),
+  curl (the curl licence, of the MIT kind), OpenSSL 3.0 (Apache-2.0) and the libraries they use, each under its own
+  licence.
+  The machine was built by guest/build-image.sh in https://github.com/snowch-labs/load-balancing-lab from Debian's
+  binary packages, on 28 December 2026 (at 20261228T231818Z), from the Debian 12 archive of that day. Every Debian
+  package with files in the guest, with its version and its source package and source version, is listed in
+  https://github.com/snowch-labs/load-balancing-lab/blob/main/guest/packages.txt
+  That list was written by the same build as the guest in this saved state. It was corrected by hand on 30 December
+  2026, and the guest is unchanged: the kernel's line now names the kernel's source package, linux 6.1.195-1, in the
+  place of linux-signed-i386 6.1.195+1 (that package holds only the kernel's signatures and packaging; its source is
+  on the release too), and five packages whose files are in the guest were added: libtirpc-common, netbase and
+  nginx-common (/etc/netconfig, /etc/protocols, /etc/services and /etc/nginx/mime.types), and libc6-dev and
+  libgcc-12-dev, because the course's small program newseed is linked statically with their libc.a and libgcc.
+  busybox-static is linked statically with the GNU C library of Debian's glibc 2.36-9+deb12u14, as its package says
+  (Built-Using); that source is on the release too.
+  The copyright file of each of these packages, and the licence texts that they name, are in LICENCES-guest.txt in
+  this folder: https://snowch-labs.github.io/load-balancing-lab/machine/LICENCES-guest.txt
+  Each source package is on the release above. To fetch it from Debian too, open
+  https://snapshot.debian.org/package/SOURCE/VERSION/ with the source package and source version from the list, for
+  example https://snapshot.debian.org/package/haproxy/2.6.12-1+deb12u4/
+
+newseed, init and the guest's settings and scripts are the course's own, under the MIT licence. Their source and the
+build scripts are in https://github.com/snowch-labs/load-balancing-lab (guest/), and on the release above.
+newseed.c and the command that builds it are there, so newseed can be linked again with another C library.
+
+To report a missing source or a licence problem:
+  - Report a concern or missing source, in private, by the route that shared's licence policy gives:
+    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern
+  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):
+    https://github.com/snowch-labs/load-balancing-lab/issues/new

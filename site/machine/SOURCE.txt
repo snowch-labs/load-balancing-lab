@@ -1,0 +1,317 @@
+The source of the programs in this folder
+
+Written by tools/source_release.py from sources.json in https://github.com/snowch-labs/load-balancing-lab
+Every file below is on the release source-2026-12-30 of that repository:
+  https://github.com/snowch-labs/load-balancing-lab/releases/tag/source-2026-12-30
+Each line: the file's SHA-256, its size in bytes and its address. sources.json says, for each part of each
+binary, its licence, which source is its own and how that source was verified.
+
+lab.bin.gz (SHA-256 5abd83ee56f428ffd24f9e8e748bf5fb6b5737cb92e38b5751d0dc31e8c68b0d)
+
+  debian:apache2 2.4.72-1~deb12u1: Debian's source package apache2 2.4.72-1~deb12u1, unchanged: its files in the folder apache2_2.4.72-1_deb12u1/ of the tar
+    4a5b3c256f434ef6169f4ad38bc93d0be9f4399a6bd0fdaf1b4098fa1935deb0    11980800  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_apache2_2.4.72-1_deb12u1.tar
+
+  debian:apr 1.7.2-3+deb12u1: Debian's source package apr 1.7.2-3+deb12u1, unchanged: its files in the folder apr_1.7.2-3_deb12u1/ of the tar
+    34257993b8604c6a1f5fc36398119e7850667cfdac9be4ac45d0e59b2409ab38      952320  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_apr_1.7.2-3_deb12u1.tar
+
+  debian:apr-util 1.6.3-1+deb12u1: Debian's source package apr-util 1.6.3-1+deb12u1, unchanged: its files in the folder apr-util_1.6.3-1_deb12u1/ of the tar
+    70290b2ec5fd397c0796ab39f845adcedb89002ebacb2dcb58f878a228701c80      788480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_apr-util_1.6.3-1_deb12u1.tar
+
+  debian:bash 5.2.15-2: Debian's source package bash 5.2.15-2, unchanged: its files in the folder bash_5.2.15-2/ of the tar
+    fe5cd9786c506b9091798d78f36f02a199da6cdbb3ec234f213b4f0634c54709    10106880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_bash_5.2.15-2.tar
+
+  debian:brotli 1.0.9-2+deb12u1: Debian's source package brotli 1.0.9-2+deb12u1, unchanged: its files in the folder brotli_1.0.9-2_deb12u1/ of the tar
+    d9db7eb71f45da5181f29af8ce5af9933eacb79bf9386465868e32e5798545a2      501760  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_brotli_1.0.9-2_deb12u1.tar
+
+  debian:busybox 1:1.35.0-4+deb12u1: Debian's source package busybox 1:1.35.0-4+deb12u1, unchanged: its files in the folder busybox_1_1.35.0-4_deb12u1/ of the tar
+    2e085a58c96aed45f588bd72f4e772bb861a147c99338d1e795c01730c91c0fe     2560000  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_busybox_1_1.35.0-4_deb12u1.tar
+
+  debian:coreutils 9.1-1: Debian's source package coreutils 9.1-1, unchanged: its files in the folder coreutils_9.1-1/ of the tar
+    883ba63113f20cf76bbdd2ec1577e423d10c966d3f9052ee757ada1e5c27bdd3     5754880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_coreutils_9.1-1.tar
+
+  debian:curl 7.88.1-10+deb12u15: Debian's source package curl 7.88.1-10+deb12u15, unchanged: its files in the folder curl_7.88.1-10_deb12u15/ of the tar
+    da639b748e14ef87217e46768939a31f0146407237702c313b92c428d3536e50     4444160  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_curl_7.88.1-10_deb12u15.tar
+
+  debian:cyrus-sasl2 2.1.28+dfsg-10+deb12u1: Debian's source package cyrus-sasl2 2.1.28+dfsg-10+deb12u1, unchanged: its files in the folder cyrus-sasl2_2.1.28_dfsg-10_deb12u1/ of the tar
+    172d90d17f227291ff3b2ad6804181305531ccf70ea99b54d52ab8106fd20935      911360  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_cyrus-sasl2_2.1.28_dfsg-10_deb12u1.tar
+
+  debian:dash 0.5.12-2: Debian's source package dash 0.5.12-2, unchanged: its files in the folder dash_0.5.12-2/ of the tar
+    b60d7e03fbc9c874b6c387ba8b0f13dfcd434bf0efc13b28c1b2386bac70c504      296960  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_dash_0.5.12-2.tar
+
+  debian:dbus 1.14.10-1~deb12u2: Debian's source package dbus 1.14.10-1~deb12u2, unchanged: its files in the folder dbus_1.14.10-1_deb12u2/ of the tar
+    bb5151dd65a6fe39630a77cda004d036a2a2b6d47879e2b916fabe07be95a4f5     1464320  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_dbus_1.14.10-1_deb12u2.tar
+
+  debian:dnsmasq 2.90-4~deb12u2: Debian's source package dnsmasq 2.90-4~deb12u2, unchanged: its files in the folder dnsmasq_2.90-4_deb12u2/ of the tar
+    0403566ca8b55fa07fcdbd7fe3c9c75ce1c3906e8a2de2c9685c1414d14af578      614400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_dnsmasq_2.90-4_deb12u2.tar
+
+  debian:e2fsprogs 1.47.0-2: Debian's source package e2fsprogs 1.47.0-2, unchanged: its files in the folder e2fsprogs_1.47.0-2/ of the tar
+    7865ea075c08f6dc90d09e898808faf352d273fb51f36b9b0feacab604b2eb27     9738240  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_e2fsprogs_1.47.0-2.tar
+
+  debian:elfutils 0.188-2.1: Debian's source package elfutils 0.188-2.1, unchanged: its files in the folder elfutils_0.188-2.1/ of the tar
+    377b7f5a6e73b77b14d3ad72c36fa724fabc561afe1a520f0433381f392617ca     9164800  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_elfutils_0.188-2.1.tar
+
+  debian:expat 2.5.0-1+deb12u6: Debian's source package expat 2.5.0-1+deb12u6, unchanged: its files in the folder expat_2.5.0-1_deb12u6/ of the tar
+    f9182fa73ac3c792d3955d0b22a48fc607dd09e0829834a17121c3ae14e1cd77     8417280  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_expat_2.5.0-1_deb12u6.tar
+
+  debian:gcc-12 12.2.0-14+deb12u1: Debian's source package gcc-12 12.2.0-14+deb12u1, unchanged: its files in the folder gcc-12_12.2.0-14_deb12u1/ of the tar
+    ac78d23e44b2a6999b1ca74fd295256fadefdc203bbd997c00b652f3c88fa114    88801280  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_gcc-12_12.2.0-14_deb12u1.tar
+
+  debian:glib2.0 2.74.6-2+deb12u9: Debian's source package glib2.0 2.74.6-2+deb12u9, unchanged: its files in the folder glib2.0_2.74.6-2_deb12u9/ of the tar
+    23c92dcee189db524dff9614d43bb5b30001c91e1553fe9c2a273b4e05834126     5652480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_glib2.0_2.74.6-2_deb12u9.tar
+
+  debian:glibc 2.36-9+deb12u14: Debian's source package glibc 2.36-9+deb12u14, unchanged: its files in the folder glibc_2.36-9_deb12u14/ of the tar
+    f793d48d1a11262d981f55b1df263041cb5df0ede7e9571b3d0d22019fb97f63    20295680  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_glibc_2.36-9_deb12u14.tar
+
+  debian:glibc 2.36-9+deb12u15: Debian's source package glibc 2.36-9+deb12u15, unchanged: its files in the folder glibc_2.36-9_deb12u15/ of the tar
+    a26aecc1d0e697280427380826798fcd892d6ca13bc45d833c743ad9a076c37e    20316160  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_glibc_2.36-9_deb12u15.tar
+
+  debian:gmp 2:6.2.1+dfsg1-1.1: Debian's source package gmp 2:6.2.1+dfsg1-1.1, unchanged: its files in the folder gmp_2_6.2.1_dfsg1-1.1/ of the tar
+    55da9bcea8b929d13d1a3d2792a50db776653230f007af181a4b4e5bb01d6b11     1812480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_gmp_2_6.2.1_dfsg1-1.1.tar
+
+  debian:gnutls28 3.7.9-2+deb12u7: Debian's source package gnutls28 3.7.9-2+deb12u7, unchanged: its files in the folder gnutls28_3.7.9-2_deb12u7/ of the tar
+    8700c695f2e1143e651ddda7e3801a3d194a8072b673b04d3ee8c806b3355a47     6553600  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_gnutls28_3.7.9-2_deb12u7.tar
+
+  debian:haproxy 2.6.12-1+deb12u4: Debian's source package haproxy 2.6.12-1+deb12u4, unchanged: its files in the folder haproxy_2.6.12-1_deb12u4/ of the tar
+    f58d8e501d846f80eb8bc40a02aa5843aabb11febf2ff958b0782f49b9d3d14f     4167680  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_haproxy_2.6.12-1_deb12u4.tar
+
+  debian:hostname 3.23+nmu1: Debian's source package hostname 3.23+nmu1, unchanged: its files in the folder hostname_3.23_nmu1/ of the tar
+    fab9a13a40b0fad28d7c7a1e2bdbb3595efd4b736e1bd518f6acf4fbe154d4a4       20480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_hostname_3.23_nmu1.tar
+
+  debian:iproute2 6.1.0-3: Debian's source package iproute2 6.1.0-3, unchanged: its files in the folder iproute2_6.1.0-3/ of the tar
+    6518cb7469f02f09fe225d80d6272f7e20dd30d4e740fb42f1c0d2bb545dd334      952320  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_iproute2_6.1.0-3.tar
+
+  debian:iptables 1.8.9-2: Debian's source package iptables 1.8.9-2, unchanged: its files in the folder iptables_1.8.9-2/ of the tar
+    b6f187b11ee0e3b3a0c1a15371eddf6f2154b3c51cf697b0a1547d026c7e7c3b      675840  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_iptables_1.8.9-2.tar
+
+  debian:iputils 3:20221126-1+deb12u1: Debian's source package iputils 3:20221126-1+deb12u1, unchanged: its files in the folder iputils_3_20221126-1_deb12u1/ of the tar
+    d3d899f328bb26ed617efe80694bdf477847b62165323fb8f03918a665795c14      450560  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_iputils_3_20221126-1_deb12u1.tar
+
+  debian:ipvsadm 1:1.31-1: Debian's source package ipvsadm 1:1.31-1, unchanged: its files in the folder ipvsadm_1_1.31-1/ of the tar
+    57e6ce0359a6543bb6dad7b18725670e2de27ad657963ce3abe969200e7ff90f       71680  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_ipvsadm_1_1.31-1.tar
+
+  debian:jansson 2.14-2: Debian's source package jansson 2.14-2, unchanged: its files in the folder jansson_2.14-2/ of the tar
+    5624fe3c2d465f005ea29191df07adf0e4232b8094c0843a1ccd3ad800c699fc      153600  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_jansson_2.14-2.tar
+
+  debian:jemalloc 5.3.0-1: Debian's source package jemalloc 5.3.0-1, unchanged: its files in the folder jemalloc_5.3.0-1/ of the tar
+    7dc2d4c32f123899018357ae2647cb48a66925918774e6a1dac1567a0f23f93f      757760  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_jemalloc_5.3.0-1.tar
+
+  debian:keepalived 1:2.2.7-1: Debian's source package keepalived 1:2.2.7-1, unchanged: its files in the folder keepalived_1_2.2.7-1/ of the tar
+    508c9f1930139f367aa95488f632611f36d4a143c59ef9a901a04824438a9cad     1198080  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_keepalived_1_2.2.7-1.tar
+
+  debian:keyutils 1.6.3-2: Debian's source package keyutils 1.6.3-2, unchanged: its files in the folder keyutils_1.6.3-2/ of the tar
+    8983f322eef5657c15d394c25772803ed4796a12969b36442498e6ad2178e67a      163840  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_keyutils_1.6.3-2.tar
+
+  debian:kmod 30+20221128-1: Debian's source package kmod 30+20221128-1, unchanged: its files in the folder kmod_30_20221128-1/ of the tar
+    a5f8c93d4b6a6ea566aba202d2cfaa14fb9d24657f8fb4d7577f648e9d46c01a      276480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_kmod_30_20221128-1.tar
+
+  debian:krb5 1.20.1-2+deb12u5: Debian's source package krb5 1.20.1-2+deb12u5, unchanged: its files in the folder krb5_1.20.1-2_deb12u5/ of the tar
+    e1f61acea0efd30dfe911209230f4d338fbf7f715d9668648c8e69e2c84d914b     8785920  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_krb5_1.20.1-2_deb12u5.tar
+
+  debian:libbpf 1.1.2-0+deb12u1: Debian's source package libbpf 1.1.2-0+deb12u1, unchanged: its files in the folder libbpf_1.1.2-0_deb12u1/ of the tar
+    0bcbdc04ac804efa53467ae39e93f8ea4c17cf2971730397d7896b5905de59f0     2355200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libbpf_1.1.2-0_deb12u1.tar
+
+  debian:libbsd 0.11.7-2: Debian's source package libbsd 0.11.7-2, unchanged: its files in the folder libbsd_0.11.7-2/ of the tar
+    0ffbbc7565d1fe9cdefc55343680f0dfd8d23d79fef5cd8bc208eb291e15283f      450560  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libbsd_0.11.7-2.tar
+
+  debian:libcap2 1:2.66-4+deb12u3: Debian's source package libcap2 1:2.66-4+deb12u3, unchanged: its files in the folder libcap2_1_2.66-4_deb12u3/ of the tar
+    9ddc038b72647312b8995d5ffa35b5997e5e904910825508ad4dc1bfd7b50e03      215040  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libcap2_1_2.66-4_deb12u3.tar
+
+  debian:libedit 3.1-20221030-2: Debian's source package libedit 3.1-20221030-2, unchanged: its files in the folder libedit_3.1-20221030-2/ of the tar
+    3e1866767e4072d05dec8cef5033dd265dcfc2291e46a62a0c96ca6381b49c45      563200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libedit_3.1-20221030-2.tar
+
+  debian:libffi 3.4.4-1: Debian's source package libffi 3.4.4-1, unchanged: its files in the folder libffi_3.4.4-1/ of the tar
+    07741bc4fc42be87fbb6799e018b0248a085f94cb30649dc1e40568f6f813b7b     1382400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libffi_3.4.4-1.tar
+
+  debian:libgcrypt20 1.10.1-3+deb12u1: Debian's source package libgcrypt20 1.10.1-3+deb12u1, unchanged: its files in the folder libgcrypt20_1.10.1-3_deb12u1/ of the tar
+    2cc6da8be2c0c944e5101d0b092bee58285d08b4f88fe8b1a86e65ede3f4216b     3829760  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libgcrypt20_1.10.1-3_deb12u1.tar
+
+  debian:libgpg-error 1.46-1: Debian's source package libgpg-error 1.46-1, unchanged: its files in the folder libgpg-error_1.46-1/ of the tar
+    7b764c7208ce8bdb03440c35f2687504ddee9cc55d7c379b4977dfae6528fb09     1044480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libgpg-error_1.46-1.tar
+
+  debian:libidn2 2.3.3-1: Debian's source package libidn2 2.3.3-1, unchanged: its files in the folder libidn2_2.3.3-1/ of the tar
+    31d6d2dca91934de9b8f748646e48395358a1a7bf2a3b95626a1eda350f4f77b     2140160  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libidn2_2.3.3-1.tar
+
+  debian:liblzf 3.6-3: Debian's source package liblzf 3.6-3, unchanged: its files in the folder liblzf_3.6-3/ of the tar
+    739855462a93c7b040b85d96f8444657118d13322e139fd79d83b65c6f449a04       71680  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_liblzf_3.6-3.tar
+
+  debian:libmd 1.0.4-2: Debian's source package libmd 1.0.4-2, unchanged: its files in the folder libmd_1.0.4-2/ of the tar
+    73bc3a8e5b6c9001a58a2eaf2bab17a7a8f091350dce1847408bd1b7f7ba4f6b      286720  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libmd_1.0.4-2.tar
+
+  debian:libmnl 1.0.4-3: Debian's source package libmnl 1.0.4-3, unchanged: its files in the folder libmnl_1.0.4-3/ of the tar
+    04b0529d0e6da3c1751984ba34536918fe64c0e3a4cae1dcd9bbfbc1ee2d7305      317440  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libmnl_1.0.4-3.tar
+
+  debian:libnetfilter-conntrack 1.0.9-3: Debian's source package libnetfilter-conntrack 1.0.9-3, unchanged: its files in the folder libnetfilter-conntrack_1.0.9-3/ of the tar
+    5cd58760a5b7f024e174a4e42e39a13c2328acce19a22adff7fb5dbfcc90b56b      389120  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libnetfilter-conntrack_1.0.9-3.tar
+
+  debian:libnfnetlink 1.0.2-2: Debian's source package libnfnetlink 1.0.2-2, unchanged: its files in the folder libnfnetlink_1.0.2-2/ of the tar
+    fc2d831d336ee6f07e4a90c6451701857dea63560ce2494f6d4df61b61236f1a      317440  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libnfnetlink_1.0.2-2.tar
+
+  debian:libnftnl 1.2.4-2: Debian's source package libnftnl 1.2.4-2, unchanged: its files in the folder libnftnl_1.2.4-2/ of the tar
+    776438f838b6de36bd1496ed6921547350c82fb6d253b2c318af48470527fa87      419840  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libnftnl_1.2.4-2.tar
+
+  debian:libnl3 3.7.0-0.2: Debian's source package libnl3 3.7.0-0.2, unchanged: its files in the folder libnl3_3.7.0-0.2/ of the tar
+    9dd958918154c3fdba36fddedc23a71b95addf58457f7837654c8b94f55f1227     1044480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libnl3_3.7.0-0.2.tar
+
+  debian:libnsl 1.3.0-2: Debian's source package libnsl 1.3.0-2, unchanged: its files in the folder libnsl_1.3.0-2/ of the tar
+    379f82cc0bf77bf928f65644445f9f5a2d627e52bf91c4ff25b8c7caa49798c4      337920  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libnsl_1.3.0-2.tar
+
+  debian:libpcap 1.10.3-1: Debian's source package libpcap 1.10.3-1, unchanged: its files in the folder libpcap_1.10.3-1/ of the tar
+    e8709062177ae68d5f43f8c6b4c06f9ba2cf33f206ed708258d2865417e72145      983040  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libpcap_1.10.3-1.tar
+
+  debian:libpsl 0.21.2-1: Debian's source package libpsl 0.21.2-1, unchanged: its files in the folder libpsl_0.21.2-1/ of the tar
+    b0a06eeed8fd928c3548875ad02c57b0850dfed97a4ae0dbe5d4ae0a96105c10     1894400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libpsl_0.21.2-1.tar
+
+  debian:libselinux 3.4-1: Debian's source package libselinux 3.4-1, unchanged: its files in the folder libselinux_3.4-1/ of the tar
+    ec49f01a4c12a768d4d01f1806afa277362f9bbf424563178e6b6febb9ab0333      256000  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libselinux_3.4-1.tar
+
+  debian:libssh2 1.10.0-3+deb12u1: Debian's source package libssh2 1.10.0-3+deb12u1, unchanged: its files in the folder libssh2_1.10.0-3_deb12u1/ of the tar
+    0a0ec9c929fc19fc7f5d4e3231dbb331f6bffbc03d43c9991298be1e6b8433ab      983040  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libssh2_1.10.0-3_deb12u1.tar
+
+  debian:libtasn1-6 4.19.0-2+deb12u1: Debian's source package libtasn1-6 4.19.0-2+deb12u1, unchanged: its files in the folder libtasn1-6_4.19.0-2_deb12u1/ of the tar
+    6a8f81f8d9909c6d02381b6c74175fd0547c099b1468696fff963415cd55f3c0     1822720  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libtasn1-6_4.19.0-2_deb12u1.tar
+
+  debian:libtirpc 1.3.3+ds-1: Debian's source package libtirpc 1.3.3+ds-1, unchanged: its files in the folder libtirpc_1.3.3_ds-1/ of the tar
+    9dfe350ba94354eebd2cac277f762d838d15a9979a6dd690861ad36732243632      716800  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libtirpc_1.3.3_ds-1.tar
+
+  debian:libunistring 1.0-2: Debian's source package libunistring 1.0-2, unchanged: its files in the folder libunistring_1.0-2/ of the tar
+    e81f21d71118e429da7b26520ef5e5ad4f9f34adc80cf8e2876e3b84dac473ef     2396160  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libunistring_1.0-2.tar
+
+  debian:libxcrypt 1:4.4.33-2: Debian's source package libxcrypt 1:4.4.33-2, unchanged: its files in the folder libxcrypt_1_4.4.33-2/ of the tar
+    e1d6d30e46519dd70322c76585a42485f42508645b6e2a86d27210932227da90      409600  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libxcrypt_1_4.4.33-2.tar
+
+  debian:libzstd 1.5.4+dfsg2-5+deb12u1: Debian's source package libzstd 1.5.4+dfsg2-5+deb12u1, unchanged: its files in the folder libzstd_1.5.4_dfsg2-5_deb12u1/ of the tar
+    7acf97418a2f5220291632364e7eaf169ae81c9d3eff7abe3a93c23ffba4c53c     1822720  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_libzstd_1.5.4_dfsg2-5_deb12u1.tar
+
+  debian:linux 6.1.195-1: Debian's source package linux 6.1.195-1, unchanged: its files in the folder linux_6.1.195-1/ of the tar
+    38c1619909159cb28642626fb00d0933cf83877c660638294c349219a76f7fb0   141219840  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_linux_6.1.195-1.tar
+
+  debian:linux-signed-i386 6.1.195+1: Debian's source package linux-signed-i386 6.1.195+1, unchanged: its files in the folder linux-signed-i386_6.1.195_1/ of the tar
+    df07ae467f1355c5721833530f96b6e4940a650d112f838020840360124d0e71     1054720  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_linux-signed-i386_6.1.195_1.tar
+
+  debian:lm-sensors 1:3.6.0-7.1: Debian's source package lm-sensors 1:3.6.0-7.1, unchanged: its files in the folder lm-sensors_1_3.6.0-7.1/ of the tar
+    a53dde560d95262f41869a3bef41a16cbda35f5a6f7b6aaaf0621c9e8e586644      307200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_lm-sensors_1_3.6.0-7.1.tar
+
+  debian:lua5.3 5.3.6-2: Debian's source package lua5.3 5.3.6-2, unchanged: its files in the folder lua5.3_5.3.6-2/ of the tar
+    64babc1cb78d57e5975c2d0616c0b1cb79146447b7fab2a6e0eac34fcd6f94f6      317440  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_lua5.3_5.3.6-2.tar
+
+  debian:lz4 1.9.4-1: Debian's source package lz4 1.9.4-1, unchanged: its files in the folder lz4_1.9.4-1/ of the tar
+    a6e699a90a0fbd21ac16e9b13172cc7b97d061ada3354fdf9e133a7e8fdf7620      368640  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_lz4_1.9.4-1.tar
+
+  debian:ncurses 6.4-4: Debian's source package ncurses 6.4-4, unchanged: its files in the folder ncurses_6.4-4/ of the tar
+    66212344e5c0c61f68b3fd0b3a5d99733d20334deca94920248f9c97adb4393c     3686400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_ncurses_6.4-4.tar
+
+  debian:net-snmp 5.9.3+dfsg-2+deb12u1: Debian's source package net-snmp 5.9.3+dfsg-2+deb12u1, unchanged: its files in the folder net-snmp_5.9.3_dfsg-2_deb12u1/ of the tar
+    121cdc080be2906a82b09e5f5ac9f31101067e76b72a5c44b533e6ad65ae3a39     3624960  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_net-snmp_5.9.3_dfsg-2_deb12u1.tar
+
+  debian:netbase 6.4: Debian's source package netbase 6.4, unchanged: its files in the folder netbase_6.4/ of the tar
+    a0157ed4ae2bc38260794eaec0bd6de50dfb83609628fc9fb3f1a4ea8c56b4a5       40960  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_netbase_6.4.tar
+
+  debian:nettle 3.8.1-2: Debian's source package nettle 3.8.1-2, unchanged: its files in the folder nettle_3.8.1-2/ of the tar
+    bfe586c7bcf6ec3586ebebaa8624f18db99a4ef14b3211851ad94c043fdd63cf     2437120  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_nettle_3.8.1-2.tar
+
+  debian:nfs-utils 1:2.6.2-4+deb12u1: Debian's source package nfs-utils 1:2.6.2-4+deb12u1, unchanged: its files in the folder nfs-utils_1_2.6.2-4_deb12u1/ of the tar
+    910985a616f1d42bbd149ef94d47ab5d17adcaeca1af4263e0f32623ab2a69f7      778240  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_nfs-utils_1_2.6.2-4_deb12u1.tar
+
+  debian:nftables 1.0.6-2+deb12u2: Debian's source package nftables 1.0.6-2+deb12u2, unchanged: its files in the folder nftables_1.0.6-2_deb12u2/ of the tar
+    949704e3884336b7e3a560bd46a4c2b2a9c45c15a721b35e50e30583685651f6      870400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_nftables_1.0.6-2_deb12u2.tar
+
+  debian:nghttp2 1.52.0-1+deb12u3: Debian's source package nghttp2 1.52.0-1+deb12u3, unchanged: its files in the folder nghttp2_1.52.0-1_deb12u3/ of the tar
+    01dc6491dc0d9859ebd47cf33d787de80045cc09073768590bdc11878f4640f1     1095680  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_nghttp2_1.52.0-1_deb12u3.tar
+
+  debian:nginx 1.22.1-9+deb12u12: Debian's source package nginx 1.22.1-9+deb12u12, unchanged: its files in the folder nginx_1.22.1-9_deb12u12/ of the tar
+    058425264ac25d3720681ec8913aa9f3d1757373f7022d5d5b2c83ac166fa38b     1187840  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_nginx_1.22.1-9_deb12u12.tar
+
+  debian:openldap 2.5.13+dfsg-5: Debian's source package openldap 2.5.13+dfsg-5, unchanged: its files in the folder openldap_2.5.13_dfsg-5/ of the tar
+    a69f65b3a9c46b3cf3b8a2b3cf097b1aefa4c0ee404fe52ad1a893c91fd7fc7f     3901440  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_openldap_2.5.13_dfsg-5.tar
+
+  debian:openssl 3.0.22-1~deb12u2: Debian's source package openssl 3.0.22-1~deb12u2, unchanged: its files in the folder openssl_3.0.22-1_deb12u2/ of the tar
+    1ae1b2ffb8d70943ed9afb43c308496e913736f6cc3b0ac1793e2a698c8e16f2    15411200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_openssl_3.0.22-1_deb12u2.tar
+
+  debian:opentracing-c-wrapper 1.1.3-3: Debian's source package opentracing-c-wrapper 1.1.3-3, unchanged: its files in the folder opentracing-c-wrapper_1.1.3-3/ of the tar
+    936fb46bbeed39ec61c785d928d589e58dc32d47089e1c2acb42564a12d88da7       61440  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_opentracing-c-wrapper_1.1.3-3.tar
+
+  debian:opentracing-cpp 1.6.0-4: Debian's source package opentracing-cpp 1.6.0-4, unchanged: its files in the folder opentracing-cpp_1.6.0-4/ of the tar
+    ec8774ab17c4e095fbd70851ec0b508f75318f1a562e29fef09700f7d88f5208      143360  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_opentracing-cpp_1.6.0-4.tar
+
+  debian:p11-kit 0.24.1-2: Debian's source package p11-kit 0.24.1-2, unchanged: its files in the folder p11-kit_0.24.1-2/ of the tar
+    3eaa6de6a381dfbd4f543d3a4cd739ccf0510a88e423760a08327b5e7d0859d0      870400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_p11-kit_0.24.1-2.tar
+
+  debian:pciutils 1:3.9.0-4: Debian's source package pciutils 1:3.9.0-4, unchanged: its files in the folder pciutils_1_3.9.0-4/ of the tar
+    fbc4a7906bc5e0a464604582c4e0f6d7ee5de9986f6e9b9ae998b29e76f4fdba      942080  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_pciutils_1_3.9.0-4.tar
+
+  debian:pcre2 10.42-1+deb12u2: Debian's source package pcre2 10.42-1+deb12u2, unchanged: its files in the folder pcre2_10.42-1_deb12u2/ of the tar
+    bf36f7e1828ad7b845d7a5ed32f2a228f68dafd46af1507a1546bca5e517570a     2426880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_pcre2_10.42-1_deb12u2.tar
+
+  debian:perl 5.36.0-7+deb12u4: Debian's source package perl 5.36.0-7+deb12u4, unchanged: its files in the folder perl_5.36.0-7_deb12u4/ of the tar
+    03547f59095f502b449fe97061d1d34f7925d60cf679e4bc537d4ecd92c87ac5    13670400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_perl_5.36.0-7_deb12u4.tar
+
+  debian:popt 1.19+dfsg-1: Debian's source package popt 1.19+dfsg-1, unchanged: its files in the folder popt_1.19_dfsg-1/ of the tar
+    c0a5cc854c6445302b63f5c271e0ba228c0182510fc5b44eee55763d74aac733      378880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_popt_1.19_dfsg-1.tar
+
+  debian:procps 2:4.0.2-3: Debian's source package procps 2:4.0.2-3, unchanged: its files in the folder procps_2_4.0.2-3/ of the tar
+    38290dee455f1f53703fd28f426df8d52c3835985bd34b882c1ecbd77a6604f5     1320960  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_procps_2_4.0.2-3.tar
+
+  debian:redis 5:7.0.15-1~deb12u10: Debian's source package redis 5:7.0.15-1~deb12u10, unchanged: its files in the folder redis_5_7.0.15-1_deb12u10/ of the tar
+    128a889d4ea3e49bdd38bb738add9f1fda3e2530b72dbf19a94c21f47a1fe99a     3092480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_redis_5_7.0.15-1_deb12u10.tar
+
+  debian:rtmpdump 2.4+20151223.gitfa8646d.1-2: Debian's source package rtmpdump 2.4+20151223.gitfa8646d.1-2, unchanged: its files in the folder rtmpdump_2.4_20151223.gitfa8646d.1-2/ of the tar
+    979892d4bab622dfb84fb36e3f1eca3c723b316c5ca7d957c79f33d81682bc8b      163840  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_rtmpdump_2.4_20151223.gitfa8646d.1-2.tar
+
+  debian:socat 1.7.4.4-2: Debian's source package socat 1.7.4.4-2, unchanged: its files in the folder socat_1.7.4.4-2/ of the tar
+    26f706b223db2d946eb7b1fdffdcc61f0a5b89dfa9dc37de6e191b8cf5ef8ec2      686080  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_socat_1.7.4.4-2.tar
+
+  debian:systemd 252.39-1~deb12u2: Debian's source package systemd 252.39-1~deb12u2, unchanged: its files in the folder systemd_252.39-1_deb12u2/ of the tar
+    2639a75356b4e8ecee6068b88378102fc03e106f6d2da6d1a8b09430a11aa23c    12595200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_systemd_252.39-1_deb12u2.tar
+
+  debian:tcp-wrappers 7.6.q-32: Debian's source package tcp-wrappers 7.6.q-32, unchanged: its files in the folder tcp-wrappers_7.6.q-32/ of the tar
+    a0770c03f049a9683411b77d725bd002f8acbf1af7cf85108d5b21f04bc8d960      143360  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_tcp-wrappers_7.6.q-32.tar
+
+  debian:tcpdump 4.99.3-1: Debian's source package tcpdump 4.99.3-1, unchanged: its files in the folder tcpdump_4.99.3-1/ of the tar
+    fdfb9c59fb2a999363584f537128cc311da940525f0a2edb237bdaf429457f23     1935360  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_tcpdump_4.99.3-1.tar
+
+  debian:tini 0.19.0-1: Debian's source package tini 0.19.0-1, unchanged: its files in the folder tini_0.19.0-1/ of the tar
+    2073da1d4541c93ebc8a86a3c71c06bd069c4c79116efd21d40690f47ad2a57d       40960  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_tini_0.19.0-1.tar
+
+  debian:util-linux 2.38.1-5+deb12u4: Debian's source package util-linux 2.38.1-5+deb12u4, unchanged: its files in the folder util-linux_2.38.1-5_deb12u4/ of the tar
+    b9bb40f3437cb3c29453684e1d4d01b0f90cf0eba75308438a20f2aac94a1351     7639040  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_util-linux_2.38.1-5_deb12u4.tar
+
+  debian:xz-utils 5.4.1-1+deb12u2: Debian's source package xz-utils 5.4.1-1+deb12u2, unchanged: its files in the folder xz-utils_5.4.1-1_deb12u2/ of the tar
+    58ffef67f042ded9ee56c5cedf9dcab5ad7e81e2e8404bad1d5a23868d58f530     1587200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_xz-utils_5.4.1-1_deb12u2.tar
+
+  debian:zlib 1:1.2.13.dfsg-1+deb12u1: Debian's source package zlib 1:1.2.13.dfsg-1+deb12u1, unchanged: its files in the folder zlib_1_1.2.13.dfsg-1_deb12u1/ of the tar
+    f00f2da68126f247ad6c374dc2ad1e1b45a88f85622a6befa6606e4eb03708ad     1269760  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/debian-source_zlib_1_1.2.13.dfsg-1_deb12u1.tar
+
+  load-balancing-lab build scripts: The course's build scripts and its own files of the guest (guest/ and SHARED_REVISION) at commit 609e2fb09a34658676a3f17cc53490dc230d5084 of load-balancing-lab. guest/ has not changed since commit af77435, which built site/machine/lab.bin.gz
+    528d28ace6ef35224e894121d08f75501bc55f46c9dfa8669ee5b58a4cc45b83       51200  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/load-balancing-lab-609e2fb-build.tar
+
+  seabios rel-1.16.2: SeaBIOS at its tag rel-1.16.2 (commit ea1b7a0733906b8425d948ae94fba63c32b1d425), and the configuration and build script that v86's commit b8a39b11dd2076870699e6cac053556271b9bfab built seabios.bin and vgabios.bin with
+    b673e28fa55e7250a92b286e59fde674599d2ab43090b0b3c689284f432961b2     2938880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/seabios-rel-1.16.2.tar
+    64d98fcd798ff99b4f0e51424d7cb1e6b9cd67a72f5655a1c568041fe136f240       20480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/v86-b8a39b1-bios-build.tar
+
+libv86.js (SHA-256 a3176cd61abc27475ea8dd047ef9996316599bb2a9506e3f7d76fae4bee3616b)
+
+  v86 0.5.530: v86 at commit 02983caf881d0f6b45552d112bf71487185ec33f, from which its npm package 0.5.530 was built (git describe: 0.5-530-g02983caf), without the six prebuilt BIOS files bios/*.bin: bochs-bios.bin and bochs-vgabios.bin (the Bochs BIOS and VGABios, which the course does not serve) and SeaBIOS builds (the source of the two that the course serves is seabios rel-1.16.2). Every other file of the commit is in the tar
+    a42fd8a6e7f6d506a0b3433d8e934d4c93947682d9bef7298f2a65f040fa08e2     6758400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/v86-02983ca.tar
+
+seabios.bin (SHA-256 73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98)
+
+  seabios rel-1.16.2: SeaBIOS at its tag rel-1.16.2 (commit ea1b7a0733906b8425d948ae94fba63c32b1d425), and the configuration and build script that v86's commit b8a39b11dd2076870699e6cac053556271b9bfab built seabios.bin and vgabios.bin with
+    b673e28fa55e7250a92b286e59fde674599d2ab43090b0b3c689284f432961b2     2938880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/seabios-rel-1.16.2.tar
+    64d98fcd798ff99b4f0e51424d7cb1e6b9cd67a72f5655a1c568041fe136f240       20480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/v86-b8a39b1-bios-build.tar
+
+v86.wasm (SHA-256 ce4f791fba7b428ea4b1c695f0ea064d97a8c2eb4e15ecc41cfd07ac510f5a16)
+
+  v86 0.5.530: v86 at commit 02983caf881d0f6b45552d112bf71487185ec33f, from which its npm package 0.5.530 was built (git describe: 0.5-530-g02983caf), without the six prebuilt BIOS files bios/*.bin: bochs-bios.bin and bochs-vgabios.bin (the Bochs BIOS and VGABios, which the course does not serve) and SeaBIOS builds (the source of the two that the course serves is seabios rel-1.16.2). Every other file of the commit is in the tar
+    a42fd8a6e7f6d506a0b3433d8e934d4c93947682d9bef7298f2a65f040fa08e2     6758400  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/v86-02983ca.tar
+
+vgabios.bin (SHA-256 a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880)
+
+  seabios rel-1.16.2: SeaBIOS at its tag rel-1.16.2 (commit ea1b7a0733906b8425d948ae94fba63c32b1d425), and the configuration and build script that v86's commit b8a39b11dd2076870699e6cac053556271b9bfab built seabios.bin and vgabios.bin with
+    b673e28fa55e7250a92b286e59fde674599d2ab43090b0b3c689284f432961b2     2938880  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/seabios-rel-1.16.2.tar
+    64d98fcd798ff99b4f0e51424d7cb1e6b9cd67a72f5655a1c568041fe136f240       20480  https://github.com/snowch-labs/load-balancing-lab/releases/download/source-2026-12-30/v86-b8a39b1-bios-build.tar
+
+To report a missing source or a licence problem:
+  - Report a concern or missing source, in private, by the route that shared's licence policy gives:
+    https://github.com/snowch-labs/course-and-lab-shared/blob/main/docs/licence-compliance-and-remediation.md#report-a-concern
+  - for a problem that is not sensitive, such as a broken link, open an issue (issues are public):
+    https://github.com/snowch-labs/load-balancing-lab/issues/new

@@ -27,24 +27,7 @@ for b in dash bash ip bridge tc ss tcpdump nft ping nginx haproxy curl openssl s
   ldd $p 2>/dev/null | awk '/=>/ {print $3} /ld-linux/ {print $1}' | while read l; do [ -f "$l" ] && echo "$l" >> /tmp/guest-files && cp -Ln "$l" $R/lib/ 2>/dev/null || true; done
 done
 mkdir -p $R/lib/i386-linux-gnu; cp -L /lib/ld-linux.so.2 $R/lib/; for l in $R/lib/*.so*; do ln -sf ../$(basename $l) $R/lib/i386-linux-gnu/; done
-# The Debian packages whose files are now in the guest, with their versions. 
-# Each line: binary package, its version, its source package, the source version.
 echo /bin/busybox /lib/ld-linux.so.2 /boot/vmlinuz-* | tr ' ' '\n' >> /tmp/guest-files
-{
-  echo "# The Debian packages whose files are in the guest. Each line: binary package, its version, its source"
-  echo "# package, the source version. Written by guest/build-image.sh in the same build as the guest"
-  echo "# image (initrd.img and bzImage), from these archives (the Date of each archive's InRelease file):"
-  for f in /var/lib/apt/lists/*_InRelease; do
-    echo "#   $(basename "$f" _InRelease | sed 's#_dists_# #; s#_#/#g'): $(sed -n 's/^Date: //p' "$f")"
-  done
-  echo "# Base image: debian:bookworm (linux/386), Debian $(cat /etc/debian_version)."
-  echo "# Built at $(date -u +%Y%m%dT%H%M%SZ)${DEBIAN_SNAPSHOT:+, from snapshot.debian.org at $DEBIAN_SNAPSHOT}. To repeat the build, run it with"
-  echo "# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the"
-  echo "# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/"
-} > /out/packages.txt
-sort -u /tmp/guest-files | while read f; do
-  for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
-done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u | xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version}\n' | sort >> /out/packages.txt
 for m in modprobe insmod lsmod depmod; do rm -f $R/bin/$m; ln -s kmod $R/bin/$m; done
 rm -f $R/bin/sh; ln -s dash $R/bin/sh
 echo 'export PS1="\h:\w# "' > $R/root/.bashrc
@@ -68,12 +51,38 @@ mkdir -p $R/var/lib/nginx $R/var/lib/haproxy $R/var/log $R/var/lib/nfs/v4recover
 touch $R/var/lib/nfs/etab $R/var/lib/nfs/rmtab; ln -sf mount.nfs $R/bin/mount.nfs4; cp /etc/nginx/mime.types $R/etc/nginx/
 cp /etc/ssl/openssl.cnf $R/etc/ssl/; ln -sf /etc/ssl/openssl.cnf $R/lib/ssl/openssl.cnf
 cp /etc/netconfig /etc/protocols /etc/services $R/etc/
+# These files are in the guest too, so their packages are in packages.txt (below).
+echo /etc/netconfig /etc/protocols /etc/services /etc/nginx/mime.types /etc/ssl/openssl.cnf /etc/iproute2/rt_tables | tr ' ' '\n' >> /tmp/guest-files
 printf 'hosts: files dns\n' > $R/etc/nsswitch.conf
 printf 'www-data:x:33:33::/var/www:/usr/sbin/nologin\nhaproxy:x:103:103::/var/lib/haproxy:/usr/sbin/nologin\nnobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n' >> $R/etc/passwd
 printf 'www-data:x:33:\nhaproxy:x:103:\nnogroup:x:65534:\n' >> $R/etc/group
 mkdir -p $R/root/scn; cp -r /src/out/scn/. $R/root/scn/; cp /src/bin/* $R/bin/
-# (gcc comes after packages.txt was written, and is not in the guest)
+# gcc is not in the guest, but newseed is linked statically: it holds parts of libc.a (libc6-dev, GNU LGPL) and of
+# libgcc (libgcc-12-dev), so their packages are in packages.txt. newseed.c is the course's own (MIT).
 apt-get install -y -qq --no-install-recommends gcc libc6-dev >/dev/null; gcc -Os -static -s -o $R/bin/newseed /src/newseed.c
+gcc -print-file-name=libc.a >> /tmp/guest-files; gcc -print-libgcc-file-name >> /tmp/guest-files
+# The Debian packages whose files are now in the guest, with their versions.
+# Each line: binary package, its version, its source package, the source version.
+{
+  echo "# The Debian packages whose files are in the guest. Each line: binary package, its version, its source"
+  echo "# package, the source version. Written by guest/build-image.sh in the same build as the guest"
+  echo "# image (initrd.img and bzImage), from these archives (the Date of each archive's InRelease file):"
+  for f in /var/lib/apt/lists/*_InRelease; do
+    echo "#   $(basename "$f" _InRelease | sed 's#_dists_# #; s#_#/#g'): $(sed -n 's/^Date: //p' "$f")"
+  done
+  echo "# Base image: debian:bookworm (linux/386), Debian $(cat /etc/debian_version)."
+  echo "# Built at $(date -u +%Y%m%dT%H%M%SZ)${DEBIAN_SNAPSHOT:+, from snapshot.debian.org at $DEBIAN_SNAPSHOT}. To repeat the build, run it with"
+  echo "# DEBIAN_SNAPSHOT set to a snapshot.debian.org time that has all the archive dates above, such as the"
+  echo "# build time. Each source package is at https://snapshot.debian.org/package/SOURCE/VERSION/"
+  echo "# The kernel's image is from Debian's linux-signed-i386, which holds only its signatures and packaging. Its source"
+  echo "# is the package linux that the image names in Built-Using, so its line names that."
+} > /out/packages.txt
+sort -u /tmp/guest-files | while read f; do
+  for g in "$f" "$(readlink -f "$f")" "${f#/usr}" "/usr$f"; do dpkg -S "$g" 2>/dev/null && break; done
+done | cut -d: -f1 | tr ', ' '\n\n' | grep -v '^$' | sort -u |
+  xargs dpkg-query -W -f='${Package} ${Version} ${source:Package} ${source:Version} ${Built-Using}\n' |
+  sed -E 's/^([^ ]+ [^ ]+) linux-signed-[^ ]+ [^ ]+ linux \(= ([^)]+)\).*$/\1 linux \2/; s/^([^ ]+ [^ ]+ [^ ]+ [^ ]+) .*$/\1/' |
+  sort >> /out/packages.txt
 # The image: a small first system mounts root.sqfs with a layer in memory above it, and starts /init from there.
 Q=/sq; mkdir -p $Q/bin $Q/m $Q/proc $Q/dev $Q/low $Q/up $Q/new; cp /bin/busybox $Q/bin/
 mksquashfs $R $Q/root.sqfs -comp zstd -Xcompression-level 19 -b 131072 -noappend -quiet -no-progress

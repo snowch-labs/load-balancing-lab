@@ -25,6 +25,23 @@ jobs:
         run: for f in site/*.mjs site/*.js chapters/*/*.mjs projects/*/*.mjs tests/*.mjs; do if [ -e "$f" ]; then node --check "$f"; fi; done
       - name: Check the manual set against its sources and licences
         run: python3 -B tools/manuals/tool.py check
+      # Every binary that the site serves is in sources.json, with its SHA-256, and every part under a copyleft licence
+      # has its source, pinned by size and SHA-256. tests/source_test.py shows that each way of breaking it fails. The
+      # job "source" below checks the release itself.
+      - name: Check that every served binary has its source in sources.json
+        run: |
+          python3 -B tests/source_test.py
+          python3 -B tools/source_release.py check
+      # Each reusable workflow of shared that a job here calls is pinned to a full commit on shared's main.
+      - name: Check that the shared workflows are pinned to commits on shared's main
+        run: |
+          git -C .work/shared fetch -q origin main
+          pins=$(grep -ho 'snowch-labs/course-and-lab-shared/\.github/workflows/[^@]*@[0-9a-f]*' .github/workflows/*.yml | sed 's/.*@//' | sort -u)
+          [ -n "$pins" ]
+          for pin in $pins; do
+            [ ${#pin} = 40 ] || { echo "::error::$pin is not a full commit"; exit 1; }
+            git -C .work/shared merge-base --is-ancestor "$pin" origin/main || { echo "::error::$pin is not on shared's main"; exit 1; }
+          done
       - name: Build the site and check its links
         run: python3 -B build.py --check
       - name: Check that the pages keep the shared course style
@@ -106,8 +123,50 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: shots-offline, path: shots, retention-days: 3}
+  # The source release of sources.json, by shared's reusable workflow (platform/source-release/README.md there, "Course
+  # source releases"). On a pull request it only reads, and says what the merge will do. On main it checks the
+  # published release against sources.json and changes nothing, or, once, fetches every pinned file, requires its size
+  # and SHA-256, publishes the release and downloads every file without signing in. Merging is the approval. Until a
+  # run has downloaded every file without signing in (a commit status records it), each run on main downloads them
+  # again. Only its publish job asks for contents: write and statuses: write; it runs only on main and runs no course
+  # code. The course job checks that this pin is on shared's main.
+  release:
+    permissions:
+      contents: write
+      statuses: write   # the publish job records the one full download without signing in
+    uses: snowch-labs/course-and-lab-shared/.github/workflows/course-source-release.yml@5c592c3203b780a92cd124c715d201206cff48d7
+    with:
+      inventory: sources.json
+      notes: docs/source-release-notes.md
+      # Debian's keyring from the debian:bookworm image, by digest, and checked by SHA-256.
+      fetch: |
+        docker run --rm debian:bookworm@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6 \
+          cat /usr/share/keyrings/debian-archive-keyring.gpg > "$RUNNER_TEMP/debian-archive-keyring.gpg"
+        echo "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017  $RUNNER_TEMP/debian-archive-keyring.gpg" | sha256sum -c -
+        python3 -B tools/source_release.py fetch "$SOURCE_DIR" "$RUNNER_TEMP/debian-archive-keyring.gpg" --check
+  # The source files of sources.json are on this repository's release, with the sizes and SHA-256 that the API's
+  # paginated listing gives. On a pull request a release whose tag does not exist at all passes, with a notice that the
+  # merge publishes it; a tag without a published release fails, and so does any offline check. On main it runs after
+  # the job release and needs the release published. The deploy waits for both. The weekly workflow source.yml
+  # downloads every file without signing in.
+  source:
+    needs: release
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.release.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with: {persist-credentials: false}
+      - name: Check that every source file is on the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PENDING: ${{ github.event_name == 'pull_request' && '--pending-ok' || '' }}
+        run: python3 -B tools/source_release.py check --release $PENDING
+  # Deploys only after the source of every served binary is on the published release (jobs release and source).
   deploy:
-    needs: course
+    needs: [course, release, source]
     if: github.repository == 'snowch-labs/load-balancing-lab' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
