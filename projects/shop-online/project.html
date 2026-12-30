@@ -1,0 +1,128 @@
+=== intro
+<p>A small shop goes online today. Its pages are on three servers, web1, web2 and web3, and visitors come to shop.example, where the balancer HAProxy runs on lb. You bring the servers in, find what goes wrong, give the photos a server of their own, and choose how the balancer shares the visitors.</p>
+<p>You need only what chapters 1 to 5 taught. This time you choose the commands and the lines yourself. There are four steps, all on the same shop, and the page checks each one. The project is optional.</p>
+<p>The page remembers your step. The shop itself lives in this tab only. When you come back later, the page sets up the shop again as it is at the start of your step.</p>
+
+=== picture 1
+{"alt": "Visitors connect to lb, the balancer. Its file lists only web1. web2 and web3 are new.", "caption": "The balancer knows only web1", "right": ["web1", ["web2", "new"], ["web3", "new"]]}
+
+=== step 1
+<p>The balancer runs, but its file lists only web1. web2 and web3 are new. They have the same pages, and you were told that they are ready. Add them to the balancer, and watch the visitors.</p>
+<p>Not everything on the new servers is as you were told. Find out what is wrong from the errors, and make it work. Change only the balancer's file, and start what is stopped.</p>
+<p><strong>Done when:</strong> every visitor gets a page, and web1, web2 and web3 all send pages.</p>
+
+=== hint 1.1
+<p>Each server needs a line of its own in the backend, like the line of web1. After a change, choose <strong>Reload</strong>. <a href="../../lessons/2-1/">Lesson 2.1</a> shows such a line.</p>
+
+=== hint 1.2
+<p>When a server sends no pages, or visitors wait and then get error 503, ask that server yourself from lb, with curl and its address. The kind of error says where to look (<a href="../../lessons/1-3/">lesson 1.3</a>).</p>
+
+=== hint 1.3
+<p>"Connection refused" means that no program listens at that port. Either the web server is stopped, or it listens at another port. On the server itself, ss lists the ports where its programs listen (<a href="../../lessons/1-1/">lesson 1.1</a>).</p>
+
+=== outline 1
+<ol>
+<li>Add a line for web2 and for web3 to the backend, and choose Reload.</li>
+<li>Watch the visitors. Then ask each new server yourself, from lb.</li>
+<li>On each server that refuses, find out why: is its web server stopped, or does it listen at another port?</li>
+<li>Start the web server that is stopped. Give the balancer the port where the other one listens, and choose Reload.</li>
+</ol>
+
+=== step 2
+<p>The shop is open. Now some visitors get an error page, and the owner thinks that one of the servers does nothing at all. The visitors cannot tell you which servers these are, but the balancer can. First turn on what it tells you:</p>
+<ul>
+<li>A log, with a line for each visit. Linux's log service already runs on lb. It writes what it gets at <code>/dev/log</code> into the file <code>/var/log/haproxy.log</code>.</li>
+<li>The page of statistics, at <code>http://10.0.2.1:8404/stats</code>.</li>
+</ul>
+<p>Then find the two servers. One of them cannot be repaired today: the balancer has to leave it out until it is mended. The other one you can repair.</p>
+<p><strong>Done when:</strong> each visit gets a line in the log with its server and its status, the statistics answer at that address, no visitor gets an error, and the other two servers share the visitors.</p>
+
+=== hint 2.1
+<p>The log needs one line in <code>global</code>, and two in <code>defaults</code>. <a href="../../lessons/2-3/">Lesson 2.3</a> shows them.</p>
+
+=== hint 2.2
+<p>The page of statistics is a frontend of its own. It needs a bind line with the address and the port, and a line with the path (<a href="../../lessons/2-4/">lesson 2.4</a>).</p>
+
+=== hint 2.3
+<p>In the log, each line names the server after the backend's name and a slash, and the status follows the five times. In the statistics, look at the state of each server, and at how many visits it had.</p>
+
+=== outline 2
+<ol>
+<li>Add the lines for the log and for the page of statistics, and choose Reload.</li>
+<li>Read the newest lines of the log. Which server answers with an error?</li>
+<li>Read the statistics. Which server does the balancer not use, and why not?</li>
+<li>Take the broken server out of the backend, and choose Reload. Start the web server that is stopped.</li>
+</ol>
+
+=== picture 3
+{"alt": "Visitors connect to lb. Behind it, web1 and web2 have the pages, and web3 has the photos.", "caption": "web3 has the photos now", "right": [["web1", "pages"], ["web2", "pages"], ["web3", "photos"]]}
+
+=== step 3
+<p>web2 is mended: it sends pages again, so bring it back.</p>
+<p>web3 has changed too. It now keeps the shop's photos, and nothing else. The path of each photo begins with <code>/photos/</code>, as in this address:</p>
+<pre class="code-block">http://shop.example/photos/red.jpg</pre>
+<p>web1 and web2 have no photos. Send every photo to web3, and every other page to web1 and web2. Watch the visitors: they ask for the front page.</p>
+<p><strong>Done when:</strong> photos come from web3, the other pages come from web1 and web2, and no visitor gets an error.</p>
+
+=== hint 3.1
+<p>Ask for a page and a photo on visitor, and read what comes back, and from which server. The log says it too.</p>
+
+=== hint 3.2
+<p>A rule in the frontend can send some paths to a backend of their own. It needs a test with a name, a line that uses it, and a second backend (<a href="../../lessons/4-3/">lesson 4.3</a>).</p>
+
+=== hint 3.3
+<p>A server belongs only in the backends whose pages it has. web3 still listens at the same port as before.</p>
+
+=== outline 3
+<ol>
+<li>Put web2 back into the backend of the pages, and take web3 out of it.</li>
+<li>Add a backend for the photos, with web3 in it.</li>
+<li>In the frontend, add a test for paths that begin with <code>/photos</code>, and a rule that sends them to the new backend.</li>
+<li>Choose Reload, and ask for a page and a photo on visitor.</li>
+</ol>
+
+=== picture 4
+{"alt": "Visitors connect to lb. web1 has the pages, web2 has pages and photos, and web3 has the photos.", "caption": "A busy day", "right": [["web1", "pages"], ["web2", "both"], ["web3", "photos"]]}
+
+=== step 4
+<p>It is a busy day: six visitors at a time. Two things are not good enough any more.</p>
+<ul>
+<li>Visitors say that some pages take more than one and a half seconds. One server is slow today, and tomorrow it may be another one. The balancer should send fewer visitors to a server that is slow, without being told which one it is. Keep every server in the shop.</li>
+<li>web3 cannot keep all the photos in its memory. web2 now has a copy of them too, at its usual port. Share the photos between web2 and web3, so that each server keeps about half of them: each photo should always come from the same server.</li>
+</ul>
+<p><strong>Done when:</strong> while 120 pages are asked for six at a time, the balancer sends at most two in five of all its pages to the slow server, the servers of the pages have the same weight, and web2 and web3 both send photos, each photo always from the same server.</p>
+
+=== visitors 4
+Six visitors at the same time, all for the front page. The newest page is on the right.
+
+=== hint 4.1
+<p>The log says which server is slow: in each line, the third of the five times says how long it took to connect to the server, and the fourth how long the server then took to begin its answer (<a href="../../lessons/2-3/">lesson 2.3</a>).</p>
+
+=== hint 4.2
+<p>Each backend has its own line that begins with <code>balance</code>, so the pages and the photos can be shared in different ways. For the pages, choose a way that looks at how busy each server is (<a href="../../lessons/5-2/">lesson 5.2</a>).</p>
+
+=== hint 4.3
+<p>For the photos, the address of each photo can choose the server, so that it is the same each time (<a href="../../lessons/5-4/">lesson 5.4</a>).</p>
+
+=== outline 4
+<ol>
+<li>Read the log, and find the server that is slow.</li>
+<li>In the backend of the pages, change how the balancer chooses, so that it looks at open connections.</li>
+<li>Put web2 into the backend of the photos, and let the address choose the server there.</li>
+<li>Choose Reload. Ask for many pages six at a time, and for some photos twice, on visitor.</li>
+</ol>
+
+=== manuals
+[{"tool": "HAProxy: server", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-server", "page": "haproxy-4.2-server", "anchor": "server"},
+ {"tool": "HAProxy: option httplog", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-option%20httplog", "page": "haproxy-4.2-option-httpchk", "anchor": "option-httplog"},
+ {"tool": "HAProxy: stats uri", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-stats%20uri", "page": "haproxy-4.2-server", "anchor": "stats-uri"},
+ {"tool": "HAProxy: acl", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#7.1", "page": "haproxy-7.1", "anchor": "7.1"},
+ {"tool": "HAProxy: use_backend", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4-use_backend", "page": "haproxy-4.2-timeout", "anchor": "use_backend"},
+ {"tool": "HAProxy: balance", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-balance", "page": "haproxy-4.2-acl", "anchor": "balance"},
+ {"tool": "HAProxy: hash-type", "version": "2.6.12", "docs": "https://docs.haproxy.org/2.6/configuration.html#4.2-hash-type", "page": "haproxy-4.2-cookie", "anchor": "hash-type"},
+ {"tool": "nginx: start and stop", "version": "1.22.1", "docs": "https://nginx.org/en/docs/beginners_guide.html", "page": "nginx.8", "anchor": "s", "command": "nginx -h"},
+ {"tool": "curl", "version": "7.88.1", "docs": "https://curl.se/docs/manpage.html", "page": "curl.1", "command": "curl --help"},
+ {"tool": "ss", "version": "iproute2 6.1", "docs": "https://man7.org/linux/man-pages/man8/ss.8.html", "page": "ss.8", "command": "ss --help"}]
+
+=== done
+The shop runs on three servers. You can read what its balancer tells you, and you chose how it shares the visitors.
