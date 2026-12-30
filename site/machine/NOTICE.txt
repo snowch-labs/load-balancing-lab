@@ -44,7 +44,7 @@ lab.bin.gz
   The machine was built by guest/build-image.sh in https://github.com/snowch-labs/load-balancing-lab from Debian's
   binary packages, on 28 December 2026 (at 20261228T231818Z), from the Debian 12 archive of that day. Every Debian
   package with files in the guest, with its version and its source package and source version, is listed in
-  https://github.com/snowch-labs/load-balancing-lab/blob/main/guest/packages.txt
+  https://github.com/snowch-labs/load-balancing-lab/blob/b6af3cd34c86ce92d3ac5010db9c8b43cb6739fc/guest/packages.txt
   That list was written by the same build as the guest in this saved state. It was corrected by hand on 30 December
   2026, and the guest is unchanged: the kernel's line now names the kernel's source package, linux 6.1.195-1, in the
   place of linux-signed-i386 6.1.195+1 (that package holds only the kernel's signatures and packaging; its source is
@@ -60,7 +60,10 @@ lab.bin.gz
   example https://snapshot.debian.org/package/haproxy/2.6.12-1+deb12u4/
 
 newseed, init and the guest's settings and scripts are the course's own, under the MIT licence. Their source and the
-build scripts are in https://github.com/snowch-labs/load-balancing-lab (guest/), and on the release above.
+build scripts are in https://github.com/snowch-labs/load-balancing-lab (guest/), and on the release above. The files in
+/root/scn were generated from guest/scenario.yaml by the scenario tool of
+https://github.com/snowch-labs/course-and-lab-shared (MIT licence), at the commit that SHARED_REVISION named when the
+guest was built in af77435.
 newseed.c and the command that builds it are there, so newseed can be linked again with another C library.
 
 To report a missing source or a licence problem:
