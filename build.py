@@ -366,7 +366,7 @@ def home(parts):
 <a class="button primary" href="{first['href']}" aria-label="Start: {esc(first['text'])}" data-next-link>Start</a>
 </section>
 <h2 id="contents">Contents</h2>
-{body}<p><a href="#source-and-licences" data-source-link>Source and licences</a></p>
+{body}
 <script type="application/json" data-course>{json.dumps(data).replace('<', chr(92) + 'u003c')}</script>'''
     return page('Learn load balancing by breaking and mending it', main, 0, main=' class="home-main" data-course-contents'), {'chapters': {'ready': len(online), 'planned': total}}
 
