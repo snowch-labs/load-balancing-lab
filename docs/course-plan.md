@@ -11,7 +11,7 @@ The order is in `plan.json`. "Measured" means that it was tried in the guest bef
 
 Meet a balancer, and learn to read what the network and the servers tell you.
 
-Optional project: **Put a shop online**.
+Optional project: **Put a shop online**. The learner brings three servers into a balancer, turns on its log and statistics to find two faulty servers, sends the photos to a server of their own, and chooses how each backend shares the work.
 
 ### 1. Before you start
 
@@ -127,7 +127,7 @@ Optional project: **A release under load**. The shop prepares for a sale, puts a
 
 Balance services that keep connections open, remember their visitors or hold files.
 
-Optional project: **One balancer for three kinds of service**.
+Optional project: **One balancer for three kinds of service**. The shop moves to HTTPS and must still know who is asking, keeps baskets first by a cookie and then in Redis behind the same balancer, and keeps the long connections of its packers working when Redis gets a new primary.
 
 ### 12. HTTPS and the visitor's address
 
@@ -190,7 +190,7 @@ Optional project: **One balancer for three kinds of service**.
 
 Balance servers that come and go, and sites that are too large for one balancer.
 
-Optional project: **A Service by hand**.
+Optional project: **A Service by hand**. One address, 10.0.9.1, shared out by a rule in the kernel of lb: the learner gives it its servers, mends the program that keeps it up to date, keeps each person on their server with a seeded hash, and hands the job to HAProxy when one office comes from one address.
 
 ### 18. Servers that come and go
 

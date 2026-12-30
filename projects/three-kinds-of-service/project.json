@@ -1,0 +1,2 @@
+{"objective": "Put a web shop by HTTPS, baskets that must not get lost and Redis with its long connections behind one balancer.",
+ "steps": ["The shop by HTTPS", "Keep each basket", "Baskets in Redis", "Packers that wait", "A new primary"]}
