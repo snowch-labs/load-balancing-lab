@@ -33,8 +33,8 @@ others. Their complete source is on a release of this repository, and the deploy
   (`tools/source_release.py fetch D KEYRING --check`), checks it against `sources.json`, publishes the release and downloads
   every file without signing in. A published release is never changed: a new guest needs a new `sources.json`, with a new
   tag, made with `fetch D KEYRING` and reviewed in its pull request, and a new `LICENCES-guest.txt` (`licences KEYRING`).
-- 2026-12-30: the first release, `source-2026-12-30`, for the guest built on 2026-12-28 (load-balancing-lab#54). Before it,
-  the notice only pointed to Debian and v86.
+- 2026-12-30: the first release, `source-2026-12-30`, for the guest built on 2026-12-28 and committed in af77435 (#1);
+  tracked in #54. Before it, the notice only pointed to Debian and v86.
 
 MIT licence. The software in the machine keeps its own licences: see [`site/machine/NOTICE.txt`](site/machine/NOTICE.txt). So does each manual: see
 [`site/manuals/LICENCES.md`](site/manuals/LICENCES.md).
