@@ -64,6 +64,7 @@ nginx && echo "Version 2 runs on $(hostname)."
 
 // visits PATH [ADDRESS]: one visitor after another, as guest/bin/visitors. The page has to arrive whole: one without the server's
 // name in its last line was cut off. Each visitor who got no page is also written to /tmp/errors.log, for the check of step 3.
+// After an error a visitor waits two seconds, not 0.4: twelve visitors who get an error at once keep a slow computer busy.
 const VISITS = `#!/bin/bash
 path=$1 to=\${2:-10.0.1.1}
 trap '' PIPE      # a connection that is cut must not end this script
@@ -80,8 +81,8 @@ while :; do
   fi 2>/dev/null
   code=\${code:-000} b=\${EPOCHREALTIME/./}
   printf '\\035V %s %s %s\\037' "\${code/cut/000}" "$who" $(((b - a) / 1000)) > /dev/ttyS0
-  [ "$code" = 200 ] || echo "$code $path $(((b - a) / 1000))" >> /tmp/errors.log
-  read -r -t 0.4 -u 9
+  wait=0.4; [ "$code" = 200 ] || { echo "$code $path $(((b - a) / 1000))" >> /tmp/errors.log; wait=2; }
+  read -r -t $wait -u 9
 done
 `;
 // crowd NUMBER [ADDRESS]: that many buyers ask for the sale page at once. One line says how many got it.
@@ -413,7 +414,7 @@ mountProject({
         if (sale.length) return `<p>The home page answers quickly. But ${sale.length} buyer${sale.length > 1 ? 's' : ''} of the sale page got ${sale.length > 1 ? 'errors' : 'an error'} (${sale.map(code => code === '000' ? 'no answer' : code).join(', ')}) while the check watched.</p>`;
         // The price service is quick again: the cart has to work.
         await on('inside', 'tc qdisc del dev eth0 root');
-        const cart = (await on('visitor', `i=0; until c=$(curl -s -o /dev/null -m 8 -w '%{http_code}' http://${ADDRESS}/cart); [ "$c" = 200 ] || [ $i = 5 ]; do sleep 1.5; i=$((i + 1)); done; echo "$c"`)).text.trim().split('\n').at(-1).trim();
+        const cart = (await on('visitor', `i=0; until c=$(curl -s -o /dev/null -m 8 -w '%{http_code}' http://${ADDRESS}/cart); case $c in 200|4??) true;; *) [ $i = 5 ];; esac; do sleep 1.5; i=$((i + 1)); done; echo "$c"`)).text.trim().split('\n').at(-1).trim();
         if (cart === '200') return null;
         await on('inside', 'tc qdisc add dev eth0 root netem delay 2s');
         return `<p>The home page and the sale page answer quickly. Then the check made the price service quick again, but the cart still got ${cart === '000' ? 'no answer' : 'the error ' + cart}. Visitors need the cart when the prices come back. (The check has made the price service slow again.)</p>`;
