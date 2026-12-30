@@ -155,5 +155,15 @@ expect('fetched file differs', sr.compare(fetched, inventory), asset)
 fetched = copy.deepcopy(inventory); fetched['sources'][linux]['files'] = {}
 expect('fetched source differs', sr.compare(fetched, inventory), 'sources: fetched differently')
 
+# served-files.json (shared's licence check) gives each binary the SHA-256, parts and sources of sources.json.
+served_files = json.loads((ROOT / 'served-files.json').read_text())['files']
+for name, entry in inventory['served'].items():
+    listed = served_files.get(name, {})
+    if listed.get('sha256') != entry['sha256']:
+        fail.append(f'served-files.json: {name} has another SHA-256 than sources.json')
+    want = [(p['name'], p['licence'], ['release:' + s for s in p['source']]) for p in entry['parts']]
+    if [(p.get('name'), p.get('licence'), p.get('source')) for p in listed.get('parts', [])] != want:
+        fail.append(f'served-files.json: the parts of {name} are not those of sources.json')
+
 print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings and 3 fetch comparisons')
 sys.exit(1 if fail else 0)

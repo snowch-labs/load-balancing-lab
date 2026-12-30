@@ -1,0 +1,1286 @@
+{
+ "schema": 1,
+ "shared_revision": "5c592c3203b780a92cd124c715d201206cff48d7",
+ "profile": {
+  "managed-environment": true,
+  "browser-guest": true,
+  "snapshot": true,
+  "multi-document": true,
+  "offline-copy": true,
+  "tool-references": true,
+  "teaches-tool": true,
+  "terminal": true,
+  "typed-input": true,
+  "migration": true,
+  "pinned-runtime": false,
+  "release-pipeline": false,
+  "rc4-guest": false,
+  "several-files": true,
+  "part-projects": true,
+  "write-it-yourself": false,
+  "ships-references": true
+ },
+ "answers": {
+  "HC-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-8": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-12": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-13": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-14": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-15": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-16": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-17": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-18": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-19": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-20": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-21": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-22": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-23": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-24": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-25": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-26": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-27": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-28": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-29": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-30": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-42": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-43": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-31": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-32": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-33": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-34": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-35": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-36": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-37": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-38": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-39": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-40": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "HC-41": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-8": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-12": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-13": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-14": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-15": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-16": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-17": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-18": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-20": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-21": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-22": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-23": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-24": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-25": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-26": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-27": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-28": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-29": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-30": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-31": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-32": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "SE-33": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-8": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "OU-20": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-8": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-170": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-12": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-13": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-14": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-15": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-16": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-17": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-18": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-19": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-20": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-21": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-22": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-23": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-24": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-25": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-163": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-164": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-165": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-171": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-173": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-172": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-26": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-27": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-28": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-29": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-30": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-31": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-32": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-33": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-34": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-35": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-36": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-37": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-38": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-39": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-40": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-41": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-42": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-43": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-44": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-45": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-166": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-46": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-167": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-168": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-169": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-47": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-48": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-49": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-50": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-51": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-52": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-53": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-54": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-55": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-56": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-57": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-58": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-59": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-189": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-190": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-191": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-192": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-193": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-194": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-195": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-196": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-197": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-198": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-199": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-200": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-201": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-202": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-60": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-61": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-62": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-63": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-64": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-65": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-66": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-67": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-68": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-176": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-69": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-70": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-71": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-73": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-74": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-75": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-76": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-77": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-78": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-79": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-80": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-81": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-82": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-174": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-83": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-84": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-177": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-178": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-175": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-179": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-85": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-86": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-87": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-88": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-89": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-90": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-91": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-92": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-93": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-180": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-182": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-183": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-184": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-185": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-186": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-187": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-188": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-94": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-95": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-96": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-97": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-98": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-99": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-100": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-101": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-102": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-103": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-104": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-105": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-106": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CDG-107": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LR-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LR-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LR-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LR-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LR-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LR-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-8": {
+   "verdict": "partly",
+   "evidence": "Source and licence notices: #55. Licence review, rollback and a maintenance owner are not recorded yet.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LA-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LA-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "RP-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "RP-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "RP-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "RP-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "RP-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-5": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-8": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "MIG-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "PLT-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "PLT-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "PLT-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "PLT-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "CAL-1": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-1": {
+   "verdict": "partly",
+   "evidence": "served-files.json lists every one of the 490 served files with its licence and origin, and sources.json gives every served binary its parts, licences and pinned sources (95 files, by size and SHA-256). Build and test inputs (npm packages of the tests, Playwright, the shared revision) are not in one inventory.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LC-2": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-3": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-5": {
+   "verdict": "does-not-meet",
+   "evidence": "Shared's manual check at 5c592c3 fails ipvsadm.8, exports.5, nfs.5 and ab.1: their notices show a header with no copyright line, and exports.5 and nfs.5 have no other way to name their authors. The licence job fails on this until it is fixed.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/56"
+  },
+  "LC-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-8": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-12": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-13": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-14": {
+   "verdict": "partly",
+   "evidence": "site/manuals was built with platform/manuals at 7d5628e, and CI runs tools/manuals/tool.py check. The tool at shared main fails four pages (LC-5).",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/56"
+  },
+  "LC-15": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-17": {
+   "verdict": "partly",
+   "evidence": "The release's v86-02983ca.tar leaves out v86's six prebuilt bios/*.bin; sources.json names them and why, but the archive has no list of them, and the build of libv86.js and v86.wasm from it was not checked.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LC-18": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-19": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-20": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-21": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-22": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-23": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-24": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-25": {
+   "verdict": "does-not-meet",
+   "evidence": "sources.json, served-files.json, tools/source_release.py and tests/source_test.py (#55 and the licence-check pull request) have not had an independent review yet.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LC-26": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LC-27": {
+   "verdict": "meets",
+   "evidence": ".github/workflows/pages.yml: job licence calls course-licence-check.yml@5c592c3 (shared main) with the artifact site that the course job builds, with no if, and the course job it needs has none. deploy needs [course, licence, release, source] and has no status function, and it publishes that same artifact, not a new build. The course job checks that every shared workflow pin is a full commit on shared main. Shared callers.py at 5c592c3 passes, and fails when licence is taken out of deploy's needs. The job runs on every pull request and every push to main (no filters). Shared's registry still lists the course as pending until a shared PR marks it adopted."
+  },
+  "LCR-1": {
+   "verdict": "needs-person",
+   "evidence": "machine/NOTICE.txt, SOURCE.txt and the release notes link the private route of shared's policy (#report-a-concern) and public issues; every page links machine/NOTICE.txt, and the licence check fails a page that cannot reach the route. Whether the route is monitored is the owner's to confirm. GitHub's private vulnerability reporting is off for this repository (#57)."
+  },
+  "LCR-2": {
+   "verdict": "does-not-meet",
+   "evidence": "From the first deploy (2026-12-28) until the release source-2026-12-30 is published by the merge of #55, the GPL and LGPL binaries in site/machine were served with pointers to Debian and v86 only. After that, the deploy waits for the release (jobs release and source).",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LCR-3": {
+   "verdict": "does-not-meet",
+   "evidence": "No independent licensing review of the source release or the inventories yet.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LCR-4": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-5": {
+   "verdict": "partly",
+   "evidence": "Checked against the served files: lab.bin.gz holds the version strings of the kernel (6.1.0-59-686, gcc 12.2.0-14+deb12u1), BusyBox (1:1.35.0-4+deb12u1+b1), glibc (2.36-9+deb12u15) and SeaBIOS (rel-1.16.2-0-gea1b7a0) that guest/packages.txt names; seabios.bin and vgabios.bin match bios/*.bin at v86 b8a39b11 and 02983caf; libv86.js and v86.wasm match npm v86@0.5.530. Each Debian source is checked against Debian's signed indexes. SeaBIOS was not rebuilt byte for byte.",
+   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
+  },
+  "LCR-6": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-7": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-8": {
+   "verdict": "not-applicable",
+   "evidence": "The course does not ship the rc.1 or rc.2 runtime or link their corrections: its machine is its own v86 guest (site/machine)."
+  },
+  "LCR-9": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-10": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-11": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-12": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-13": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-14": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-15": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-16": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-17": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  },
+  "LCR-18": {
+   "verdict": "needs-person",
+   "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
+  }
+ }
+}
