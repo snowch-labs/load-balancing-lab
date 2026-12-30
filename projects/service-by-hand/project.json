@@ -1,0 +1,2 @@
+{"objective": "Build by hand what Kubernetes calls a Service: one address, shared out inside Linux, that follows servers as they come and go.",
+ "steps": ["One address for the shop", "Servers that come and go", "Each person on their server", "The kernel or a program?"]}
