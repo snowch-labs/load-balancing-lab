@@ -83,8 +83,9 @@ repair it was UP within 6 s.
 **Begin:** version 2 and `/etc/lab/upgrade` on each web server, three sale visitors, and an empty `/tmp/errors.log`.
 
 **Check:** any line in the log fails the step, with what was lost (cut sale pages, errors) and Reset. Then each server must answer
-version 2. Then the check reloads the balancer, waits for all three UP, and counts 30 visitors: each server between a quarter and
-a little under a half. Keeping `weight 2` gives web3 about 6 of 30, under a quarter.
+version 2. Then the check reloads the balancer, waits for all three UP, and reads the weights it uses: all three must be equal.
+Counting visitors did not work: the three sale buyers skip a full server, so with `weight 2` kept web3 got a third of 30 at
+times (it passed in CI).
 
 **Measured:**
 

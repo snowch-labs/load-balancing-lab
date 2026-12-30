@@ -284,7 +284,7 @@ mountProject({
       begin: {files: each(version2), setup: [['visitor', ': > /tmp/errors.log']], after: sales()},
       hosts: ['lb', 'web1', 'web2', 'web3'],
       chips: [STAT, '/etc/lab/upgrade', 'curl -s http://localhost/'],
-      async check({on, stat, visitors, pause, wrong}) {
+      async check({on, stat, pause, wrong}) {
         const lost = (await on('visitor', 'cat /tmp/errors.log 2>/dev/null')).text.trim().split('\n').filter(line => /^\w+ \//.test(line));
         if (lost.length) {
           const cut = lost.filter(line => line.startsWith('cut')).length, other = lost.filter(line => !line.startsWith('cut')).map(line => line.split(' ')[0]);
@@ -300,11 +300,11 @@ mountProject({
         if ((await on('lb', RELOAD)).code) return '<p>The check reloads the balancer, and that did not work. Choose <strong>Test the file</strong> and read what it says.</p>';
         const {now, good} = await settle({stat, pause}, now => WEBS.every(name => now[name] === 'UP'), 12);
         if (!good) return `<p>Every server runs version 2. But after a reload, the balancer does not use ${names(WEBS.filter(name => now[name] !== 'UP'))}. All three should get visitors.</p>`;
-        await pause(1000);
-        const list = await visitors(30, 40000), counts = WEBS.map(name => list.filter(v => v.server === name).length);
-        if (list.length < 24) return '<p>Too few visitors came while the check counted. Choose <strong>Check</strong> once more.</p>';
-        if (counts.every(n => n >= list.length / 4 && n <= list.length / 2.2)) return null;
-        return `<p>Every server runs version 2, and nobody lost anything. But after a reload, web1, web2 and web3 got ${counts.join(', ')} of ${list.length} visitors. Now that all three run the same version, each should get a third. What is in the file stays after a reload, and a command does not.</p>`;
+        // The shares: counted visitors vary with the sale buyers, who skip a full server, so the check reads the weights that the
+        // balancer uses after the reload. Equal weights, whatever their number, give each server a third.
+        const weights = await stat('servers', {field: 'weight'}), used = WEBS.map(name => +weights[name]);
+        if (used.every(n => n > 0 && n === used[0])) return null;
+        return `<p>Every server runs version 2, and nobody lost anything. But after a reload, the balancer gives web1, web2 and web3 the weights ${used.join(', ')} (the stats show them in the column <code>weight</code>). Now that all three run the same version, each should get a third of the visitors. What is in the file stays after a reload, and a command does not.</p>`;
       },
       answer: `<p>Do it for web1, and then for web2. First, on lb, stop new visitors for the server:</p>
 <pre class="code-block">echo "set server servers/web1 state drain" | socat stdio /run/haproxy.sock</pre>
@@ -391,11 +391,11 @@ mountProject({
         await pause(4000);
         await on('visitor', ': > /tmp/errors.log');
         // While the prices are slow, the backend of the home page and the sale must have free places, and nobody in its queue.
-        const slim = await stat('servers', {field: 'slim'}), places = WEBS.reduce((sum, name) => sum + (+slim[name] || 0), 0);
-        const samples = (await on('lb', `for i in 1 2 3 4; do echo "show stat" | socat -t 10 stdio /run/haproxy.sock | awk -F, '$1 == "servers" && $2 == "BACKEND" {print $3, $5}'; sleep 0.5; done`))
-          .text.trim().split('\n').map(line => line.trim().split(' ').map(Number)).filter(([qcur, scur]) => !isNaN(qcur) && !isNaN(scur));
-        const full = samples.find(([qcur, scur]) => qcur > 0 || (places && scur >= places));
-        if (full) return `<p>While the price service is slow, the servers of the home page and the sale have ${full[1]} visitors on ${places} places, and ${full[0]} wait in the queue. The home page and the sale need free places.</p>` + (wrong
+        // One command: three samples of the backend's queue and sessions, with the sum of its servers' limits.
+        const samples = (await on('lb', `for i in 1 2 3; do echo "show stat" | socat -t 10 stdio /run/haproxy.sock | awk -F, '$1 == "servers" && $2 == "BACKEND" {q = $3; s = $5} $1 == "servers" && $2 != "BACKEND" {p += $7} END {print q, s, p}'; sleep 0.5; done`))
+          .text.trim().split('\n').map(line => line.trim().split(' ').map(Number)).filter(sample => sample.length === 3 && sample.every(n => !isNaN(n)));
+        const full = samples.find(([qcur, scur, places]) => qcur > 0 || (places && scur >= places));
+        if (full) return `<p>While the price service is slow, the servers of the home page and the sale have ${full[1]} visitors on ${full[2]} places, and ${full[0]} wait in the queue. The home page and the sale need free places.</p>` + (wrong
           ? '<p>Who takes the places? The carts wait for the prices. The cart could have places of its own, in a backend of its own. Lesson 4.3 sends a path to its own backend.</p>'
           : '<p>Who takes those places, and for how long?</p>');
         // The home page, up to ten times, while the price service is slow. It stops when three were slow.
