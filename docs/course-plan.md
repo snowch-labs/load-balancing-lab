@@ -127,7 +127,7 @@ Optional project: **A release under load**.
 
 Balance services that keep connections open, remember their visitors or hold files.
 
-Optional project: **One balancer for three kinds of service**.
+Optional project: **One balancer for three kinds of service**. The shop moves to HTTPS and must still know who is asking, keeps baskets first by a cookie and then in Redis behind the same balancer, and keeps the long connections of its packers working when Redis gets a new primary.
 
 ### 12. HTTPS and the visitor's address
 
