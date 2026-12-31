@@ -23,28 +23,14 @@ def install(render):
     R = render
     shared = render.render_document
     render.render_document = lambda page, targets: RENDER[page['format']](page) if page.get('format') in FORMATS else shared(page, targets)
-    ids, notice = render.add_ids, render.notice_block
+    ids = render.add_ids
     render.add_ids = lambda *rest, **named: with_section_links(*ids(*rest, **named))
-    render.notice_block = lambda page, *rest: with_debian_file(page, notice(page, *rest))
 
 
 def with_section_links(frag, anchors):
     """mandoc links the name of a section, as nginx(8) has it (.Sx EXAMPLES), to an id that add_ids has replaced."""
     ids = {a['id'] for a in anchors}
     return re.sub(r'href="#([^"]+)"', lambda m: f'href="#{R.slug(m[1])}"' if m[1] not in ids and R.slug(m[1]) in ids else m[0], frag), anchors
-
-
-def with_debian_file(page, notice):
-    """copyright.debian_file: the notice shows Debian's whole copyright file, for a package whose file has no parts that
-    the shared tool can take one from (copyright.debian_stanza), and whose page names no copyright holder."""
-    if not page['copyright'].get('debian_file'):
-        return notice
-    src = page['source']
-    name = f'{src}_{R.noepoch(R.src_ver(src))}.copyright.txt'
-    text = open(os.path.join(R.src_dir(src), 'debian', 'copyright'), encoding='utf-8').read()
-    before, mark, after = notice.partition('<p>Source of this page, unmodified:')
-    return (before + f'<p>Debian\'s copyright file for this package (<a href="../licences/debian/{name}">debian/copyright</a>), whole:</p>\n'
-            f'<pre class="notice-copyright">{html.escape(text.strip())}</pre>\n' + mark + after)
 
 
 def words(text):

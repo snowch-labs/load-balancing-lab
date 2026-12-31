@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "shared_revision": "5c592c3203b780a92cd124c715d201206cff48d7",
+ "shared_revision": "5069fcc9b46016b4b94a628fb6bd24e1693d756f",
  "profile": {
   "managed-environment": true,
   "browser-guest": true,
@@ -1116,9 +1116,8 @@
    "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
   },
   "LC-5": {
-   "verdict": "does-not-meet",
-   "evidence": "Shared's manual check at 5c592c3 fails ipvsadm.8, exports.5, nfs.5 and ab.1: their notices show a header with no copyright line, and exports.5 and nfs.5 have no other way to name their authors. The licence job fails on this until it is fixed.",
-   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/56"
+   "verdict": "meets",
+   "evidence": "Every page of site/manuals (58) ends with its notice, and shared's manual check at 5069fcc passes all of them (tools/manuals/tool.py check, and the manual-set step of the licence job). Copyright and authors come from the page's source (its header or its AUTHORS section) or from the package's Debian copyright file: the named stanza for ab.1 (apache2, machine-readable), and the whole file, verbatim, marked as naming the package's holders, for exports.5 and nfs.5 (nfs-utils), keepalived.conf.5 and socat.1, whose files are not machine-readable. The set was rebuilt from packages.lock with the tool at 5069fcc, and build --verify gives the committed set."
   },
   "LC-6": {
    "verdict": "needs-person",
@@ -1153,9 +1152,8 @@
    "evidence": "Not checked: this file was written when the course adopted the licence check (#54), and only the licensing rules below were checked. A person answers this one in a review that follows the conformance review brief."
   },
   "LC-14": {
-   "verdict": "partly",
-   "evidence": "site/manuals was built with platform/manuals at 7d5628e, and CI runs tools/manuals/tool.py check. The tool at shared main fails four pages (LC-5).",
-   "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/56"
+   "verdict": "meets",
+   "evidence": "site/manuals is built with platform/manuals at 5069fcc, the commit in SHARED_REVISION (tools/manuals/tool.py adds the course's two formats, haproxy-text and nginx-xml, and changes nothing else of the tool). CI runs tools/manuals/tool.py check in the course job, and the licence job runs platform/manuals/check.py at the workflow's commit on the built site; both pass all 58 pages."
   },
   "LC-15": {
    "verdict": "needs-person",
@@ -1205,7 +1203,7 @@
   },
   "LC-27": {
    "verdict": "meets",
-   "evidence": ".github/workflows/pages.yml: job licence calls course-licence-check.yml@5c592c3 (shared main) with the artifact site that the course job builds, with no if, and the course job it needs has none. deploy needs [course, licence, release, source] and has no status function, and it publishes that same artifact, not a new build. The course job checks that every shared workflow pin is a full commit on shared main. Shared callers.py at 5c592c3 passes, and fails when licence is taken out of deploy's needs. The job runs on every pull request and every push to main (no filters). Shared's registry still lists the course as pending until a shared PR marks it adopted."
+   "evidence": ".github/workflows/pages.yml: job licence calls course-licence-check.yml@5069fcc (shared main) with the artifact site that the course job builds, with no if, and the course job it needs has none. deploy needs [course, licence, release, source] and has no status function, and it publishes that same artifact, not a new build. The course job checks that every shared workflow pin is a full commit on shared main. Shared callers.py at 5069fcc passes, and fails when licence is taken out of deploy's needs. The job runs on every pull request and every push to main (no filters). Shared's registry still lists the course as pending until a shared PR marks it adopted."
   },
   "LCR-1": {
    "verdict": "needs-person",

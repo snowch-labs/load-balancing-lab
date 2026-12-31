@@ -133,8 +133,8 @@
    "origin": "upstream",
    "upstream": {
     "name": "course-and-lab-shared app shell",
-    "revision": "7d5628ea73d6bf43537918123d883511ecd403a8",
-    "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8/platform/shell/src"
+    "revision": "5069fcc9b46016b4b94a628fb6bd24e1693d756f",
+    "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/5069fcc9b46016b4b94a628fb6bd24e1693d756f/platform/shell/src"
    },
    "note": "build.py copies the shell from .work/shared at SHARED_REVISION"
   },
@@ -143,8 +143,8 @@
    "origin": "upstream",
    "upstream": {
     "name": "course-and-lab-shared app shell",
-    "revision": "7d5628ea73d6bf43537918123d883511ecd403a8",
-    "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/7d5628ea73d6bf43537918123d883511ecd403a8/platform/shell/src"
+    "revision": "5069fcc9b46016b4b94a628fb6bd24e1693d756f",
+    "url": "https://github.com/snowch-labs/course-and-lab-shared/tree/5069fcc9b46016b4b94a628fb6bd24e1693d756f/platform/shell/src"
    },
    "note": "The shell's header, with the paths of Material Symbols icons (Apache-2.0); their licence is shell/header-controls.LICENSE.txt",
    "sha256": "2f0e10abf2bdc22aa09919ab6886c4de3383957d7574c4d13b82efc5ddb4cf44"
