@@ -1,5 +1,5 @@
 """tools/source_release.py check fails when a served binary has no source: each case below breaks one thing and must
-give an error. The release is the listing that GitHub's API gives, made here from sources.json, so this runs offline.
+give an error. So do the agreement of served-files.json with sources.json, and tools/third_party.py. The release is the listing that GitHub's API gives, made here from sources.json, so this runs offline.
 
     python3 -B tests/source_test.py
 """
@@ -15,6 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import source_release as sr  # noqa: E402
+import third_party as tp  # noqa: E402  (needs tests/setup.sh: it uses shared's licence check)
 
 inventory = json.loads((ROOT / 'sources.json').read_text())
 release = {'state': 'published', 'assets': [{'name': pin.get('name', name), 'size': pin['size'], 'digest': 'sha256:' + pin['sha256']}
@@ -156,14 +157,44 @@ fetched = copy.deepcopy(inventory); fetched['sources'][linux]['files'] = {}
 expect('fetched source differs', sr.compare(fetched, inventory), 'sources: fetched differently')
 
 # served-files.json (shared's licence check) gives each binary the SHA-256, parts and sources of sources.json.
-served_files = json.loads((ROOT / 'served-files.json').read_text())['files']
-for name, entry in inventory['served'].items():
-    listed = served_files.get(name, {})
-    if listed.get('sha256') != entry['sha256']:
-        fail.append(f'served-files.json: {name} has another SHA-256 than sources.json')
-    want = [(p['name'], p['licence'], ['release:' + s for s in p['source']]) for p in entry['parts']]
-    if [(p.get('name'), p.get('licence'), p.get('source')) for p in listed.get('parts', [])] != want:
-        fail.append(f'served-files.json: the parts of {name} are not those of sources.json')
+def served_problems(inventory, served_files):
+    problems = []
+    for name, entry in inventory['served'].items():
+        listed = served_files.get(name, {})
+        if listed.get('sha256') != entry['sha256']:
+            problems.append(f'served-files.json: {name} has another SHA-256 than sources.json')
+        want = [(p['name'], p['licence'], ['release:' + s for s in p['source']]) for p in entry['parts']]
+        if [(p.get('name'), p.get('licence'), p.get('source')) for p in listed.get('parts', [])] != want:
+            problems.append(f'served-files.json: the parts of {name} are not those of sources.json')
+    return problems
 
-print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings and 3 fetch comparisons')
+
+served_files = json.loads((ROOT / 'served-files.json').read_text())['files']
+fail += served_problems(inventory, served_files)
+broken = copy.deepcopy(served_files); broken[image]['sha256'] = '0' * 64
+expect('served-files.json SHA-256', served_problems(inventory, broken), f'{image} has another SHA-256')
+broken = copy.deepcopy(served_files); broken[image]['parts'][0]['licence'] = 'MIT'
+expect('served-files.json licence of a part', served_problems(inventory, broken), f'the parts of {image}')
+broken = copy.deepcopy(served_files); broken[image]['parts'][0]['source'] = []
+expect('served-files.json source of a part', served_problems(inventory, broken), f'the parts of {image}')
+broken = copy.deepcopy(served_files); del broken['machine/v86.wasm']
+expect('served-files.json missing binary', served_problems(inventory, broken), 'machine/v86.wasm has another SHA-256')
+
+# tools/third_party.py: a file of the course's own, under a pattern, with another work's text in it.
+with tempfile.TemporaryDirectory() as name:
+    site = Path(name)
+    (site / 'lessons/1-1').mkdir(parents=True)
+    passage = ' '.join(f'word{i}' for i in range(40))
+    entries = {'lessons/*/*.mjs': {'licence': 'MIT', 'origin': 'generated'}}
+    (site / 'lessons/1-1/own.mjs').write_text('export const A = 1; // MIT, the course\'s\n')
+    if tp.find(site, entries, tp.shingles(passage)):
+        fail.append('third_party.py: a file of the course\'s own is reported')
+    (site / 'lessons/1-1/quoted.mjs').write_text(f'export const T = `{passage}`;\n')
+    expect('third-party passage', [' '.join(p) for p in tp.find(site, entries, tp.shingles(passage))], 'quoted.mjs has 25')
+    (site / 'lessons/1-1/quoted.mjs').write_text('// Licence of this text: GNU GPL version 2 or later\n')
+    expect('third-party licence mark', [' '.join(p) for p in tp.find(site, entries, set())], 'quoted.mjs has')
+    entries['lessons/1-1/quoted.mjs'] = {'licence': 'GPL-2.0-or-later', 'origin': 'upstream'}
+    if tp.find(site, entries, set()):
+        fail.append('third_party.py: a file with its own exact entry is reported')
+print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings, 3 fetch comparisons, 4 of served-files.json and 4 of third_party.py')
 sys.exit(1 if fail else 0)

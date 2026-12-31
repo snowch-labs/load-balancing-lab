@@ -37,6 +37,9 @@ others. Their complete source is on a release of this repository, and the deploy
   the job `licence` of `pages.yml` runs on the built site; the deploy publishes those same bytes. Each binary's entry has the
   SHA-256, parts and sources of `sources.json` (`tests/source_test.py` checks that they agree), and the shell's
   `header-controls.mjs` is pinned by SHA-256, so a new `SHARED_REVISION` that changes it needs its new digest there.
+- `tools/third_party.py` (run in CI) reads each file that `served-files.json` gives to the course by a pattern, and fails on
+  another work's licence mark or on 25 words in a row from the upstream texts in `site/manuals/source/`. Such a file needs
+  an exact entry, as the HAProxy manual entries of lesson 1.4 (`shared-manual.mjs`, GPL-2.0-or-later) have.
 - 2026-12-30: the first release, `source-2026-12-30`, for the guest built on 2026-12-28 and committed in af77435 (#1);
   tracked in #54. Before it, the notice only pointed to Debian and v86.
 
