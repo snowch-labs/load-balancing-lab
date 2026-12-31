@@ -1,6 +1,8 @@
 // A few entries of HAProxy's configuration manual, word for word, for lesson 1.4 (a file on lb). The whole manual is
 // configuration.txt in Debian's package haproxy 2.6.12-1+deb12u4 (source: https://snapshot.debian.org/package/haproxy/2.6.12-1+deb12u4/).
 // Copyright 2000-2021 Willy Tarreau. Licence of this text: GNU GPL version 2 or later. The rest of the course is under the MIT licence.
+// The licence's text is served at manuals/licences/GPL-2.0.txt, and the whole manual, with its notice, at
+// manuals/pages/haproxy-contents.html. served-files.json lists each copy of this file with its licence and source.
 export const MANUAL = String.raw`                         ----------------------
                                 HAProxy
                           Configuration Manual

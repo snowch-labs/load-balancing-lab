@@ -1,5 +1,6 @@
 """tools/source_release.py check fails when a served binary has no source: each case below breaks one thing and must
-give an error. The release is the listing that GitHub's API gives, made here from sources.json, so this runs offline.
+give an error, and so does each way of breaking the agreement of served-files.json with sources.json. The release is
+the listing that GitHub's API gives, made here from sources.json, so this runs offline.
 
     python3 -B tests/source_test.py
 """
@@ -155,5 +156,29 @@ expect('fetched file differs', sr.compare(fetched, inventory), asset)
 fetched = copy.deepcopy(inventory); fetched['sources'][linux]['files'] = {}
 expect('fetched source differs', sr.compare(fetched, inventory), 'sources: fetched differently')
 
-print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings and 3 fetch comparisons')
+# served-files.json (shared's licence check) gives each binary the SHA-256, parts and sources of sources.json.
+def served_problems(inventory, served_files):
+    problems = []
+    for name, entry in inventory['served'].items():
+        listed = served_files.get(name, {})
+        if listed.get('sha256') != entry['sha256']:
+            problems.append(f'served-files.json: {name} has another SHA-256 than sources.json')
+        want = [(p['name'], p['licence'], ['release:' + s for s in p['source']]) for p in entry['parts']]
+        if [(p.get('name'), p.get('licence'), p.get('source')) for p in listed.get('parts', [])] != want:
+            problems.append(f'served-files.json: the parts of {name} are not those of sources.json')
+    return problems
+
+
+served_files = json.loads((ROOT / 'served-files.json').read_text())['files']
+fail += served_problems(inventory, served_files)
+broken = copy.deepcopy(served_files); broken[image]['sha256'] = '0' * 64
+expect('served-files.json SHA-256', served_problems(inventory, broken), f'{image} has another SHA-256')
+broken = copy.deepcopy(served_files); broken[image]['parts'][0]['licence'] = 'MIT'
+expect('served-files.json licence of a part', served_problems(inventory, broken), f'the parts of {image}')
+broken = copy.deepcopy(served_files); broken[image]['parts'][0]['source'] = []
+expect('served-files.json source of a part', served_problems(inventory, broken), f'the parts of {image}')
+broken = copy.deepcopy(served_files); del broken['machine/v86.wasm']
+expect('served-files.json missing binary', served_problems(inventory, broken), 'machine/v86.wasm has another SHA-256')
+
+print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings, 3 fetch comparisons and 4 of served-files.json')
 sys.exit(1 if fail else 0)

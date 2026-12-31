@@ -1807,7 +1807,6 @@
     "note": "The page states no licence of its own. debian/copyright puts everything but the RPC software under the GPL, version 2 or later."
    },
    "copyright": {
-    "header": true,
     "debian_file": true
    }
   },
@@ -1836,7 +1835,6 @@
     "note": "The page states no licence of its own. debian/copyright puts everything but the RPC software under the GPL, version 2 or later."
    },
    "copyright": {
-    "header": true,
     "debian_file": true
    }
   },
@@ -1897,7 +1895,6 @@
     "note": "The source package has the page as made from the XML of the Apache documentation."
    },
    "copyright": {
-    "header": true,
     "debian_stanza": "*"
    }
   },
