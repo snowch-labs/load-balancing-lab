@@ -252,6 +252,7 @@ def lesson_page(chapter, item, following):
 <div class="step-next" data-after-run hidden><button type="button" class="primary" data-go-why>Next: what happened</button> <button type="button" data-try-again>Try again</button></div>''') + step(2, f'''<div class="step-need" data-need-run hidden><p>Run the command first, in step 2.</p><button type="button" class="primary" data-go-run-step>Go to Run it</button></div>
 <div class="lesson-explain" data-explain>
 <p data-your-run hidden></p>
+<pre class="code-block" data-your-lines hidden></pre>
 {parts['why']}
 </div>
 <details class="lesson-try">

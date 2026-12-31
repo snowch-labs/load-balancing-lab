@@ -17,7 +17,10 @@ mountLesson({
       on: 'visitor', command: RUN, shows: /^ 100%\s+\d+/m,
       after({text}) {
         const {average, within} = read(text);
-        return {text: `In your run the average was ${average} ms, but half of the visitors had their page within ${within(50)} ms, and the slowest waited ${within(100)} ms.`,
+        // The four lines that step 3 explains, from this run.
+        const lines = text.split('\n').filter(line => /^\s+min\s+avg\s+max|^Total:|^\s*(50|95)%/.test(line)).join('\n');
+        return {text: `In your run the average was ${average} ms, but half of the visitors had their page within ${within(50)} ms, and the slowest waited ${within(100)} ms. These are four lines of it:`,
+          lines,
           odd: within(50) < average && within(95) > 2 * average ? '' : 'This run was unusual: your device may have been busy. Choose Run to see it again.'};
       },
     },

@@ -204,6 +204,10 @@ export function mountLesson({right, example, fix}) {
     const line = $('[data-your-run]');
     line.hidden = !told.text;
     line.textContent = told.text ?? '';
+    // told.lines: lines of this run's output that step 3 explains, shown there in place of a stored copy (CDG-203).
+    const lines = $('[data-your-lines]');
+    lines.hidden = !told.lines;
+    lines.textContent = told.lines ?? '';
     running = false;
     ranHere = record.ran = record.marked = true;
     save();

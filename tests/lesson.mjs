@@ -60,6 +60,20 @@ async function go(name, size) {
     }
     for (const [host, command] of commands) await type(host, command);
   }
+  // A chip that step 3 asks the learner to tap, in Try it, on a host. Gives the output of that command alone.
+  async function tap(host, command) {
+    if (!await $('#term-example form').isVisible()) await $('.lesson-try summary').click();
+    await page.locator('#term-example .term-tabs button').filter({hasText: new RegExp(`^${host}(?!\\w)`)}).click();
+    await page.waitForFunction(() => !document.querySelector('#term-example [data-term-run]').disabled, null, {timeout: ms(60000)});
+    const chips = page.locator('#term-example .term-chips button'), at = (await chips.allTextContents()).indexOf(command), line = `${host}# ${command}`;
+    if (at < 0) return ok(false, `Try it has a chip for: ${command}`), '';
+    const count = () => page.evaluate(line => document.querySelector('#term-example .term-out').innerText.split(line).length - 1, line);
+    const before = await count();
+    await chips.nth(at).click();
+    await page.waitForFunction(([line, n]) => document.querySelector('#term-example .term-out').innerText.split(line).length - 1 > n
+      && !document.querySelector('#term-example [data-term-run]').disabled, [line, before], {timeout: ms(90000), polling: 200});
+    return (await $('#term-example .term-out').innerText()).split(line).pop();
+  }
   const reset = async () => { await $('[data-reset-network]').click(); await page.waitForTimeout(500); await page.waitForFunction(() => !document.querySelector('[data-reset-network]').disabled, null, {timeout: ms(90000)}); };
   // A project: each step fails before its fix, gives each wrong answer its hint, passes each way, and goes on from the solve.
   async function goThrough() {
@@ -115,6 +129,21 @@ async function go(name, size) {
       if (plan.output) ok(plan.output.test(await text('[data-output]')), 'the output is as expected');
       await $('[data-go-why]').click();
       await shot('3-why');
+      // Step 3 shows no output kept from an earlier run (shared rule CDG-203). The lines of the learner's run that it shows are
+      // lines of this run's output, and each command that it asks the learner to tap gives what it says (N.test.mjs: lines, taps).
+      const mine = await $('[data-your-lines]').isVisible() ? (await text('[data-your-lines]')).split('\n').filter(line => line.trim()) : [];
+      if (plan.lines || mine.length) {
+        const output = await text('[data-output]');
+        ok(mine.length === (plan.lines ?? mine.length) && mine.every(line => output.includes(line)), `step 3 shows ${mine.length} lines, each from this run`);
+      }
+      const seen = [];
+      for (const one of plan.taps ?? []) {
+        if (one.wait) { await page.waitForTimeout(ms(one.wait)); continue; }
+        const said = await tap(one.on, one.tap);
+        if (one.shows) ok(typeof one.shows === 'function' ? one.shows(said, seen) : one.shows.test(said), `tapped on ${one.on}, step 3 holds: ${one.tap.slice(0, 60)} gave ${said.trim().slice(0, 100).replace(/\n+/g, ' | ')}`);
+        seen.push(said);
+      }
+      if (plan.taps) await shot('3-tapped');
       ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen');
       await $('[data-go-fix]').click();
     }

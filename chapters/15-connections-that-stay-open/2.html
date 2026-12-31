@@ -35,11 +35,7 @@ echo "show stat" | socat stdio /run/haproxy.sock | cut -d, -f1,2,5 | grep web
 <p>The number at the end of each line counts the open connections. With short connections, as for most web pages, a new server gets work at once. Here the connections last for hours, and so does the uneven share.</p>
 <p>The open connections have to end, so that the programs connect again. This command ends all those on web1. The name <code>redis</code> before the slash is the name of the part in HAProxy's file:</p>
 <pre class="code-block">echo "shutdown sessions server redis/web1" | socat stdio /run/haproxy.sock</pre>
-<p>A few seconds later, web3 has a connection:</p>
-<pre class="output">redis,web1,1
-redis,web2,4
-redis,web3,1</pre>
-<p>The three programs from web1 connected again, and each server got one of them.</p>
+<p>To see what follows, open <strong>Try it</strong> below. On lb, tap this command. Wait a few seconds, and then tap the command that counts the connections. Now web3 has a connection too: the three programs from web1 connected again, and the balancer gave their new connections to the servers in turn.</p>
 <p>A command that is on its way is lost when its connection ends, and the program must be able to connect again. These do. Many programs can also close each connection by themselves after some time, such as half an hour. Then a new server gets its share without help.</p>
 <p class="takeaway"><strong>Remember:</strong> a new server gets only new connections. Those that are open stay where they are until they end.</p>
 

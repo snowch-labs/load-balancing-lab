@@ -42,13 +42,9 @@ listen redis
   server web2 10.0.2.12:6379 check
   server web3 10.0.2.13:6379 check</pre>
 <p>In <code>tcp</code> mode the balancer passes on bytes without reading them. It does not know where one command ends and the next begins, so it can only share out <strong>connections</strong>. The setting <code>roundrobin</code> gives each new connection to the next server.</p>
-<p>Three separate runs open three connections, and then every server answers once:</p>
-<pre class="code-block">for i in 1 2 3; do
-  redis-cli -h shop.example get name
-done</pre>
-<pre class="output">"web2"
-"web3"
-"web1"</pre>
+<p>Three separate runs open three connections, one after the other:</p>
+<pre class="code-block">for i in 1 2 3; do redis-cli -h shop.example get name; done</pre>
+<p>To see the answers, open <strong>Try it</strong> below, and tap this command on visitor. Each run gets its answer from another server, so all three names come back. Which one comes first depends on where the balancer's turn stands.</p>
 <p>Redis stands here for every service whose connections last.</p>
 <h3>Where you meet this again</h3>
 <div class="table-wrap"><table>

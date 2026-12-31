@@ -1,6 +1,8 @@
 export default {
   guess: 'A',
   output: /In stock: 12 hats/,
+  // Step 3: on web1, one line ends in :80 and one in :8080.
+  taps: [{on: 'web1', tap: 'ss -ltn', shows: /0\.0\.0\.0:80\s[\s\S]*0\.0\.0\.0:8080\s|0\.0\.0\.0:8080\s[\s\S]*0\.0\.0\.0:80\s/}],
   wrong: [
     {commands: [['visitor', 'curl http://10.0.2.12:8080/']], hint: /run ss as the lesson shows/},
     {commands: [['visitor', 'curl http://10.0.2.12/']], hint: /Port 80 leads to the pages of the shop/},

@@ -117,7 +117,9 @@ mountLesson({
 
 `then: [['lb', 'ip addr'], …]` runs these commands after the run, on any host, and shows their output on the page.
 
-`after({text, list, on, stat})` may return `{text}`, a sentence about this run ("In your run, …"), and `{odd}` when the run was unusual.
+`after({text, list, on, stat})` may return `{text}`, a sentence about this run ("In your run, …"), `{lines}`, lines of this run's output that step 3
+shows under that sentence, and `{odd}` when the run was unusual. Step 3 never shows output kept from an earlier run (shared rule CDG-203). When it
+explains another command, make that command a chip and say in step 3 where to tap it, in **Try it**: it never runs by itself.
 
 **The fix.** `file: {}` gives the learner the editor with HAProxy's file on lb. `file: {path: '/etc/nginx/nginx.conf', host: 'web1'}` gives
 nginx's. The file has to be in the scene's `files`. Without `file` the learner works in the terminals. `check(tools)` returns a hint as HTML, or
@@ -175,8 +177,10 @@ node tests/lesson.mjs 6-1 phone slow    # one page at half speed, about as a pho
 node tests/try.mjs FILE.sh              # run shell lines in the guest, to try things out (`on lb '…'`)
 ```
 
-`N.test.mjs` exports `{guess, output, wrong, solve, also, answer}`: `guess` is the choice to pick, `output` a pattern for the run's output, `wrong` a list of
-wrong answers with the `hint` each must get, `solve` what must pass, `also` other correct ways, `answer` a task's answer from the manual. An answer is
+`N.test.mjs` exports `{guess, output, lines, taps, wrong, solve, also, answer}`: `guess` is the choice to pick, `output` a pattern for the run's output, `wrong` a list of
+wrong answers with the `hint` each must get, `solve` what must pass, `also` other correct ways, `answer` a task's answer from the manual.
+For step 3: `lines`, how many lines of the run it shows (each must be in the run's output), and `taps`, the chips that it asks the learner to tap,
+`{on, tap, shows}` (`shows` a pattern, or `(text, earlier) => true`), with `{wait: ms}` between them. An answer is
 `{file: text => text}` or `{commands: [['lb', '…']]}`.
 
 A chapter is ready when its test passes three times in a row, once with `slow`, and you have looked at the pictures in `shots/` at both sizes and

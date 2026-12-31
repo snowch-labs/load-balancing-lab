@@ -39,11 +39,7 @@ lb: echo "set server servers/web2 state drain" | socat stdio /run/haproxy.sock
 <p>How do you know that a server is empty? This command shows, for each server, its name, how many visitors it has now, and its state:</p>
 <pre class="code-block">echo "show stat" | socat stdio /run/haproxy.sock | grep ,web | cut -d, -f2,5,18</pre>
 <p>HAProxy answers with a long table. The last two parts of the command pick the lines of the web servers, and three columns.</p>
-<p>While the large file was on its way, it said:</p>
-<pre class="code-block">web1,0,UP
-web2,1,DRAIN
-web3,0,UP</pre>
-<p>When web2 has 0, nobody loses anything if you stop its web server:</p>
+<p>While the large file is on its way, the line of web2 has the state DRAIN and 1 visitor. When the file is whole, the 1 becomes 0. Then nobody loses anything if you stop its web server:</p>
 <pre class="code-block">nginx -s stop</pre>
 <p>The state <code>ready</code>, in place of <code>drain</code>, brings a server back.</p>
 <p class="takeaway"><strong>Remember:</strong> drain a server first, wait until it is empty, and only then stop it.</p>

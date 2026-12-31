@@ -37,11 +37,8 @@ visitor: curl http://10.0.2.11:8080/
 <p>Two web servers run on web1. The number after the colon is the <strong>port</strong>, and each program that waits for visitors has its own. An <code>http</code> address without a port means port 80, so the first command reached the pages of the shop.</p>
 <p>On web1, this command lists the ports where a program waits:</p>
 <pre class="code-block">ss -ltn</pre>
-<p><code>ss</code> shows connections. The letters <code>-ltn</code> ask for programs that listen, on TCP (the kind of connection that web pages use), with numbers and not names. Its output has several columns. Read the one called "Local Address:Port":</p>
-<pre class="code-block">Local Address:Port
-      0.0.0.0:80
-      0.0.0.0:8080</pre>
-<p>The number after the colon is the port. Before it, <code>0.0.0.0</code> means every address of this computer. You do not need the other columns here.</p>
+<p><code>ss</code> shows connections. The letters <code>-ltn</code> ask for programs that listen, on TCP (the kind of connection that web pages use), with numbers and not names. Its output has several columns. Read the one called "Local Address:Port".</p>
+<p>To see it, open <strong>Try it</strong> below, choose web1, and tap the command that begins with <code>ss</code>. In that column, one line ends in <code>:80</code> and one in <code>:8080</code>: the two web servers. The number after the colon is the port. Before it, <code>0.0.0.0</code> means every address of this computer. You do not need the other columns here.</p>
 <p class="takeaway"><strong>Remember:</strong> the address finds the computer, and the port finds the program on it.</p>
 
 === try
