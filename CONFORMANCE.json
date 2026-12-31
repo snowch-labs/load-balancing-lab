@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "shared_revision": "5069fcc9b46016b4b94a628fb6bd24e1693d756f",
+ "shared_revision": "f5872ec01cd70eba0784598d1ecb4143b902467d",
  "profile": {
   "managed-environment": true,
   "browser-guest": true,
@@ -1100,7 +1100,7 @@
   },
   "LC-1": {
    "verdict": "partly",
-   "evidence": "served-files.json lists every one of the 490 served files with its licence and origin, and sources.json gives every served binary its parts, licences and pinned sources (95 files, by size and SHA-256). Most of the course's own files are listed by patterns, and shared's licence check trusts a pattern entry: it does not read the files for another work's text. An independent review on 2026-12-31 compared every served file outside the manual set with all 58 manual pages and their sources, in runs of 12 words, and found only short quotes (the longest 17 words), apart from the HAProxy manual entries of lesson 1.4 (shared-manual.mjs, GPL-2.0-or-later), whose five copies now have exact entries with their SHA-256 and source on the release. An automated check is tracked in https://github.com/snowch-labs/course-and-lab-shared/issues/161. Build and test inputs (npm packages of the tests, Playwright, the shared revision) are not in one inventory.",
+   "evidence": "served-files.json lists every one of the 490 served files with its licence and origin, and sources.json gives every served binary its parts, licences and pinned sources (95 files, by size and SHA-256). Most of the course's own files are listed by patterns. At f5872ec shared's licence check reads each of them for others' licence marks and for 20 or more words in a row of others' work that the course ships; its limits are in shared's platform/licence-check/README.md and shared issue 164. An independent review on 2026-12-31 compared every served file outside the manual set with all 58 manual pages and their sources, in runs of 12 words, and found only short quotes (the longest 17 words), apart from the HAProxy manual entries of lesson 1.4 (shared-manual.mjs, GPL-2.0-or-later), whose five copies now have exact entries with their SHA-256 and source on the release. The one credit that names others' licence in a course file (HAProxy's, on lesson 1.4) is an exception in served-files.json. Build and test inputs (npm packages of the tests, Playwright, the shared revision) are not in one inventory.",
    "issue": "https://github.com/snowch-labs/load-balancing-lab/issues/57"
   },
   "LC-2": {
@@ -1117,7 +1117,7 @@
   },
   "LC-5": {
    "verdict": "meets",
-   "evidence": "Every page of site/manuals (58) ends with its notice, and shared's manual check at 5069fcc passes all of them (tools/manuals/tool.py check, and the manual-set step of the licence job). Copyright and authors come from the page's source (its header or its AUTHORS section) or from the package's Debian copyright file: the named stanza for ab.1 (apache2, machine-readable), and the whole file, verbatim, marked as naming the package's holders, for exports.5 and nfs.5 (nfs-utils), keepalived.conf.5 and socat.1, whose files are not machine-readable. The set was rebuilt from packages.lock with the tool at 5069fcc and its pinned image, but with fetch and render in one container (build.sh's two-container build, with render under --network none, did not fit on the builder's disk), so build --verify was not run as such; build.sh's comparison, run after a second one-container build into a temporary folder, found the committed set file for file. The rebuilt set passes tools/manuals/tool.py check, and the tool's check.py --reconvert as tool.py assembles it (with this machine's mandoc and docutils, not the pinned image's)."
+   "evidence": "Every page of site/manuals (58) ends with its notice, and shared's manual check at f5872ec passes all of them (tools/manuals/tool.py check, and the manual-set step of the licence job). Copyright and authors come from the page's source (its header or its AUTHORS section) or from the package's Debian copyright file: the named stanza for ab.1 (apache2, machine-readable), and the whole file, verbatim, marked as naming the package's holders, for exports.5 and nfs.5 (nfs-utils), keepalived.conf.5 and socat.1, whose files are not machine-readable. The set was rebuilt from packages.lock with the tool at 5069fcc and its pinned image, but with fetch and render in one container (build.sh's two-container build, with render under --network none, did not fit on the builder's disk), so build --verify was not run as such; build.sh's comparison, run after a second one-container build into a temporary folder, found the committed set file for file. The rebuilt set passes tools/manuals/tool.py check, and the tool's check.py --reconvert as tool.py assembles it (with this machine's mandoc and docutils, not the pinned image's)."
   },
   "LC-6": {
    "verdict": "needs-person",
@@ -1153,7 +1153,7 @@
   },
   "LC-14": {
    "verdict": "meets",
-   "evidence": "site/manuals is built with platform/manuals at 5069fcc, the commit in SHARED_REVISION (tools/manuals/tool.py adds the course's two formats, haproxy-text and nginx-xml, and changes nothing else of the tool). CI runs tools/manuals/tool.py check in the course job, and the licence job runs platform/manuals/check.py at the workflow's commit on the built site; both pass all 58 pages."
+   "evidence": "site/manuals is built with platform/manuals at 5069fcc, and unchanged at f5872ec, the commit in SHARED_REVISION (tools/manuals/tool.py adds the course's two formats, haproxy-text and nginx-xml, and changes nothing else of the tool). CI runs tools/manuals/tool.py check in the course job, and the licence job runs platform/manuals/check.py at the workflow's commit on the built site; both pass all 58 pages."
   },
   "LC-15": {
    "verdict": "needs-person",
@@ -1203,7 +1203,7 @@
   },
   "LC-27": {
    "verdict": "meets",
-   "evidence": ".github/workflows/pages.yml: job licence calls course-licence-check.yml@5069fcc (shared main) with the artifact site that the course job builds, with no if, and the course job it needs has none. deploy needs [course, licence, release, source] and has no status function, and it publishes that same artifact, not a new build. The course job checks that every shared workflow pin is a full commit on shared main. Shared callers.py at 5069fcc passes, and fails when licence is taken out of deploy's needs. The job runs on every pull request and every push to main (no filters). Shared's registry still lists the course as pending until a shared PR marks it adopted."
+   "evidence": ".github/workflows/pages.yml: job licence calls course-licence-check.yml@f5872ec (shared main) with the artifact site that the course job builds, with no if, and the course job it needs has none. deploy needs [course, licence, release, source] and has no status function, and it publishes that same artifact, not a new build. The course job checks that every shared workflow pin is a full commit on shared main. Shared callers.py at f5872ec passes, and fails when licence is taken out of deploy's needs. The job runs on every pull request and every push to main (no filters). At that commit the check also reads every file given as the course's own for others' licence marks and copied text; served-files.json names one exception, the HAProxy credit on lesson 1.4."
   },
   "LCR-1": {
    "verdict": "needs-person",
