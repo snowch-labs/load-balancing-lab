@@ -121,7 +121,7 @@
    "source": [
     "release:debian:haproxy 2.6.12-1+deb12u4"
    ],
-   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py. tools/third_party.py finds such files."
+   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py."
   },
   "lessons/1-2/shared-manual.mjs": {
    "licence": "GPL-2.0-or-later AND MIT",
@@ -135,7 +135,7 @@
    "source": [
     "release:debian:haproxy 2.6.12-1+deb12u4"
    ],
-   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py. tools/third_party.py finds such files."
+   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py."
   },
   "lessons/1-3/shared-manual.mjs": {
    "licence": "GPL-2.0-or-later AND MIT",
@@ -149,7 +149,7 @@
    "source": [
     "release:debian:haproxy 2.6.12-1+deb12u4"
    ],
-   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py. tools/third_party.py finds such files."
+   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py."
   },
   "lessons/1-4/shared-manual.mjs": {
    "licence": "GPL-2.0-or-later AND MIT",
@@ -163,7 +163,7 @@
    "source": [
     "release:debian:haproxy 2.6.12-1+deb12u4"
    ],
-   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py. tools/third_party.py finds such files."
+   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py."
   },
   "lessons/1-task/shared-manual.mjs": {
    "licence": "GPL-2.0-or-later AND MIT",
@@ -177,7 +177,7 @@
    "source": [
     "release:debian:haproxy 2.6.12-1+deb12u4"
    ],
-   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py. tools/third_party.py finds such files."
+   "note": "A few entries of HAProxy's manual, word for word (GPL-2.0-or-later), in the course's module that puts them on lb (MIT): chapters/01-before-you-start/shared-manual.mjs, copied by build.py."
   },
   "projects/*/index.html": {
    "licence": "MIT",

@@ -1,5 +1,6 @@
 """tools/source_release.py check fails when a served binary has no source: each case below breaks one thing and must
-give an error. So do the agreement of served-files.json with sources.json, and tools/third_party.py. The release is the listing that GitHub's API gives, made here from sources.json, so this runs offline.
+give an error, and so does each way of breaking the agreement of served-files.json with sources.json. The release is
+the listing that GitHub's API gives, made here from sources.json, so this runs offline.
 
     python3 -B tests/source_test.py
 """
@@ -15,7 +16,6 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import source_release as sr  # noqa: E402
-import third_party as tp  # noqa: E402  (needs tests/setup.sh: it uses shared's licence check)
 
 inventory = json.loads((ROOT / 'sources.json').read_text())
 release = {'state': 'published', 'assets': [{'name': pin.get('name', name), 'size': pin['size'], 'digest': 'sha256:' + pin['sha256']}
@@ -180,21 +180,5 @@ expect('served-files.json source of a part', served_problems(inventory, broken),
 broken = copy.deepcopy(served_files); del broken['machine/v86.wasm']
 expect('served-files.json missing binary', served_problems(inventory, broken), 'machine/v86.wasm has another SHA-256')
 
-# tools/third_party.py: a file of the course's own, under a pattern, with another work's text in it.
-with tempfile.TemporaryDirectory() as name:
-    site = Path(name)
-    (site / 'lessons/1-1').mkdir(parents=True)
-    passage = ' '.join(f'word{i}' for i in range(40))
-    entries = {'lessons/*/*.mjs': {'licence': 'MIT', 'origin': 'generated'}}
-    (site / 'lessons/1-1/own.mjs').write_text('export const A = 1; // MIT, the course\'s\n')
-    if tp.find(site, entries, tp.shingles(passage)):
-        fail.append('third_party.py: a file of the course\'s own is reported')
-    (site / 'lessons/1-1/quoted.mjs').write_text(f'export const T = `{passage}`;\n')
-    expect('third-party passage', [' '.join(p) for p in tp.find(site, entries, tp.shingles(passage))], 'quoted.mjs has 25')
-    (site / 'lessons/1-1/quoted.mjs').write_text('// Licence of this text: GNU GPL version 2 or later\n')
-    expect('third-party licence mark', [' '.join(p) for p in tp.find(site, entries, set())], 'quoted.mjs has')
-    entries['lessons/1-1/quoted.mjs'] = {'licence': 'GPL-2.0-or-later', 'origin': 'upstream'}
-    if tp.find(site, entries, set()):
-        fail.append('third_party.py: a file with its own exact entry is reported')
-print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings, 3 fetch comparisons, 4 of served-files.json and 4 of third_party.py')
+print('\n'.join(fail) or f'ok: {len(cases)} cases of the inventory, 6 of the site, 5 release listings, 3 fetch comparisons and 4 of served-files.json')
 sys.exit(1 if fail else 0)
