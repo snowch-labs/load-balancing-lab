@@ -13,7 +13,7 @@ mountLesson({
       ready: ['visitor', 'curl -s http://10.0.2.11/ | grep -q shop && curl -s http://10.0.2.11:8080/ | grep -q stock'],
     },
     hosts: ['visitor', 'web1'],
-    chips: ['curl http://10.0.2.11/', 'curl http://10.0.2.11:80/', 'curl http://10.0.2.11:8080/', 'ss -ltn'],
+    chips: ['curl http://10.0.2.11/', 'curl http://10.0.2.11:80/', 'curl http://10.0.2.11:8080/', 'ss -ltn', "ss -ltn | awk '{print $4}'"],
     run: {on: 'visitor', command: 'curl http://10.0.2.11:8080/', shows: /In stock/},
   },
   fix: {

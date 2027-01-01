@@ -136,14 +136,27 @@ async function go(name, size) {
         const output = await text('[data-output]');
         ok(mine.length === (plan.lines ?? mine.length) && mine.every(line => output.includes(line)), `step 3 shows ${mine.length} lines, each from this run`);
       }
-      const seen = [];
+      const seen = [], words = await text('[data-explain]');
       for (const one of plan.taps ?? []) {
         if (one.wait) { await page.waitForTimeout(ms(one.wait)); continue; }
+        // Step 3 names the command that it asks the learner to tap: whole, or as "the command that begins with WORD".
+        const named = words.includes(one.tap) || new RegExp(`begins with ${one.tap.split(' ')[0].replace(/\W/g, '\\$&')}\\b`).test(words);
+        ok(named, `step 3 names the command to tap: ${one.tap.slice(0, 60)}`);
         const said = await tap(one.on, one.tap);
         if (one.shows) ok(typeof one.shows === 'function' ? one.shows(said, seen) : one.shows.test(said), `tapped on ${one.on}, step 3 holds: ${one.tap.slice(0, 60)} gave ${said.trim().slice(0, 100).replace(/\n+/g, ' | ')}`);
         seen.push(said);
       }
       if (plan.taps) await shot('3-tapped');
+      // After a reload, step 3 still shows the sentence and the lines of the learner's run.
+      if (plan.lines) {
+        const sentence = await text('[data-your-run]'), before = await text('[data-your-lines]');
+        await page.reload();
+        await page.waitForSelector('.step button', {timeout: ms(20000)});
+        await $('[data-step="why"] .step-title').scrollIntoViewIfNeeded();
+        const after = await $('[data-your-lines]').isVisible() ? await text('[data-your-lines]') : '';
+        ok(after === before && await text('[data-your-run]') === sentence, 'after a reload, step 3 still shows the lines of this run');
+        await shot('3-why-reloaded');
+      }
       ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen');
       await $('[data-go-fix]').click();
     }
