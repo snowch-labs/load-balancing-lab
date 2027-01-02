@@ -136,11 +136,11 @@ async function go(name, size) {
         const output = await text('[data-output]');
         ok(mine.length === (plan.lines ?? mine.length) && mine.every(line => output.includes(line)), `step 3 shows ${mine.length} lines, each from this run`);
       }
-      const seen = [], words = await text('[data-explain]');
+      const seen = [], words = await text('[data-explain]'), quoted = (await page.locator('[data-explain] pre, [data-explain] code').allInnerTexts()).map(one => one.trim());
       for (const one of plan.taps ?? []) {
         if (one.wait) { await page.waitForTimeout(ms(one.wait)); continue; }
-        // Step 3 names the command that it asks the learner to tap: whole, or as "the command that begins with WORD".
-        const named = words.includes(one.tap) || new RegExp(`begins with ${one.tap.split(' ')[0].replace(/\W/g, '\\$&')}\\b`).test(words);
+        // Step 3 names the command that it asks the learner to tap: as a block or code of its own, or as "the command that begins with WORD".
+        const named = quoted.includes(one.tap) || new RegExp(`begins with ${one.tap.split(' ')[0].replace(/\W/g, '\\$&')}\\b`).test(words);
         ok(named, `step 3 names the command to tap: ${one.tap.slice(0, 60)}`);
         const said = await tap(one.on, one.tap);
         if (one.shows) ok(typeof one.shows === 'function' ? one.shows(said, seen) : one.shows.test(said), `tapped on ${one.on}, step 3 holds: ${one.tap.slice(0, 60)} gave ${said.trim().slice(0, 100).replace(/\n+/g, ' | ')}`);
@@ -156,6 +156,11 @@ async function go(name, size) {
         const after = await $('[data-your-lines]').isVisible() ? await text('[data-your-lines]') : '';
         ok(after === before && await text('[data-your-run]') === sentence, 'after a reload, step 3 still shows the lines of this run');
         await shot('3-why-reloaded');
+        // Progress saved before the page kept the run's lines: step 3 asks for another run, and does not point at nothing.
+        await page.evaluate(() => { const key = 'load-balancing:lesson:' + document.querySelector('article[data-lesson]').dataset.lesson, record = JSON.parse(localStorage.getItem(key)); delete record.told; localStorage.setItem(key, JSON.stringify(record)); });
+        await page.reload();
+        await page.waitForSelector('.step button', {timeout: ms(20000)});
+        ok(/choose Run in step 2 once more/.test(await text('[data-your-run]')) && !await $('[data-your-lines]').isVisible(), 'with older saved progress, step 3 asks for another run');
       }
       ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen');
       await $('[data-go-fix]').click();

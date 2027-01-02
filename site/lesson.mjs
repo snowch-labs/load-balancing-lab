@@ -202,7 +202,7 @@ export function mountLesson({right, example, fix}) {
     if (told.odd) odd = told.odd;
     if (run.shows && odd) lab.forget();
     // Kept with the progress, so that step 3 still shows them after a reload.
-    record.told = {text: told.text ?? '', lines: told.lines ?? ''};
+    record.told = {text: told.text ?? '', lines: told.lines ?? '', odd};
     yourRun();
     running = false;
     ranHere = record.ran = record.marked = true;
@@ -213,14 +213,18 @@ export function mountLesson({right, example, fix}) {
 
   // The sentence about the learner's run, and told.lines: lines of that run's output that step 3 explains, shown there in place of
   // a stored copy (CDG-203).
+  // Progress saved before the page kept them has ran and no told: then the sentence asks for another run.
   function yourRun() {
-    const {text = '', lines = ''} = record.told ?? {}, line = $('[data-your-run]'), block = $('[data-your-lines]');
+    const {text = '', lines = ''} = record.told ?? (record.ran && run.after ? {text: 'To see your own run here, choose Run in step 2 once more.'} : {});
+    const line = $('[data-your-run]'), block = $('[data-your-lines]');
     line.hidden = !text;
     line.textContent = text;
     block.hidden = !lines;
     block.textContent = lines;
   }
   yourRun();
+  // An unusual run stays marked as one after a reload.
+  odd = record.told?.odd ?? '';
 
   mountTerminal($('[data-terminal=example]'), {lab, hosts: example.hosts, network: scene, chips: example.chips ?? [], label: 'Terminal output, the example'});
   part = mountFix(fix, {changed: () => show(), passedNow() { record.fixed = record.done = true; save(); }});
