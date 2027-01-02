@@ -42,15 +42,7 @@ visitor: for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{remote_ip}\n' http:
 
 === why
 <ol>
-<li><strong>The name server turned the list.</strong> Each answer had both addresses, but the other one stood first each time. These are two answers, one after the other:
-<pre class="code-block">Name:	www.shop.example
-Address: 10.0.1.1
-Name:	www.shop.example
-Address: 10.0.1.2</pre>
-<pre class="code-block">Name:	www.shop.example
-Address: 10.0.1.2
-Name:	www.shop.example
-Address: 10.0.1.1</pre></li>
+<li><strong>The name server turned the list.</strong> Each answer had both addresses, but the other one stood first each time. To see two answers, open <strong>Try it</strong> below, and tap the command that begins with <code>nslookup</code> twice, on visitor. Compare the order of the two addresses of www.shop.example.</li>
 <li><strong>Each visitor took the first address.</strong> So three visitors reached lb, and three reached lb2.</li>
 </ol>
 <p>In the name server's file, a line with <code>host-record</code> gives a name an address. A second line with the same name gives it a second address.</p>

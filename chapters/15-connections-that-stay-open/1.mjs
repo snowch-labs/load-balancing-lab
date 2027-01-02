@@ -2,6 +2,8 @@
 import { mountLesson } from '../../lesson.mjs';
 import { redis, file, CHECKED, COUNT, settled } from './shared.mjs';
 
+// Three separate runs, three connections: the command that step 3 asks the learner to tap.
+const THREE = 'for i in 1 2 3; do redis-cli -h shop.example get name; done';
 const balancer = {'lb:/etc/haproxy/haproxy.cfg': file({redis: {lines: ['balance roundrobin'], servers: CHECKED}})};
 const calls = 'redis-cli info commandstats | grep get:', servers = ['web1', 'web2', 'web3'];
 const program = `# Looks up prices, all day long.
@@ -19,7 +21,7 @@ mountLesson({
   example: {
     scene: {files: balancer, setup: [redis], visitors: false},
     hosts: ['visitor', 'lb', 'web1', 'web2', 'web3'],
-    chips: ['redis-cli -h shop.example get name', 'redis-cli -h shop.example -r 6 get name', COUNT],
+    chips: ['redis-cli -h shop.example get name', 'redis-cli -h shop.example -r 6 get name', THREE, COUNT],
     run: {
       on: 'visitor', command: 'redis-cli -h shop.example -r 6 get name',
       shows: /^("web\d")\n(?:\1\n){5}/,

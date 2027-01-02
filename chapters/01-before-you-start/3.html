@@ -36,11 +36,12 @@ visitor: curl -v http://10.0.2.11/
 <p>The computer is on, and you can reach it. Look for a program that is stopped, or for a wrong port. On web1, this command starts the web server, a program called nginx:</p>
 <pre class="code-block">nginx</pre>
 <h3>Silence: nothing comes back</h3>
-<pre class="net-command"><span class="net-on">visitor#</span> curl -m 3 http://10.0.2.12/
-curl: (28) Connection timed out after 3001 milliseconds</pre>
-<p>With <code>-m</code> and a number, <code>curl</code> gives up after that many seconds. No answer, and no refusal either: the computer may be off, or something on the way drops what you send. Check whether the computer is on, and then the network on the way to it.</p>
+<pre class="code-block">curl -v -m 3 http://10.0.2.12/</pre>
+<p>With <code>-m</code> and a number, <code>curl</code> gives up after that many seconds. To see it, open <strong>Try it</strong> below, and tap this command on visitor. After three seconds, curl says "Connection timed out", and how many milliseconds it waited.</p>
+<p>No answer, and no refusal either: the computer may be off, or something on the way drops what you send. Check whether the computer is on, and then the network on the way to it.</p>
 <h3>A status from 500 to 599: the server failed</h3>
-<pre class="net-command">&lt; HTTP/1.1 500 Internal Server Error</pre>
+<pre class="code-block">curl -v -m 3 http://10.0.2.13/</pre>
+<p>Tap this command in <strong>Try it</strong> too. The lines that begin with <code>&lt;</code> come from the server, and the first of them has the number 500 and the words "Internal Server Error". The page that the server sent comes after them, so scroll up a little in the terminal to find them.</p>
 <p>The web server on web3 sends this number, its <strong>status</strong>. The connection worked and a program answered, but it could not do its job. Look at that program and its log.</p>
 <p class="takeaway"><strong>Remember:</strong> a refusal means that no program listens. Silence means that nothing came back. A status means that a program did answer.</p>
 

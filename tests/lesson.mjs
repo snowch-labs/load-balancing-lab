@@ -60,6 +60,20 @@ async function go(name, size) {
     }
     for (const [host, command] of commands) await type(host, command);
   }
+  // A chip that step 3 asks the learner to tap, in Try it, on a host. Gives the output of that command alone.
+  async function tap(host, command) {
+    if (!await $('#term-example form').isVisible()) await $('.lesson-try summary').click();
+    await page.locator('#term-example .term-tabs button').filter({hasText: new RegExp(`^${host}(?!\\w)`)}).click();
+    await page.waitForFunction(() => !document.querySelector('#term-example [data-term-run]').disabled, null, {timeout: ms(60000)});
+    const chips = page.locator('#term-example .term-chips button'), at = (await chips.allTextContents()).indexOf(command), line = `${host}# ${command}`;
+    if (at < 0) return ok(false, `Try it has a chip for: ${command}`), '';
+    const count = () => page.evaluate(line => document.querySelector('#term-example .term-out').innerText.split(line).length - 1, line);
+    const before = await count();
+    await chips.nth(at).click();
+    await page.waitForFunction(([line, n]) => document.querySelector('#term-example .term-out').innerText.split(line).length - 1 > n
+      && !document.querySelector('#term-example [data-term-run]').disabled, [line, before], {timeout: ms(90000), polling: 200});
+    return (await $('#term-example .term-out').innerText()).split(line).pop();
+  }
   const reset = async () => { await $('[data-reset-network]').click(); await page.waitForTimeout(500); await page.waitForFunction(() => !document.querySelector('[data-reset-network]').disabled, null, {timeout: ms(90000)}); };
   // A project: each step fails before its fix, gives each wrong answer its hint, passes each way, and goes on from the solve.
   async function goThrough() {
@@ -115,6 +129,39 @@ async function go(name, size) {
       if (plan.output) ok(plan.output.test(await text('[data-output]')), 'the output is as expected');
       await $('[data-go-why]').click();
       await shot('3-why');
+      // Step 3 shows no output kept from an earlier run (shared rule CDG-203). The lines of the learner's run that it shows are
+      // lines of this run's output, and each command that it asks the learner to tap gives what it says (N.test.mjs: lines, taps).
+      const mine = await $('[data-your-lines]').isVisible() ? (await text('[data-your-lines]')).split('\n').filter(line => line.trim()) : [];
+      if (plan.lines || mine.length) {
+        const output = await text('[data-output]');
+        ok(mine.length === (plan.lines ?? mine.length) && mine.every(line => output.includes(line)), `step 3 shows ${mine.length} lines, each from this run`);
+      }
+      const seen = [], words = await text('[data-explain]'), quoted = (await page.locator('[data-explain] pre, [data-explain] code').allInnerTexts()).map(one => one.trim());
+      for (const one of plan.taps ?? []) {
+        if (one.wait) { await page.waitForTimeout(ms(one.wait)); continue; }
+        // Step 3 names the command that it asks the learner to tap: as a block or code of its own, or as "the command that begins with WORD".
+        const named = quoted.includes(one.tap) || new RegExp(`begins with ${one.tap.split(' ')[0].replace(/\W/g, '\\$&')}\\b`).test(words);
+        ok(named, `step 3 names the command to tap: ${one.tap.slice(0, 60)}`);
+        const said = await tap(one.on, one.tap);
+        if (one.shows) ok(typeof one.shows === 'function' ? one.shows(said, seen) : one.shows.test(said), `tapped on ${one.on}, step 3 holds: ${one.tap.slice(0, 60)} gave ${said.trim().slice(0, 100).replace(/\n+/g, ' | ')}`);
+        seen.push(said);
+      }
+      if (plan.taps) await shot('3-tapped');
+      // After a reload, step 3 still shows the sentence and the lines of the learner's run.
+      if (plan.lines) {
+        const sentence = await text('[data-your-run]'), before = await text('[data-your-lines]');
+        await page.reload();
+        await page.waitForSelector('.step button', {timeout: ms(20000)});
+        await $('[data-step="why"] .step-title').scrollIntoViewIfNeeded();
+        const after = await $('[data-your-lines]').isVisible() ? await text('[data-your-lines]') : '';
+        ok(after === before && await text('[data-your-run]') === sentence, 'after a reload, step 3 still shows the lines of this run');
+        await shot('3-why-reloaded');
+        // Progress saved before the page kept the run's lines: step 3 asks for another run, and does not point at nothing.
+        await page.evaluate(() => { const key = 'load-balancing:lesson:' + document.querySelector('article[data-lesson]').dataset.lesson, record = JSON.parse(localStorage.getItem(key)); delete record.told; localStorage.setItem(key, JSON.stringify(record)); });
+        await page.reload();
+        await page.waitForSelector('.step button', {timeout: ms(20000)});
+        ok(/choose Run in step 2 once more/.test(await text('[data-your-run]')) && !await $('[data-your-lines]').isVisible(), 'with older saved progress, step 3 asks for another run');
+      }
       ok(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), 'nothing is wider than the screen');
       await $('[data-go-fix]').click();
     }

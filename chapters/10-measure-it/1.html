@@ -31,11 +31,7 @@ Two thirds were served much faster, and one third waited about a second. The ave
 visitor: ab -S -n 60 -c 3 http://shop.example/ | grep -E 'min|Total:|%'
 
 === why
-<p>All times are in milliseconds: 1000 is one second. These are four lines of one run:</p>
-<pre class="code-block">              min   avg   max
-Total:         14   365  1075
-  50%     32
-  95%   1047</pre>
+<p>All times are in milliseconds: 1000 is one second. In the lines of your run:</p>
 <ul>
 <li><strong>Total, avg:</strong> the average wait. Two fast servers and a slow one give a number in between.</li>
 <li><strong>50%:</strong> half of the visitors had their page within this time.</li>

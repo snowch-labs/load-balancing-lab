@@ -44,9 +44,9 @@ visitor: for i in 1 2 3; do redis-cli -h shop.example set price 5; done
 <li>The <code>send</code> line sends the Redis command that asks for the role. The backslash keeps the space, and <code>\r\n</code> ends the line.</li>
 <li>The <code>expect</code> line is the text that the answer must contain. A server without it counts as <code>DOWN</code>.</li>
 </ul>
-<p>Redis still uses older words here. The primary and a copy answer:</p>
-<pre class="output">role:master
-role:slave</pre>
+<p>Redis still uses older words here. This command asks a server for its role:</p>
+<pre class="code-block">redis-cli info replication | grep role</pre>
+<p>To see the answers, open <strong>Try it</strong> below, choose web1, and tap this command. web1 is the primary, and it says <code>role:master</code>. Then choose web2 and tap it again: a copy says <code>role:slave</code>.</p>
 <p>If web1 fails and web2 is made the primary, the check finds it, and nobody has to change the file. Making web2 the primary is not the balancer's work. A person does it, or a program such as Redis Sentinel.</p>
 <p>Reads can go to every server. A copy may be a moment behind the primary.</p>
 <p class="takeaway"><strong>Remember:</strong> writes go to the one server that takes them, and a check that asks for the role finds it.</p>
